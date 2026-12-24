@@ -2,6 +2,7 @@ import type { Catalog } from '../game/catalog';
 import { getBuildingDef } from '../game/catalog';
 import { DETAIL_TYPES } from './details';
 import { generateBuilding } from './generator';
+import { PLAIN_LOOK, type Look } from './looks';
 import { PALETTE, type ColorName } from './palette';
 import { colorHex, type PixelImage } from './raster';
 import { parseArt, type BuildingArt } from './recipe';
@@ -23,7 +24,7 @@ export interface BuildingSprite {
 }
 
 export interface SpriteStore {
-  get(defId: string): BuildingSprite;
+  get(defId: string, look?: Look): BuildingSprite;
   /** Gera aos poucos, nos momentos livres, os sprites que faltam. */
   warmUp(): void;
   /** Canteiro de obra para uma área desse tamanho. */
@@ -133,6 +134,8 @@ function createSprite(image: HTMLCanvasElement, anchorX: number): BuildingSprite
  */
 export function createSpriteStore(catalog: Catalog, onChange: () => void): SpriteStore {
   const cache = new Map<string, BuildingSprite>();
+  /** Ids que usam PNG no lugar do sprite gerado. */
+  const replaced = new Set<string>();
   const constructionSites = new Map<string, BuildingSprite>();
 
   const loadReplacements = async (): Promise<void> => {
@@ -161,6 +164,7 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
         const [cols, rows] = def.footprint;
         const margin = Math.round((canvas.width - (cols + rows) * 16) / 2);
         cache.set(def.id, createSprite(canvas, cols * 16 + margin));
+        replaced.add(def.id);
         onChange();
       }),
     );
@@ -207,15 +211,18 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
       return sprite;
     },
 
-    get(defId) {
-      const cached = cache.get(defId);
+    get(defId, look = PLAIN_LOOK) {
+      // Um PNG feito à mão vale para todas as aparências da construção.
+      const isPlain = replaced.has(defId) || (look.stars === 0 && look.variant === 0);
+      const key = isPlain ? defId : `${defId}:${look.stars}:${look.variant}`;
+      const cached = cache.get(key);
       if (cached) return cached;
       const def = getBuildingDef(catalog, defId);
       const sprite = createSprite(
-        toCanvas(generateBuilding(def.art, def.footprint)),
+        toCanvas(generateBuilding(def.art, def.footprint, look)),
         def.footprint[0] * 16,
       );
-      cache.set(defId, sprite);
+      cache.set(key, sprite);
       return sprite;
     },
   };

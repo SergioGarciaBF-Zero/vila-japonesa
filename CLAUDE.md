@@ -182,6 +182,26 @@ Estas tabelas e `data/buildings.json` precisam ter os mesmos números; um teste 
 
 Antes do nível 10, o rendimento favorece sessões curtas; depois, visitas espaçadas.
 
+### Construções exclusivas de gemas
+
+| id | Nome | Tipo | Nível | Área | Gemas | Obra | Ciclo | Rende | Habitantes | XP |
+|----|------|------|------:|------|------:|------|-------|------:|-----------:|---:|
+| mushroom_house | Casa Cogumelo | casa | 5 | 2x2 | 25 | 1min | 10min | 700 | fornece 14 | 70 |
+| balloon_ride | Balão Panorâmico | empreendimento | 12 | 2x2 | 40 | 10min | 30min | 6.000 | exige 10 | 240 |
+
+### Decorações
+
+Ficam prontas na hora, não precisam de rua e não rendem sozinhas. O bônus vale para construções a até o alcance indicado, em tiles, contado de borda a borda.
+
+| id | Nome | Nível | Área | Custo | Bônus | Alcance | XP |
+|----|------|------:|------|------:|------:|--------:|---:|
+| tree | Árvore | 1 | 1x1 | 50 | +2% | 2 | 2 |
+| flower_bed | Canteiro | 2 | 1x1 | 120 | +3% | 2 | 4 |
+| bench | Banco | 3 | 1x1 | 250 | +4% | 2 | 6 |
+| street_lamp | Poste de Luz | 5 | 1x1 | 500 | +4% | 3 | 10 |
+| fountain | Fonte | 8 | 2x2 | 3.000 | +10% | 3 | 35 |
+| park_square | Praça | 12 | 3x3 | 15.000 | +15% | 4 | 120 |
+
 ## 11. Progressão e conteúdo infinito
 - XP do nível L para L+1: `round(50 * L^1.6)`. Sem nível máximo.
 - XP vem de construir (tabela), coletar (10% do XP da construção, mínimo 1) e missões.
@@ -196,6 +216,16 @@ Antes do nível 10, o rendimento favorece sessões curtas; depois, visitas espa�
   - Missões geradas automaticamente, escaladas pelo nível
   - Novas ilhas, sem limite
 - Mapa em blocos de 8x8 tiles, guardados só quando comprados. Começa com 3x3 blocos. O preço de cada expansão cresce 35%.
+
+### Regras do conteúdo infinito
+- Níveis que liberam recursos ficam em `features` de `data/levels.json`: cores no 3, melhorias no 10, ilhas no 30.
+- **Melhorias**: a primeira estrela custa o preço da construção; cada outra, 50% mais. Construções de gemas pagam metade disso, em gemas. Vender devolve 50% de tudo o que foi gasto, com as estrelas.
+- **Bônus**: estrelas, decorações (até +25%) e ilha se multiplicam.
+- **Terrenos**: só blocos encostados por um lado. O primeiro custa 5.000 moedas; a cada 5 compras, uma também custa gemas (5, 10, 15...).
+- **Ilhas**: a segunda custa 2 milhões, e cada outra 4 vezes mais. Cada ilha tem terra, ruas e habitantes próprios; moedas, gemas e nível são os mesmos. Cada ilha rende 25% a mais que a primeira por posição (+25%, +50%...). As ilhas não visitadas continuam funcionando.
+- **Missões**: três por vez. Primeiro as de `data/missions.json`, conforme o nível; depois, automáticas sem fim, com valores na medida do nível. Uma em cada 4 automáticas dá gemas. Trocar uma missão custa 1 gema.
+- **Baú raro**: o primeiro aparece alguns minutos depois de abrir o jogo no dia; os outros, 30 minutos depois do anterior. Cada um dá 1 ou 2 gemas.
+- **Cores**: 4 combinações, de graça.
 
 ### Adicionar uma construção nova
 Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Nenhuma regra pode citar um id específico no código. Validar o JSON ao carregar e mostrar erro claro.
@@ -239,7 +269,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 - [x] **F4 Economia**: obras, ciclos, coleta, moedas, gemas, população, salvamento.
 - [x] **F5 Progressão**: XP, níveis, loja com bloqueios, recompensa diária.
 - [x] **F6 Catálogo**: 16 casas e 16 empreendimentos com arte própria; simulador de balanceamento.
-- [ ] **F7 Conteúdo**: missões, decorações, expansões, melhorias, ilhas.
+- [x] **F7 Conteúdo**: missões, decorações, expansões, melhorias, ilhas.
 - [ ] **F8 Acabamento**: animações, moradores, som, tutorial, PWA offline.
 - [ ] **F9 Publicação**: build otimizado e verificação das metas da seção 3.
 

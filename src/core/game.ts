@@ -5,14 +5,19 @@ import {
   collectIncome,
   purchaseProblem,
   relocateBuilding,
+  repaintBuilding,
   sellBuilding,
   sellRoad,
   shiftStateTime,
   speedUpBuilding,
+  upgradeBuilding,
   type PurchaseProblem,
 } from '../game/actions';
 import { getBuildingDef, type BuildingDef, type Catalog } from '../game/catalog';
+import { openChest, updateChest } from '../game/chest';
 import type { City } from '../game/city';
+import { buyIsland, expandCity, visitIsland } from '../game/expansion';
+import { claimMission, fillMissions, isMissionDone, swapMission } from '../game/missions';
 import {
   claimDaily,
   dailyGems,
@@ -20,6 +25,7 @@ import {
   gainXp,
   levelReward,
   xpForNextLevel,
+  type FeatureLevels,
   type Reward,
 } from '../game/progression';
 import { createGameState, currentCity, type GameState } from '../game/state';
@@ -40,8 +46,18 @@ export type GameEvent =
       readonly level: number;
       readonly reward: Reward;
       readonly unlocked: readonly BuildingDef[];
+      readonly features: readonly (keyof FeatureLevels)[];
     }
   | { readonly type: 'daily'; readonly gems: number }
+  | { readonly type: 'chest-found' }
+  | { readonly type: 'chest'; readonly gems: number }
+  | { readonly type: 'upgraded'; readonly buildingId: number }
+  | { readonly type: 'painted'; readonly buildingId: number }
+  | { readonly type: 'expanded' }
+  | { readonly type: 'island' }
+  /** Uma missão acabou de ser cumprida e espera o jogador receber o prêmio. */
+  | { readonly type: 'mission-ready' }
+  | { readonly type: 'mission-claimed' }
   | { readonly type: 'placed'; readonly buildingId: number }
   | { readonly type: 'finished'; readonly buildingId: number }
   | { readonly type: 'road' }
@@ -63,9 +79,9 @@ export class Game {
     save: LoadedSave | null = null,
   ) {
     this.catalog = data.catalog;
-    this.current = save?.state ?? createGameState();
+    this.current = fillMissions(save?.state ?? createGameState(), data);
     this.lastSeen = save?.savedAt ?? clock();
-    this.act(null, (state, now) => advanceState(state, this.catalog, now));
+    this.act(null, (state, now) => this.advance(state, now));
   }
 
   get state(): GameState {
@@ -95,7 +111,7 @@ export class Game {
   /** Conclui obras vencidas. Chamado de tempos em tempos. */
   tick(): void {
     const before = this.city;
-    if (!this.act(null, (state, now) => advanceState(state, this.catalog, now))) return;
+    if (!this.act(null, (state, now) => this.advance(state, now))) return;
     for (const { id, buildEndsAt } of before.buildings) {
       if (buildEndsAt === null) continue;
       const isDone = this.city.buildings.some(
@@ -159,6 +175,51 @@ export class Game {
     );
   }
 
+  upgrade(id: number): boolean {
+    return this.act({ type: 'upgraded', buildingId: id }, (state) =>
+      upgradeBuilding(state, this.data, id),
+    );
+  }
+
+  repaint(id: number): boolean {
+    return this.act({ type: 'painted', buildingId: id }, (state) =>
+      repaintBuilding(state, this.data, id),
+    );
+  }
+
+  /** Compra um bloco de terra vizinho. `chunk` está em blocos, não em tiles. */
+  expand(chunk: Tile): boolean {
+    return this.act({ type: 'expanded' }, (state) => expandCity(state, chunk));
+  }
+
+  buyIsland(): boolean {
+    return this.act({ type: 'island' }, (state) =>
+      buyIsland(state, this.data.levels.features.islands),
+    );
+  }
+
+  visitIsland(index: number): boolean {
+    return this.act({ type: 'island' }, (state) => visitIsland(state, index));
+  }
+
+  /** Missões cumpridas esperando o jogador receber o prêmio. */
+  get readyMissions(): number {
+    return this.countReady(this.current);
+  }
+
+  claimMission(index: number): boolean {
+    return this.act({ type: 'mission-claimed' }, (state) => claimMission(state, this.data, index));
+  }
+
+  swapMission(index: number): boolean {
+    return this.act(null, (state) => swapMission(state, this.data, index));
+  }
+
+  openChest(): boolean {
+    const result = openChest(this.current, this.now());
+    return result !== null && this.act({ type: 'chest', gems: result.gems }, () => result.state);
+  }
+
   speedUp(id: number): boolean {
     const isDone = this.act({ type: 'finished', buildingId: id }, (state, now) =>
       speedUpBuilding(state, this.catalog, id, now),
@@ -182,12 +243,12 @@ export class Game {
 
   /** Volta a um estado anterior, para desfazer um gesto acidental. */
   restore(previous: GameState): void {
-    this.act(null, (_, now) => advanceState(previous, this.catalog, now));
+    this.act(null, (_, now) => this.advance(previous, now));
   }
 
   /** Adianta obras e ciclos, sem mexer no relógio. Só para depuração. */
   skipTime(ms: number): void {
-    this.act(null, (state, now) => advanceState(shiftStateTime(state, -ms), this.catalog, now));
+    this.act(null, (state, now) => this.advance(shiftStateTime(state, -ms), now));
   }
 
   serialize(): string {
@@ -198,14 +259,25 @@ export class Game {
   /** Troca a partida atual pela de um arquivo. Lança `SaveError` se ele for inválido. */
   importSave(text: string): void {
     const save = parseSave(text, this.catalog);
-    this.current = save.state;
+    this.current = fillMissions(save.state, this.data);
     this.lastSeen = save.savedAt;
-    this.act(null, (state, now) => advanceState(state, this.catalog, now));
-    this.emit(null);
+    this.act(null, (state, now) => this.advance(state, now));
+    // Outra cidade inteira: a tela precisa voltar para o centro.
+    this.emit({ type: 'island' });
   }
 
   reset(): void {
-    this.act(null, () => createGameState());
+    this.act({ type: 'island' }, () => createGameState());
+  }
+
+  private advance(state: GameState, now: number): GameState {
+    const today = dayNumber(new Date(now));
+    return updateChest(advanceState(state, this.catalog, now), this.catalog, now, today);
+  }
+
+  private countReady(state: GameState): number {
+    return state.missions.active.filter((mission) => isMissionDone(state, this.catalog, mission))
+      .length;
   }
 
   /**
@@ -219,15 +291,19 @@ export class Game {
     const now = this.now();
     const next = action(this.current, now);
     if (!next || next === this.current) return false;
-    const { level } = this.current;
-    this.current = next;
+    const { level, chest } = this.current;
+    const readyBefore = this.countReady(this.current);
+    this.current = fillMissions(next, this.data);
     this.emit(event);
     if (next.level > level) this.emitLevelUp(level, next.level);
+    if (this.countReady(this.current) > readyBefore) this.emit({ type: 'mission-ready' });
+    if (!chest.spot && next.chest.spot) this.emit({ type: 'chest-found' });
     return true;
   }
 
   /** Junta em um aviso só os níveis ganhos de uma vez. */
   private emitLevelUp(from: number, to: number): void {
+    const { features } = this.data.levels;
     let coins = 0;
     let gems = 0;
     for (let level = from + 1; level <= to; level++) {
@@ -240,6 +316,9 @@ export class Game {
       level: to,
       reward: { coins, gems },
       unlocked: this.catalog.items.filter((def) => def.level > from && def.level <= to),
+      features: (Object.keys(features) as (keyof FeatureLevels)[]).filter(
+        (name) => features[name] > from && features[name] <= to,
+      ),
     });
   }
 

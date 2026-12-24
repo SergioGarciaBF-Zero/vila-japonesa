@@ -20,6 +20,10 @@ export interface PlacedBuilding {
   readonly progressMs: number;
   /** Desde quando o ciclo está correndo, ou `null` se estiver parado. */
   readonly runningSince: number | null;
+  /** Melhorias compradas, de 0 a 5. */
+  readonly stars: number;
+  /** Combinação de cores escolhida; 0 é a original. */
+  readonly variant: number;
 }
 
 /** Estado da cidade. É imutável: cada ação devolve uma cidade nova. */
@@ -122,7 +126,16 @@ export function placeBuilding(
     ...city,
     buildings: [
       ...city.buildings,
-      { id: city.nextId, defId, tile, buildEndsAt, progressMs: 0, runningSince: null },
+      {
+        id: city.nextId,
+        defId,
+        tile,
+        buildEndsAt,
+        progressMs: 0,
+        runningSince: null,
+        stars: 0,
+        variant: 0,
+      },
     ],
     nextId: city.nextId + 1,
   };

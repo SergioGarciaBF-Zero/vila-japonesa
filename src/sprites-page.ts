@@ -1,3 +1,4 @@
+import { ICONS } from './art/icons';
 import { PALETTE } from './art/palette';
 import { createSpriteStore, toCanvas } from './art/sprites';
 import { grassTile, roadTile, sandTile, TERRAIN_VARIANTS, waterTile } from './art/terrain';
@@ -39,6 +40,22 @@ function render(): void {
     const { image } = sprites.get(def.id);
     addFigure(buildings, enlarge(image), `${def.name} (${image.width}x${image.height})`);
   }
+
+  const looks = addSection('Estrelas e cores');
+  const sample = catalog.items.filter((def) => def.income > 0).filter((_, i) => i % 6 === 0);
+  for (const def of sample) {
+    for (const stars of [1, 2, 3, 4, 5]) {
+      const { image } = sprites.get(def.id, { stars, variant: 0 });
+      addFigure(looks, enlarge(image), `${def.name}, ${stars}★`);
+    }
+    for (const variant of [1, 2, 3]) {
+      const { image } = sprites.get(def.id, { stars: 0, variant });
+      addFigure(looks, enlarge(image), `${def.name}, cor ${variant}`);
+    }
+  }
+
+  const icons = addSection('Ícones');
+  for (const [name, icon] of Object.entries(ICONS)) addFigure(icons, enlarge(toCanvas(icon)), name);
 
   const terrain = addSection('Terreno');
   for (let i = 0; i < TERRAIN_VARIANTS; i++) {

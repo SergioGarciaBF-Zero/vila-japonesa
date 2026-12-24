@@ -1,0 +1,230 @@
+[
+  {
+    "id": "first_houses",
+    "level": 1,
+    "goal": "build",
+    "target": "house",
+    "amount": 2,
+    "reward": {
+      "coins": 100,
+      "xp": 10
+    }
+  },
+  {
+    "id": "first_road",
+    "level": 1,
+    "goal": "road",
+    "amount": 6,
+    "reward": {
+      "coins": 80,
+      "xp": 10
+    }
+  },
+  {
+    "id": "first_collects",
+    "level": 1,
+    "goal": "collect",
+    "amount": 5,
+    "reward": {
+      "coins": 80,
+      "xp": 10
+    }
+  },
+  {
+    "id": "first_business",
+    "level": 1,
+    "goal": "build",
+    "target": "business",
+    "amount": 1,
+    "reward": {
+      "coins": 150,
+      "xp": 15
+    }
+  },
+  {
+    "id": "first_garden",
+    "level": 1,
+    "goal": "build",
+    "target": "decoration",
+    "amount": 2,
+    "reward": {
+      "coins": 150,
+      "xp": 15
+    }
+  },
+  {
+    "id": "level_3",
+    "level": 2,
+    "goal": "level",
+    "amount": 3,
+    "reward": {
+      "coins": 300,
+      "gems": 1
+    }
+  },
+  {
+    "id": "neighbors",
+    "level": 2,
+    "goal": "population",
+    "amount": 40,
+    "reward": {
+      "coins": 300,
+      "xp": 25
+    }
+  },
+  {
+    "id": "coffee_time",
+    "level": 5,
+    "goal": "build",
+    "target": "cafe",
+    "amount": 1,
+    "reward": {
+      "coins": 500,
+      "xp": 60
+    }
+  },
+  {
+    "id": "busy_streets",
+    "level": 5,
+    "goal": "collect",
+    "amount": 60,
+    "reward": {
+      "coins": 1000,
+      "xp": 80
+    }
+  },
+  {
+    "id": "savings",
+    "level": 6,
+    "goal": "earn",
+    "amount": 10000,
+    "reward": {
+      "coins": 1500,
+      "gems": 2
+    }
+  },
+  {
+    "id": "first_land",
+    "level": 7,
+    "goal": "expand",
+    "amount": 1,
+    "reward": {
+      "coins": 2500,
+      "gems": 2
+    }
+  },
+  {
+    "id": "green_city",
+    "level": 7,
+    "goal": "build",
+    "target": "decoration",
+    "amount": 8,
+    "reward": {
+      "coins": 2000,
+      "xp": 150
+    }
+  },
+  {
+    "id": "level_10",
+    "level": 8,
+    "goal": "level",
+    "amount": 10,
+    "reward": {
+      "coins": 3000,
+      "gems": 3
+    }
+  },
+  {
+    "id": "first_star",
+    "level": 10,
+    "goal": "upgrade",
+    "amount": 1,
+    "reward": {
+      "coins": 2500,
+      "gems": 1
+    }
+  },
+  {
+    "id": "farm_life",
+    "level": 10,
+    "goal": "build",
+    "target": "farm",
+    "amount": 1,
+    "reward": {
+      "coins": 3000,
+      "xp": 250
+    }
+  },
+  {
+    "id": "small_town",
+    "level": 11,
+    "goal": "population",
+    "amount": 250,
+    "reward": {
+      "coins": 6000,
+      "gems": 2
+    }
+  },
+  {
+    "id": "more_land",
+    "level": 12,
+    "goal": "expand",
+    "amount": 3,
+    "reward": {
+      "coins": 12000,
+      "gems": 3
+    }
+  },
+  {
+    "id": "movie_night",
+    "level": 14,
+    "goal": "build",
+    "target": "cinema",
+    "amount": 1,
+    "reward": {
+      "coins": 10000,
+      "xp": 600
+    }
+  },
+  {
+    "id": "stars",
+    "level": 16,
+    "goal": "upgrade",
+    "amount": 10,
+    "reward": {
+      "coins": 25000,
+      "gems": 4
+    }
+  },
+  {
+    "id": "level_20",
+    "level": 18,
+    "goal": "level",
+    "amount": 20,
+    "reward": {
+      "coins": 40000,
+      "gems": 5
+    }
+  },
+  {
+    "id": "big_city",
+    "level": 22,
+    "goal": "population",
+    "amount": 1000,
+    "reward": {
+      "coins": 80000,
+      "gems": 5
+    }
+  },
+  {
+    "id": "fun_day",
+    "level": 28,
+    "goal": "build",
+    "target": "theme_park",
+    "amount": 1,
+    "reward": {
+      "coins": 150000,
+      "gems": 5
+    }
+  }
+]

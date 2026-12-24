@@ -1,6 +1,13 @@
 import type { BuildingArt } from '../art/recipe';
 
-export type BuildingType = 'house' | 'business';
+export type BuildingType = 'house' | 'business' | 'decoration';
+
+/** Rendimento extra que uma decoração dá às construções próximas. */
+export interface DecorationBonus {
+  readonly percent: number;
+  /** Alcance em tiles, a partir da borda da decoração. */
+  readonly radius: number;
+}
 
 export interface BuildingDef {
   readonly id: string;
@@ -18,6 +25,8 @@ export interface BuildingDef {
   /** Habitantes livres que a construção exige (só empreendimentos). */
   readonly populationRequired: number;
   readonly xp: number;
+  /** Só decorações. */
+  readonly bonus: DecorationBonus | null;
   /** Receita do sprite, já validada. */
   readonly art: BuildingArt;
 }
@@ -81,7 +90,10 @@ function parseItem(
 
   const type = raw['type'];
   const isHouse = type === 'house';
-  if (!isHouse && type !== 'business') report('type', '"house" ou "business"');
+  const isDecoration = type === 'decoration';
+  if (!isHouse && !isDecoration && type !== 'business') {
+    report('type', '"house", "business" ou "decoration"');
+  }
 
   const rawFootprint = raw['footprint'];
   const sides: unknown[] = Array.isArray(rawFootprint) ? rawFootprint : [];
@@ -99,19 +111,28 @@ function parseItem(
   if (!('coins' in rawCost) && !('gems' in rawCost))
     report('cost', 'um objeto com "coins" ou "gems"');
 
+  const rawBonus = isObject(raw['bonus']) ? raw['bonus'] : {};
+
   const item: BuildingDef = {
     id,
-    type: isHouse ? 'house' : 'business',
+    type: isHouse ? 'house' : isDecoration ? 'decoration' : 'business',
     name,
     level: integer(raw, 'level', 1),
     footprint: hasValidFootprint ? [cols, rows] : [1, 1],
     cost: { coins, gems },
-    buildSeconds: integer(raw, 'buildSeconds', 0),
-    cycleSeconds: integer(raw, 'cycleSeconds', 1),
-    income: integer(raw, 'income', 1),
+    // Decorações ficam prontas na hora e não rendem por conta própria.
+    buildSeconds: isDecoration ? 0 : integer(raw, 'buildSeconds', 0),
+    cycleSeconds: isDecoration ? 0 : integer(raw, 'cycleSeconds', 1),
+    income: isDecoration ? 0 : integer(raw, 'income', 1),
     population: isHouse ? integer(raw, 'population', 1) : 0,
     populationRequired: type === 'business' ? integer(raw, 'populationRequired', 0) : 0,
     xp: integer(raw, 'xp', 1),
+    bonus: isDecoration
+      ? {
+          percent: integer(rawBonus, 'percent', 1, 'bonus.percent'),
+          radius: integer(rawBonus, 'radius', 1, 'bonus.radius'),
+        }
+      : null,
     art: parseArt(raw['art'], hasValidFootprint ? [cols, rows] : [1, 1], report),
   };
   return problems.length === problemsBefore ? item : null;

@@ -2,18 +2,21 @@ import type { SpriteStore } from '../art/sprites';
 import type { Editor } from '../core/editor';
 import type { Game } from '../core/game';
 import { ROAD_COST, type PurchaseProblem } from '../game/actions';
+import type { Price } from '../game/bonus';
 import type { BuildingDef } from '../game/catalog';
+import { canPay, expansionCost } from '../game/expansion';
 import type { Tile } from '../iso/coords';
 import { closeAction, openDialog, type OpenDialog } from './dialogs';
 import { amount, el, iconImage } from './dom';
 import { formatDuration, formatNumber, plural } from './format';
 
-type TabId = 'house' | 'business' | 'road';
+type TabId = 'house' | 'business' | 'decoration' | 'land';
 
 const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
   { id: 'house', label: 'Casas' },
   { id: 'business', label: 'Empreendimentos' },
-  { id: 'road', label: 'Ruas' },
+  { id: 'decoration', label: 'Decoração' },
+  { id: 'land', label: 'Ruas e terras' },
 ];
 
 export function problemText(problem: PurchaseProblem): string {
@@ -29,8 +32,7 @@ export function problemText(problem: PurchaseProblem): string {
   }
 }
 
-export function priceNodes(def: BuildingDef): HTMLElement[] {
-  const { coins, gems } = def.cost;
+function priceNodes({ coins, gems }: Price): HTMLElement[] {
   return [
     ...(coins > 0 ? [amount('coin', formatNumber(coins), 'Preço em moedas')] : []),
     ...(gems > 0 ? [amount('gem', formatNumber(gems), 'Preço em gemas')] : []),
@@ -44,6 +46,7 @@ export function createShop(
   editor: Editor,
   sprites: SpriteStore,
   centerTile: () => Tile,
+  openIslands: () => void,
 ): { update(): void } {
   let open: OpenDialog | null = null;
   let activeTab: TabId = 'house';
@@ -58,12 +61,18 @@ export function createShop(
       'card',
       picture,
       el('strong', '', def.name),
-      el('span', 'card-price', ...priceNodes(def)),
+      el('span', 'card-price', ...priceNodes(def.cost)),
       def.income > 0 &&
         el(
           'small',
           '',
           `Rende ${formatNumber(def.income)} a cada ${formatDuration(def.cycleSeconds * 1000)}`,
+        ),
+      def.bonus &&
+        el(
+          'small',
+          '',
+          `+${def.bonus.percent}% de rendimento a até ${plural(def.bonus.radius, 'tile', 'tiles')}`,
         ),
       def.population > 0 &&
         el('small', '', `+${plural(def.population, 'habitante', 'habitantes')}`),
@@ -84,19 +93,50 @@ export function createShop(
     return card;
   };
 
-  const roadCard = (): HTMLElement => {
+  const actionCard = (
+    title: string,
+    text: string,
+    price: readonly HTMLElement[],
+    run: () => void,
+  ): HTMLElement => {
     const card = el(
       'button',
       'card',
-      el('strong', '', 'Rua'),
-      el('span', 'card-price', amount('coin', String(ROAD_COST), 'Preço por tile')),
-      el('small', '', 'Construções só rendem encostadas em uma rua.'),
+      el('strong', '', title),
+      price.length > 0 && el('span', 'card-price', ...price),
+      el('small', '', text),
     );
     card.type = 'button';
-    card.addEventListener('click', () => {
-      editor.startRoad();
-    });
+    card.addEventListener('click', run);
     return card;
+  };
+
+  const landCards = (): HTMLElement[] => {
+    const cost = expansionCost(game.city);
+    const land = actionCard(
+      'Novo terreno',
+      'Um bloco de 8x8 tiles, encostado na ilha.',
+      priceNodes(cost),
+      () => {
+        editor.startExpanding();
+      },
+    );
+    land.classList.toggle('is-unavailable', !canPay(game.state, cost));
+    return [
+      actionCard(
+        'Rua',
+        'Construções só rendem encostadas em uma rua.',
+        [amount('coin', String(ROAD_COST), 'Preço por tile')],
+        () => {
+          editor.startRoad();
+        },
+      ),
+      land,
+      actionCard('Ilhas', 'Visite suas ilhas ou compre outra.', [], () => {
+        editor.cancel();
+        openIslands();
+      }),
+    ];
   };
 
   const show = (): void => {
@@ -109,8 +149,8 @@ export function createShop(
         tab.setAttribute('aria-selected', String((tab as HTMLElement).dataset['tab'] === id));
       }
       const cards =
-        id === 'road'
-          ? [roadCard()]
+        id === 'land'
+          ? landCards()
           : game.catalog.items
               .filter((def) => def.type === id)
               .sort((a, b) => a.level - b.level)

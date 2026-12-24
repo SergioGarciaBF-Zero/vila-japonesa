@@ -6,7 +6,12 @@ import { parseLevels } from '../src/game/progression';
 export function testData(raw: unknown): GameData {
   return {
     catalog: testCatalog(raw),
-    levels: parseLevels({ special: [], endless: { every: 5, from: 35, gems: 5 } }),
+    levels: parseLevels({
+      special: [],
+      endless: { every: 5, from: 35, gems: 5 },
+      features: { variants: 1, upgrades: 1, islands: 1 },
+    }),
+    missions: [],
   };
 }
 

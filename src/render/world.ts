@@ -1,7 +1,9 @@
 import { ICONS } from '../art/icons';
 import { PALETTE } from '../art/palette';
 import { toCanvas, type BuildingSprite, type SpriteStore } from '../art/sprites';
-import { checkerTile, outlineTile } from '../art/terrain';
+import type { Look } from '../art/looks';
+import { checkerTile, outlineTile, plotDiamond } from '../art/terrain';
+import { CHUNK_SIZE } from '../core/config';
 import type { City } from '../game/city';
 import type { BuildingStatus } from '../game/production';
 import { visibleWorld, worldOrigin, type Camera, type ViewSize } from '../iso/camera';
@@ -20,6 +22,7 @@ export interface SceneBuilding {
   readonly defId: string;
   readonly area: Area;
   readonly hasRoad: boolean;
+  readonly look: Look;
   /** Muda com o tempo; atualizado sem reordenar a lista. */
   status: BuildingStatus;
   /** Andamento da obra, de 0 a 1. */
@@ -36,9 +39,15 @@ export interface WorldScene {
   readonly selectedId: number | null;
   readonly preview: {
     readonly defId: string;
+    readonly look: Look;
     readonly area: Area;
     readonly isValid: boolean;
   } | null;
+  /** Tile com um baú para abrir. */
+  readonly chest: Tile | null;
+  /** Blocos de terra à venda, visíveis só durante a escolha. */
+  readonly landOptions: readonly Tile[];
+  readonly selectedChunk: Tile | null;
 }
 
 export interface WorldRenderer {
@@ -47,6 +56,7 @@ export interface WorldRenderer {
   pickBuilding(buildings: readonly SceneBuilding[], world: Point): number | null;
   /** Construção cujo balão de moeda está a até `margin` pixels lógicos do ponto. */
   pickBubble(buildings: readonly SceneBuilding[], world: Point, margin: number): number | null;
+  isOverChest(chest: Tile, world: Point, margin: number): boolean;
   /** Diz se o ponto do mundo cai sobre o desenho de uma construção na área dada. */
   isOverBuilding(defId: string, area: Area, world: Point): boolean;
 }
@@ -65,9 +75,18 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
   const noRoadIcon = toCanvas(ICONS.noRoad);
   const noPeopleIcon = toCanvas(ICONS.noPeople);
   const bubble = toCanvas(ICONS.coinBubble);
+  const chestImage = toCanvas(ICONS.chest);
+  const plusIcon = toCanvas(ICONS.plus);
+  // Imagens grandes e pouco usadas: criadas só na primeira compra de terreno.
+  let landImages: { option: HTMLCanvasElement; selected: HTMLCanvasElement } | null = null;
 
-  const spriteOf = ({ defId, area, status }: SceneBuilding): BuildingSprite =>
-    status === 'building' ? sprites.construction(area.cols, area.rows) : sprites.get(defId);
+  const spriteOf = ({ defId, area, status, look }: SceneBuilding): BuildingSprite =>
+    status === 'building' ? sprites.construction(area.cols, area.rows) : sprites.get(defId, look);
+
+  const chestPosition = ({ col, row }: Tile): Point => {
+    const center = gridToWorld(col + 0.5, row + 0.5);
+    return { x: center.x - Math.ceil(chestImage.width / 2), y: center.y - chestImage.height + 4 };
+  };
 
   const bubblePosition = (building: SceneBuilding): Point => {
     const { area } = building;
@@ -93,6 +112,16 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
     pickBuilding,
     isOverBuilding: (defId, area, world) => isOverSprite(sprites.get(defId), area, world),
 
+    isOverChest(chest, world, margin) {
+      const { x, y } = chestPosition(chest);
+      return (
+        world.x >= x - margin &&
+        world.y >= y - margin &&
+        world.x < x + chestImage.width + margin &&
+        world.y < y + chestImage.height + margin
+      );
+    },
+
     pickBubble(buildings, world, margin) {
       for (let i = buildings.length - 1; i >= 0; i--) {
         const building = buildings[i];
@@ -108,7 +137,8 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
       return null;
     },
 
-    draw(context, { camera, view, city, buildings, hoverTile, selectedId, preview }) {
+    draw(context, scene) {
+      const { camera, view, city, buildings, hoverTile, selectedId, preview } = scene;
       const { zoom } = camera;
       const origin = worldOrigin(camera, view);
 
@@ -151,6 +181,21 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
       }
       for (const { image, position } of ground.chunks(city))
         drawImage(image, position.x, position.y);
+
+      if (scene.landOptions.length > 0) {
+        landImages ??= {
+          option: toCanvas(plotDiamond(CHUNK_SIZE, 'creamLight', false)),
+          selected: toCanvas(plotDiamond(CHUNK_SIZE, 'yellowLight', true)),
+        };
+        for (const option of scene.landOptions) {
+          const { selectedChunk } = scene;
+          const isSelected = selectedChunk?.col === option.col && selectedChunk.row === option.row;
+          const image = isSelected ? landImages.selected : landImages.option;
+          const top = gridToWorld(option.col * CHUNK_SIZE, option.row * CHUNK_SIZE);
+          drawImage(image, top.x - image.width / 2, top.y);
+          drawImage(plusIcon, top.x - 6, top.y + image.height / 2 - 6);
+        }
+      }
       if (hoverTile) drawTile(hoverSprite, hoverTile.col, hoverTile.row);
 
       for (const building of buildings) {
@@ -181,6 +226,11 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
         }
       }
 
+      if (scene.chest) {
+        const { x, y } = chestPosition(scene.chest);
+        drawImage(chestImage, x, y);
+      }
+
       if (preview) {
         const { area, isValid } = preview;
         for (let row = area.row; row < area.row + area.rows; row++) {
@@ -188,7 +238,7 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
             drawTile(isValid ? validTile : invalidTile, col, row);
           }
         }
-        const sprite = sprites.get(preview.defId);
+        const sprite = sprites.get(preview.defId, preview.look);
         const { x, y } = spritePosition(sprite, area);
         drawImage(sprite.ghost, x, y);
         // O chão colorido também aparece nos pixels vazios da prévia quadriculada.

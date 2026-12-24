@@ -51,10 +51,10 @@ try {
       ]),
     ),
   );
-  for (const { profile, final, longestWait } of results) {
+  for (const { profile, final, expansions, longestWait } of results) {
     console.log(
       `${profile.name}: nível ${final.level}, ${final.coins} moedas, ` +
-        `${final.cities[0].buildings.length} prédios, maior espera ${Math.round(longestWait)} min`,
+        `${final.cities[0].buildings.length} prédios, ${expansions} terrenos comprados, maior espera ${Math.round(longestWait)} min`,
     );
   }
 } finally {

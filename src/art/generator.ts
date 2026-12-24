@@ -2,6 +2,7 @@ import { createDetail } from './details';
 import { noise } from './noise';
 import { darker, rasterize, type Painter, type Part, type Raster } from './raster';
 import type { BuildingArt, Ground, Texture, VolumeArt } from './recipe';
+import { PLAIN_LOOK, recolor, starParts, type Look } from './looks';
 import type { MaterialName } from './palette';
 import { box, column, ellipsoid, gable, gambrel, hip, taper, type Solid, type Vec } from './solids';
 
@@ -12,12 +13,17 @@ export interface Lot {
 }
 
 /** Desenha uma construção a partir da receita. A mesma receita sempre dá a mesma imagem. */
-export function generateBuilding(art: BuildingArt, footprint: readonly [number, number]): Raster {
+export function generateBuilding(
+  art: BuildingArt,
+  footprint: readonly [number, number],
+  look = PLAIN_LOOK,
+): Raster {
   const lot: Lot = { width: footprint[0] * 16, depth: footprint[1] * 16 };
-  return rasterize(buildingParts(art, lot), lot.width, lot.depth);
+  return rasterize(buildingParts(art, lot, look), lot.width, lot.depth);
 }
 
-export function buildingParts(art: BuildingArt, lot: Lot): Part[] {
+export function buildingParts(original: BuildingArt, lot: Lot, look: Look = PLAIN_LOOK): Part[] {
+  const art = recolor(original, look.variant);
   const main = art.volumes[0];
   const roofTop: Vec = main
     ? [
@@ -26,11 +32,12 @@ export function buildingParts(art: BuildingArt, lot: Lot): Part[] {
         main.z + main.height + (main.roofType === 'none' ? 0 : main.roofHeight),
       ]
     : [lot.width / 2, lot.depth / 2, 1];
-  return [
+  const parts = [
     groundPart(art.ground, lot),
     ...art.volumes.flatMap(volumeParts),
     ...art.details.flatMap((detail) => createDetail(detail, roofTop, main ?? null, lot)),
   ];
+  return [...parts, ...starParts(look.stars, parts, lot, roofTop)];
 }
 
 const GROUND_MATERIALS: Readonly<Record<Ground, MaterialName>> = {

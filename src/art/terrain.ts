@@ -79,6 +79,30 @@ export function outlineTile(color: ColorName): PixelImage {
   return paintTile((a, b) => (Math.min(a, b, 16 - a, 16 - b) < 1 ? color : null));
 }
 
+/**
+ * Losango grande, do tamanho de `side` x `side` tiles, com borda tracejada e pontos no meio.
+ * Marca os blocos de terra à venda.
+ */
+export function plotDiamond(side: number, color: ColorName, isDense: boolean): PixelImage {
+  const width = side * TILE_WIDTH;
+  const height = side * TILE_HEIGHT;
+  const data = new Uint8Array(width * height);
+  const step = isDense ? 2 : 4;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const { col, row } = worldToGridExact(x + 0.5 - width / 2, y + 0.5);
+      const border = Math.min(col, row, side - col, side - row) * 16;
+      if (border < 0) continue;
+      const isDash =
+        border > 3 && border < 6 && (Math.floor(col + 0.5) + Math.floor(row)) % 2 === 0;
+      if (isDash || (border > 8 && x % step === (y % step === 0 ? 0 : -1))) {
+        data[y * width + x] = colorIndex(color);
+      }
+    }
+  }
+  return { width, height, data };
+}
+
 /** Losango quadriculado: deixa ver o chão sem misturar cores fora da paleta. */
 export function checkerTile(color: ColorName): PixelImage {
   const image = paintTile(() => color);

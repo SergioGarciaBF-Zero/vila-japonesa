@@ -1,9 +1,13 @@
+import { MAX_STARS } from '../game/bonus';
 import type { Catalog } from '../game/catalog';
+import { NO_CHEST, type ChestState } from '../game/chest';
 import type { City, PlacedBuilding } from '../game/city';
+import type { Tile } from '../iso/coords';
+import { GOAL_KINDS, NO_MISSIONS, type ActiveMission, type MissionState } from '../game/missions';
 import type { GameState } from '../game/state';
 
 /** Versão do formato do save. Ao mudar o formato, some 1 e acrescente uma migração. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 type RawObject = Record<string, unknown>;
 
@@ -11,6 +15,22 @@ type RawObject = Record<string, unknown>;
 const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {
   // 2: níveis, XP e recompensa diária.
   1: (save) => ({ ...save, level: 1, xp: 0, built: {}, daily: { lastDay: null, streak: 0 } }),
+  // 3: missões, baús, estrelas e cores.
+  2: (save) => ({
+    ...save,
+    stats: {},
+    missions: NO_MISSIONS,
+    chest: NO_CHEST,
+    cities: asList(save['cities'], 'cities').map((city) => {
+      const raw = asObject(city, 'cities');
+      const buildings = asList(raw['buildings'], 'buildings').map((building) => ({
+        ...asObject(building, 'buildings'),
+        stars: 0,
+        variant: 0,
+      }));
+      return { ...raw, buildings };
+    }),
+  }),
 };
 
 export class SaveError extends Error {
@@ -84,19 +104,67 @@ function asCounters(value: unknown, path: string): Record<string, number> {
   );
 }
 
+function asTile(value: unknown, path: string): Tile {
+  const tile = asObject(value, path);
+  return { col: asInteger(tile['col'], `${path}.col`), row: asInteger(tile['row'], `${path}.row`) };
+}
+
+function readMission(value: unknown, path: string): ActiveMission {
+  const raw = asObject(value, path);
+  const goal = asObject(raw['goal'], `${path}.goal`);
+  const reward = asObject(raw['reward'], `${path}.reward`);
+  const { target } = goal;
+  return {
+    goal: {
+      kind: GOAL_KINDS.find((kind) => kind === goal['kind']) ?? fail(`${path}.goal`, 'uma meta'),
+      target: target === null || typeof target === 'string' ? target : fail(path, 'uma meta'),
+      amount: asInteger(goal['amount'], `${path}.goal.amount`, 1),
+    },
+    reward: {
+      coins: asNumber(reward['coins'], `${path}.reward.coins`, 0),
+      gems: asNumber(reward['gems'], `${path}.reward.gems`, 0),
+      xp: asNumber(reward['xp'], `${path}.reward.xp`, 0),
+    },
+    baseline: asNumber(raw['baseline'], `${path}.baseline`, 0),
+  };
+}
+
+function readMissions(value: unknown): MissionState {
+  const raw = asObject(value, 'missions');
+  return {
+    active: asList(raw['active'], 'missions.active').map((mission, i) =>
+      readMission(mission, `missions.active[${i}]`),
+    ),
+    taken: asList(raw['taken'], 'missions.taken').map(String),
+    generated: asInteger(raw['generated'], 'missions.generated', 0),
+  };
+}
+
+function readChest(value: unknown): ChestState {
+  const raw = asObject(value, 'chest');
+  const spot = raw['spot'] === null ? null : asObject(raw['spot'], 'chest.spot');
+  return {
+    day: raw['day'] === null ? null : asInteger(raw['day'], 'chest.day'),
+    opened: asInteger(raw['opened'], 'chest.opened', 0),
+    nextAt: asNumber(raw['nextAt'], 'chest.nextAt'),
+    spot: spot && {
+      island: asInteger(spot['island'], 'chest.spot.island', 0),
+      tile: asTile(spot['tile'], 'chest.spot.tile'),
+    },
+  };
+}
+
 function readBuilding(value: unknown, path: string): PlacedBuilding {
   const raw = asObject(value, path);
-  const tile = asObject(raw['tile'], `${path}.tile`);
   return {
     id: asInteger(raw['id'], `${path}.id`, 1),
     defId: typeof raw['defId'] === 'string' ? raw['defId'] : fail(`${path}.defId`, 'um texto'),
-    tile: {
-      col: asInteger(tile['col'], `${path}.tile.col`),
-      row: asInteger(tile['row'], `${path}.tile.row`),
-    },
+    tile: asTile(raw['tile'], `${path}.tile`),
     buildEndsAt: asTime(raw['buildEndsAt'], `${path}.buildEndsAt`),
     progressMs: asNumber(raw['progressMs'], `${path}.progressMs`, 0),
     runningSince: asTime(raw['runningSince'], `${path}.runningSince`),
+    stars: Math.min(MAX_STARS, asInteger(raw['stars'], `${path}.stars`, 0)),
+    variant: asInteger(raw['variant'], `${path}.variant`, 0),
   };
 }
 
@@ -151,6 +219,9 @@ export function parseSave(text: string, catalog: Catalog): LoadedSave {
       level: asInteger(raw['level'], 'level', 1),
       xp: asNumber(raw['xp'], 'xp', 0),
       built: asCounters(raw['built'], 'built'),
+      stats: asCounters(raw['stats'], 'stats'),
+      missions: readMissions(raw['missions']),
+      chest: readChest(raw['chest']),
       daily: {
         lastDay: daily['lastDay'] === null ? null : asInteger(daily['lastDay'], 'daily.lastDay'),
         streak: asInteger(daily['streak'], 'daily.streak', 0),

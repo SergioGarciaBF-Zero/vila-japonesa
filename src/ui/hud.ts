@@ -28,16 +28,19 @@ export function createHud(
   root: HTMLElement,
   game: Game,
   openDaily: () => void,
+  openIslands: () => void,
 ): { update(): void } {
   const level = el('span', 'counter-value');
   const xpBar = el('progress', 'xp-bar');
   const levelBox = el('div', 'counter', iconImage('star'), level, xpBar);
   const gift = button({ label: 'Presente', icon: 'gem', style: 'primary', run: openDaily });
   gift.classList.add('gift');
+  const island = button({ label: 'Ilha 1', run: openIslands });
+  island.classList.add('gift');
   const coins = createCounter('coin', 'Moedas');
   const gems = createCounter('gem', 'Gemas');
   const people = createCounter('person', 'Habitantes livres / total');
-  root.append(levelBox, coins.element, gems.element, people.element, gift);
+  root.append(levelBox, coins.element, gems.element, people.element, island, gift);
 
   const update = (): void => {
     const { state, city, catalog } = game;
@@ -49,6 +52,9 @@ export function createHud(
     levelBox.title = `Nível ${state.level}: ${formatNumber(state.xp)} de ${formatNumber(needed)} XP`;
     xpBar.setAttribute('aria-label', levelBox.title);
     gift.hidden = game.dailyGems === 0;
+    island.hidden = state.cities.length < 2 && state.level < game.data.levels.features.islands;
+    const islandName = `Ilha ${state.activeCity + 1}`;
+    if (island.textContent !== islandName) island.textContent = islandName;
     coins.set(formatNumber(state.coins));
     gems.set(formatNumber(state.gems));
     people.set(`${formatNumber(Math.max(0, total - used))}/${formatNumber(total)}`);

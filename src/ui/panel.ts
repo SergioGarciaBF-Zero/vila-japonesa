@@ -1,7 +1,15 @@
 import type { Editor, Mode, Tool } from '../core/editor';
 import type { Game } from '../core/game';
-import { incomeOf, ROAD_COST, sellValue, speedUpCost } from '../game/actions';
-import { getBuildingDef } from '../game/catalog';
+import { canUpgrade, ROAD_COST, speedUpCost } from '../game/actions';
+import {
+  areaDistance,
+  incomeMultiplier,
+  incomeOf,
+  sellValue,
+  upgradeCost,
+  type Price,
+} from '../game/bonus';
+import { getBuildingDef, type BuildingDef } from '../game/catalog';
 import {
   buildingArea,
   findBuilding,
@@ -9,6 +17,7 @@ import {
   type PlacedBuilding,
   type PlacementCheck,
 } from '../game/city';
+import { canPay, expansionCost } from '../game/expansion';
 import { buildingStatus, cycleMs, cycleProgressMs } from '../game/production';
 import { button, el, type Action } from './dom';
 import { formatDuration, formatNumber, plural } from './format';
@@ -57,7 +66,8 @@ export function createToolbar(
     });
     return { tool, element };
   });
-  tools.append(...toolButtons.map(({ element }) => element), ...extraTools.map(button));
+  const extraButtons = extraTools.map((action) => ({ action, element: button(action) }));
+  tools.append(...[...toolButtons, ...extraButtons].map(({ element }) => element));
   root.append(panel, tools);
 
   const cancel = (label = 'Cancelar'): Action => ({
@@ -67,21 +77,45 @@ export function createToolbar(
     },
   });
 
+  const priceText = ({ coins, gems }: Price): string =>
+    [coins > 0 && plural(coins, 'moeda', 'moedas'), gems > 0 && plural(gems, 'gema', 'gemas')]
+      .filter(Boolean)
+      .join(' e ');
+
+  /** Quantas construções que rendem ficariam no alcance da decoração em prévia. */
+  const reachText = (def: BuildingDef): string => {
+    const { bonus } = def;
+    const { preview } = editor;
+    if (!bonus || !preview) return '';
+    const count = game.city.buildings.filter(
+      (other) =>
+        getBuildingDef(game.catalog, other.defId).income > 0 &&
+        areaDistance(preview.area, buildingArea(game.catalog, other)) <= bonus.radius,
+    ).length;
+    return `, +${bonus.percent}% para ${plural(count, 'construção', 'construções')}`;
+  };
+
   const describeBuilding = (building: PlacedBuilding): Panel => {
     const { catalog, city } = game;
     const def = getBuildingDef(catalog, building.defId);
     const now = game.now();
     const hasRoad = touchesRoad(city, buildingArea(catalog, building));
     const status = buildingStatus(building, def, hasRoad, now);
-    const income = `${formatNumber(incomeOf(building, def))} a cada ${formatDuration(cycleMs(def))}`;
+    const { activeCity } = game.state;
+    const value = formatNumber(incomeOf(city, activeCity, catalog, building));
+    const extra = Math.round((incomeMultiplier(city, activeCity, catalog, building) - 1) * 100);
+    const income =
+      `${value} a cada ${formatDuration(cycleMs(def))}` + (extra > 0 ? ` (+${extra}%)` : '');
     const remaining = formatDuration(cycleMs(def) - cycleProgressMs(building, def, now));
     const text = {
       building: `Em obra: faltam ${formatDuration((building.buildEndsAt ?? now) - now)}`,
       'no-road': 'Parada: precisa de uma rua ao lado',
       'no-people': `Parada: faltam habitantes (exige ${def.populationRequired})`,
       running: `Rende ${income}. Próxima coleta em ${remaining}`,
-      ready: `${formatNumber(incomeOf(building, def))} moedas para coletar`,
-      idle: 'Enfeita a cidade',
+      ready: `${value} moedas para coletar`,
+      idle: def.bonus
+        ? `Dá +${def.bonus.percent}% de rendimento a até ${plural(def.bonus.radius, 'tile', 'tiles')} daqui`
+        : 'Enfeita a cidade',
     }[status];
 
     const list: Action[] = [];
@@ -94,6 +128,26 @@ export function createToolbar(
         isDisabled: game.state.gems < cost,
         run: () => {
           game.speedUp(building.id);
+        },
+      });
+    }
+    if (def.income > 0 && canUpgrade(game.state, game.data, building)) {
+      const cost = upgradeCost(def, building.stars);
+      list.push({
+        label: `Melhorar (${formatNumber(cost.coins || cost.gems)})`,
+        icon: cost.coins > 0 ? 'coin' : 'gem',
+        style: 'primary',
+        isDisabled: !canPay(game.state, cost),
+        run: () => {
+          game.upgrade(building.id);
+        },
+      });
+    }
+    if (def.income > 0 && game.state.level >= game.data.levels.features.variants) {
+      list.push({
+        label: 'Cor',
+        run: () => {
+          game.repaint(building.id);
         },
       });
     }
@@ -112,7 +166,8 @@ export function createToolbar(
         },
       },
     );
-    return { title: def.name, text, actions: list };
+    const stars = '★'.repeat(building.stars);
+    return { title: [def.name, stars].filter(Boolean).join(' '), text, actions: list };
   };
 
   const describe = (mode: Mode): Panel | null => {
@@ -127,12 +182,16 @@ export function createToolbar(
       case 'moving': {
         const { preview } = editor;
         if (!preview) return null;
+        const def = getBuildingDef(game.catalog, mode.defId);
         const isBlocked = preview.check !== 'ok' || preview.problem !== null;
         return {
-          title: getBuildingDef(game.catalog, mode.defId).name,
-          text: preview.problem ? problemText(preview.problem) : PLACEMENT_TEXT[preview.check],
+          title: def.name,
+          text: preview.problem
+            ? problemText(preview.problem)
+            : PLACEMENT_TEXT[preview.check] + (preview.check === 'ok' ? reachText(def) : ''),
           actions: [
-            cancel(),
+            // Decorações continuam em prévia depois de colocadas.
+            cancel(def.type === 'decoration' && mode.kind === 'placing' ? 'Concluir' : 'Cancelar'),
             {
               label: 'Confirmar',
               style: 'primary',
@@ -155,6 +214,33 @@ export function createToolbar(
               : 'Arraste para traçar. Dois dedos ou o botão direito movem o mapa.',
           actions: [cancel('Concluir')],
         };
+      case 'expand': {
+        const cost = expansionCost(game.city);
+        const title = `Novo terreno: ${priceText(cost)}`;
+        if (!mode.chunk) {
+          return {
+            title,
+            text: 'Toque em um dos blocos marcados no mar.',
+            actions: [cancel('Concluir')],
+          };
+        }
+        const isAffordable = canPay(game.state, cost);
+        return {
+          title,
+          text: isAffordable ? 'Comprar este bloco?' : 'Ainda não dá para pagar este bloco.',
+          actions: [
+            cancel(),
+            {
+              label: 'Comprar',
+              style: 'primary',
+              isDisabled: !isAffordable,
+              run: () => {
+                editor.confirm();
+              },
+            },
+          ],
+        };
+      }
       case 'sell': {
         const building = mode.pendingId === null ? null : findBuilding(game.city, mode.pendingId);
         if (!building) {
@@ -164,14 +250,10 @@ export function createToolbar(
           };
         }
         const def = getBuildingDef(game.catalog, building.defId);
-        const refund = sellValue(def);
-        const parts = [
-          refund.coins > 0 && plural(refund.coins, 'moeda', 'moedas'),
-          refund.gems > 0 && plural(refund.gems, 'gema', 'gemas'),
-        ].filter(Boolean);
+        const refund = priceText(sellValue(def, building.stars));
         return {
           title: `Vender ${def.name}?`,
-          text: `Você recebe ${parts.join(' e ') || 'nada'} de volta.`,
+          text: `Você recebe ${refund || 'nada'} de volta.`,
           actions: [
             cancel(),
             {
@@ -191,6 +273,11 @@ export function createToolbar(
   const update = (): void => {
     for (const { tool, element } of toolButtons) {
       element.setAttribute('aria-pressed', String(editor.activeTool === tool));
+    }
+    for (const { action, element } of extraButtons) {
+      const count = action.badge?.() ?? 0;
+      if (count > 0) element.dataset['badge'] = String(count);
+      else delete element.dataset['badge'];
     }
     const next = describe(editor.mode);
     panel.hidden = next === null;

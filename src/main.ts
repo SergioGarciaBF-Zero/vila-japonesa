@@ -1,3 +1,4 @@
+import { PLAIN_LOOK, type Look } from './art/looks';
 import { createSpriteStore } from './art/sprites';
 import { GAME_NAME, SAVE_KEY } from './core/config';
 import { loadGameData, type GameData } from './core/data';
@@ -6,7 +7,8 @@ import { Game } from './core/game';
 import type { LoadedSave } from './core/save';
 import { loadFrom, saveTo } from './core/storage';
 import { getBuildingDef } from './game/catalog';
-import { buildingArea, isLand, landBounds, touchesRoad } from './game/city';
+import { buildingArea, findBuilding, isLand, landBounds, touchesRoad } from './game/city';
+import { expansionOptions } from './game/expansion';
 import { buildingStatus } from './game/production';
 import { attachKeyboard } from './input/keyboard';
 import { attachPointer } from './input/pointer';
@@ -25,7 +27,10 @@ import { watchViewport } from './render/viewport';
 import { createWorldRenderer, type SceneBuilding } from './render/world';
 import { createDebugPanel } from './ui/debug';
 import { openDialog, showFatalError } from './ui/dialogs';
+import { plural } from './ui/format';
 import { createHud } from './ui/hud';
+import { openIslands } from './ui/islands';
+import { createMissions } from './ui/missions';
 import { createToolbar } from './ui/panel';
 import { downloadText, openSettings, saveFileName } from './ui/settings';
 import { openDailyReward, showLevelUp } from './ui/rewards';
@@ -43,6 +48,7 @@ const AUTOSAVE_MS = 30_000;
 const TOUCH_TARGET = 44;
 /** Tamanho aproximado do balão, em pixels lógicos. */
 const BUBBLE_SIZE = 15;
+const CHEST_SIZE = 13;
 
 function requireElement<T extends HTMLElement>(selector: string, type: new () => T): T {
   const element = document.querySelector(selector);
@@ -113,6 +119,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
           defId: building.defId,
           area,
           hasRoad: touchesRoad(city, area),
+          look: { stars: building.stars, variant: building.variant },
           status: 'idle',
           buildProgress: 0,
         };
@@ -150,6 +157,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     hud.update();
     toolbar.update();
     shop.update();
+    missions.update();
     invalidate();
   }
 
@@ -167,12 +175,22 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     return hover && !editor.preview ? tileAt(current, hover) : null;
   }
 
-  function bubbleAt(current: Camera, position: Point): number | null {
-    // Com zoom pequeno o balão é menor que um dedo; a margem completa a área de toque.
-    const cssSize = (BUBBLE_SIZE * current.zoom) / window.devicePixelRatio;
+  /** Quanto falta, em pixels do mundo, para algo de `size` pixels ter o tamanho de um dedo. */
+  function touchMargin(current: Camera, size: number): number {
+    const cssSize = (size * current.zoom) / window.devicePixelRatio;
     const margin = Math.max(0, (TOUCH_TARGET - cssSize) / 2);
-    const marginInWorld = (margin * window.devicePixelRatio) / current.zoom;
-    return renderer.pickBubble(sceneBuildings, worldAt(current, position), marginInWorld);
+    return (margin * window.devicePixelRatio) / current.zoom;
+  }
+
+  /** Baú visível nesta ilha. */
+  function chestTile(): Tile | null {
+    const { spot } = game.state.chest;
+    return spot?.island === game.state.activeCity ? spot.tile : null;
+  }
+
+  function bubbleAt(current: Camera, position: Point): number | null {
+    const margin = touchMargin(current, BUBBLE_SIZE);
+    return renderer.pickBubble(sceneBuildings, worldAt(current, position), margin);
   }
 
   /** Pede um redesenho. Várias chamadas no mesmo quadro geram um desenho só. */
@@ -188,6 +206,13 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     invalidate();
   }
 
+  /** Ao mover, a prévia mantém as estrelas e a cor da construção. */
+  function previewLook(): Look {
+    const { mode } = editor;
+    const building = mode.kind === 'moving' ? findBuilding(game.city, mode.buildingId) : null;
+    return building ?? PLAIN_LOOK;
+  }
+
   function draw(): void {
     if (!camera) return;
     const { mode, preview } = editor;
@@ -200,8 +225,12 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       buildings: sceneBuildings,
       hoverTile: hoverTile(camera),
       selectedId,
+      chest: chestTile(),
+      landOptions: mode.kind === 'expand' ? expansionOptions(game.city) : [],
+      selectedChunk: mode.kind === 'expand' ? mode.chunk : null,
       preview: preview && {
         defId: preview.defId,
+        look: previewLook(),
         area: preview.area,
         isValid: preview.check === 'ok' && preview.problem === null,
       },
@@ -228,13 +257,34 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   }
 
   const showToast = createToasts(ui);
-  const hud = createHud(requireElement('#hud', HTMLElement), game, () => {
-    openDailyReward(ui, game);
-  });
-  const shop = createShop(ui, game, editor, sprites, () =>
-    camera ? worldToGrid(camera.x, camera.y) : { col: 0, row: 0 },
+  const showIslands = (): void => {
+    openIslands(ui, game);
+  };
+  const hud = createHud(
+    requireElement('#hud', HTMLElement),
+    game,
+    () => {
+      openDailyReward(ui, game);
+    },
+    showIslands,
+  );
+  const missions = createMissions(ui, game);
+  const shop = createShop(
+    ui,
+    game,
+    editor,
+    sprites,
+    () => (camera ? worldToGrid(camera.x, camera.y) : { col: 0, row: 0 }),
+    showIslands,
   );
   const toolbar = createToolbar(controls, game, editor, [
+    {
+      label: 'Missões',
+      badge: () => game.readyMissions,
+      run: () => {
+        missions.open();
+      },
+    },
     {
       label: 'Ajustes',
       run: () => {
@@ -248,8 +298,28 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
 
   game.subscribe((event) => {
     onChange();
-    if (event?.type === 'denied') showToast('Gemas insuficientes.');
-    if (event?.type === 'level-up') showLevelUp(ui, sprites, event);
+    switch (event?.type) {
+      case 'denied':
+        showToast('Gemas insuficientes.');
+        break;
+      case 'level-up':
+        showLevelUp(ui, sprites, event);
+        break;
+      case 'mission-ready':
+        showToast('Missão cumprida! Receba o prêmio em Missões.');
+        break;
+      case 'chest-found':
+        showToast('Um baú apareceu na ilha!');
+        break;
+      case 'chest':
+        showToast(`Baú aberto: +${plural(event.gems, 'gema', 'gemas')}.`);
+        break;
+      case 'island':
+        editor.reset();
+        camera = createCamera(view, bounds);
+        invalidate();
+        break;
+    }
   });
 
   const keyboard = attachKeyboard({
@@ -321,7 +391,17 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     },
     onTap(position) {
       if (!camera) return;
+      if (editor.mode.kind === 'expand') {
+        const { x, y } = worldAt(camera, position);
+        editor.tap(worldToGrid(x, y), null);
+        return;
+      }
       if (editor.mode.kind === 'idle') {
+        const chest = chestTile();
+        const isOnChest =
+          chest !== null &&
+          renderer.isOverChest(chest, worldAt(camera, position), touchMargin(camera, CHEST_SIZE));
+        if (isOnChest && game.openChest()) return;
         const bubbleId = bubbleAt(camera, position);
         if (bubbleId !== null && game.collect(bubbleId)) return;
       }

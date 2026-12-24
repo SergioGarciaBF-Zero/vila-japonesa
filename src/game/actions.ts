@@ -1,4 +1,5 @@
 import type { Tile } from '../iso/coords';
+import { incomeOf, MAX_STARS, SELL_REFUND, sellValue, upgradeCost } from './bonus';
 import { getBuildingDef, type BuildingDef, type Catalog } from './catalog';
 import {
   addRoads,
@@ -14,17 +15,19 @@ import {
 } from './city';
 import { advanceCity, cityPopulation, cycleMs, cycleProgressMs, shiftCityTime } from './production';
 import { buildXp, collectXp, gainXp, type LevelRewards } from './progression';
-import { currentCity, withCity, type GameState } from './state';
+import { canPay, pay } from './expansion';
+import type { MissionDef } from './missions';
+import { currentCity, withCity, withStat, type GameState } from './state';
 
 /** Dados do jogo de que as regras precisam. */
 export interface Rules {
   readonly catalog: Catalog;
   readonly levels: LevelRewards;
+  /** Missões escritas; depois delas, o jogo cria as próprias. */
+  readonly missions: readonly MissionDef[];
 }
 
 export const ROAD_COST = 10;
-/** Parte do custo devolvida ao vender. */
-export const SELL_REFUND = 0.5;
 /** Uma gema acelera até este tempo de obra. */
 export const SPEED_UP_MS_PER_GEM = 5 * 60 * 1000;
 
@@ -42,7 +45,11 @@ export function advanceState(state: GameState, catalog: Catalog, now: number): G
 }
 
 export function shiftStateTime(state: GameState, deltaMs: number): GameState {
-  return { ...state, cities: state.cities.map((city) => shiftCityTime(city, deltaMs)) };
+  return {
+    ...state,
+    cities: state.cities.map((city) => shiftCityTime(city, deltaMs)),
+    chest: { ...state.chest, nextAt: state.chest.nextAt + deltaMs },
+  };
 }
 
 export function purchaseProblem(
@@ -101,13 +108,6 @@ export function relocateBuilding(
   return moved === city ? null : advanceState(withCity(state, moved), catalog, now);
 }
 
-export function sellValue(def: BuildingDef): { coins: number; gems: number } {
-  return {
-    coins: Math.floor(def.cost.coins * SELL_REFUND),
-    gems: Math.floor(def.cost.gems * SELL_REFUND),
-  };
-}
-
 export function sellBuilding(
   state: GameState,
   catalog: Catalog,
@@ -117,7 +117,7 @@ export function sellBuilding(
   const city = currentCity(state);
   const building = findBuilding(city, id);
   if (!building) return null;
-  const refund = sellValue(getBuildingDef(catalog, building.defId));
+  const refund = sellValue(getBuildingDef(catalog, building.defId), building.stars);
   const paid = { ...state, coins: state.coins + refund.coins, gems: state.gems + refund.gems };
   return advanceState(withCity(paid, removeBuilding(city, id)), catalog, now);
 }
@@ -131,9 +131,10 @@ export function buildRoads(
 ): GameState {
   const city = currentCity(state);
   const paved = addRoads(city, catalog, tiles, Math.floor(state.coins / ROAD_COST));
-  const cost = (paved.roads.size - city.roads.size) * ROAD_COST;
-  if (cost === 0) return state;
-  return advanceState(withCity({ ...state, coins: state.coins - cost }, paved), catalog, now);
+  const added = paved.roads.size - city.roads.size;
+  if (added === 0) return state;
+  const paid = { ...state, coins: state.coins - added * ROAD_COST };
+  return advanceState(withStat(withCity(paid, paved), 'road', added), catalog, now);
 }
 
 export function sellRoad(
@@ -147,11 +148,6 @@ export function sellRoad(
   if (cleared === city) return null;
   const paid = { ...state, coins: state.coins + Math.floor(ROAD_COST * SELL_REFUND) };
   return advanceState(withCity(paid, cleared), catalog, now);
-}
-
-/** Rendimento de um ciclo, já com todos os bônus. */
-export function incomeOf(_building: PlacedBuilding, def: BuildingDef): number {
-  return def.income;
 }
 
 export interface Collection {
@@ -172,14 +168,15 @@ export function collectIncome(
   if (!building || building.buildEndsAt !== null) return null;
   const def = getBuildingDef(catalog, building.defId);
   if (def.income === 0 || cycleProgressMs(building, def, now) < cycleMs(def)) return null;
-  const coins = incomeOf(building, def);
+  const coins = incomeOf(city, state.activeCity, catalog, building);
   const restarted = updateBuilding(city, id, {
     progressMs: 0,
     runningSince: building.runningSince === null ? null : now,
   });
   const xp = collectXp(def);
   const paid = withCity({ ...state, coins: state.coins + coins }, restarted);
-  return { state: gainXp(paid, levels, xp), coins, xp };
+  const counted = withStat(withStat(paid, 'collect', 1), 'earn', coins);
+  return { state: gainXp(counted, levels, xp), coins, xp };
 }
 
 /** Gemas para terminar a obra agora: 1 a cada 5 minutos restantes, arredondando para cima. */
@@ -201,4 +198,39 @@ export function speedUpBuilding(
   if (state.gems < cost) return null;
   const finished = updateBuilding(city, id, { buildEndsAt: now });
   return advanceState(withCity({ ...state, gems: state.gems - cost }, finished), catalog, now);
+}
+
+/** Diz se a construção pode ganhar mais uma estrela neste nível de jogador. */
+export function canUpgrade(state: GameState, { levels }: Rules, building: PlacedBuilding): boolean {
+  return (
+    state.level >= levels.features.upgrades &&
+    building.stars < MAX_STARS &&
+    building.buildEndsAt === null
+  );
+}
+
+/** Compra uma estrela: mais rendimento e um visual enfeitado. */
+export function upgradeBuilding(state: GameState, rules: Rules, id: number): GameState | null {
+  const city = currentCity(state);
+  const building = findBuilding(city, id);
+  if (!building || !canUpgrade(state, rules, building)) return null;
+  const def = getBuildingDef(rules.catalog, building.defId);
+  const cost = upgradeCost(def, building.stars);
+  if (def.income === 0 || !canPay(state, cost)) return null;
+  const upgraded = updateBuilding(city, id, { stars: building.stars + 1 });
+  return withStat(withCity(pay(state, cost), upgraded), 'upgrade', 1);
+}
+
+/** Quantidade de combinações de cores, contando a original. */
+export const COLOR_VARIANTS = 4;
+
+/** Passa para a próxima combinação de cores. É de graça. */
+export function repaintBuilding(state: GameState, { levels }: Rules, id: number): GameState | null {
+  const city = currentCity(state);
+  const building = findBuilding(city, id);
+  if (!building || state.level < levels.features.variants) return null;
+  return withCity(
+    state,
+    updateBuilding(city, id, { variant: (building.variant + 1) % COLOR_VARIANTS }),
+  );
 }

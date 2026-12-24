@@ -2,15 +2,19 @@ import {
   advanceState,
   buildRoads,
   buyBuilding,
+  canUpgrade,
   collectIncome,
   purchaseProblem,
   sellBuilding,
+  upgradeBuilding,
   type Rules,
 } from './actions';
 import type { Tile } from '../iso/coords';
+import { upgradeCost } from './bonus';
 import { getBuildingDef, type BuildingDef } from './catalog';
 import { CHUNK_SIZE, START_CHUNKS_PER_SIDE } from '../core/config';
 import { createCity, type PlacedBuilding } from './city';
+import { canPay, expansionCost, pay } from './expansion';
 import { cityPopulation, cycleMs, cycleProgressMs } from './production';
 import { createGameState, currentCity, type GameState } from './state';
 
@@ -34,6 +38,7 @@ export interface SimulationResult {
   readonly profile: PlayerProfile;
   readonly marks: readonly LevelMark[];
   readonly final: GameState;
+  readonly expansions: number;
   /** Maior espera, em minutos jogados, sem nenhuma compra. */
   readonly longestWait: number;
 }
@@ -114,7 +119,9 @@ export function simulate(rules: Rules, profile: PlayerProfile, days: number): Si
   let state: GameState = { ...createGameState(), cities: [createCity(SLOTS_PER_ROW)] };
   let slot = 0;
   const freeSlots: Tile[] = [];
-  const land = (START_CHUNKS_PER_SIDE * CHUNK_SIZE) ** 2 * LAND_USED;
+  let expansions = 0;
+  const land = (): number =>
+    (START_CHUNKS_PER_SIDE ** 2 + expansions) * CHUNK_SIZE ** 2 * LAND_USED;
   let played = 0;
   let lastPurchase = 0;
   let longestWait = 0;
@@ -130,7 +137,7 @@ export function simulate(rules: Rules, profile: PlayerProfile, days: number): Si
     for (;;) {
       const { buildings } = currentCity(state);
       const used = buildings.reduce((sum, building) => sum + landUse(defOf(building)), 0);
-      if (used + landUse(def) <= land) return true;
+      if (used + landUse(def) <= land()) return true;
       const worst = buildings
         .filter((building) => defOf(building).type === def.type)
         .reduce<PlacedBuilding | null>(
@@ -173,6 +180,27 @@ export function simulate(rules: Rules, profile: PlayerProfile, days: number): Si
     }
   };
 
+  /** Com dinheiro sobrando, compra terra e depois estrelas, como um jogador faria. */
+  const invest = (): void => {
+    // O preço da terra é calculado sobre uma ilha do tamanho da do jogador simulado.
+    const chunks = [
+      ...createCity().chunks,
+      ...Array.from({ length: expansions }, (_, i) => `${i + 9},0`),
+    ];
+    const landPrice = expansionCost({ ...createCity(), chunks: new Set(chunks) });
+    if (state.coins > landPrice.coins * 2 && canPay(state, landPrice)) {
+      state = pay(state, landPrice);
+      expansions++;
+      return;
+    }
+    const upgradable = currentCity(state)
+      .buildings.filter((building) => canUpgrade(state, rules, building))
+      .map((building) => ({ building, cost: upgradeCost(defOf(building), building.stars) }))
+      .sort((a, b) => a.cost.coins - b.cost.coins)
+      .find(({ cost }) => state.coins > cost.coins * 4);
+    if (upgradable) state = upgradeBuilding(state, rules, upgradable.building.id) ?? state;
+  };
+
   const gap = (WAKING_HOURS * 60 * MINUTE) / profile.sessionsPerDay;
   for (let day = 0; day < days; day++) {
     for (let session = 0; session < profile.sessionsPerDay; session++) {
@@ -180,6 +208,7 @@ export function simulate(rules: Rules, profile: PlayerProfile, days: number): Si
       for (let t = 0; t < profile.minutesPerSession * MINUTE; t += STEP) {
         const before = state.level;
         act(start + t);
+        invest();
         played += STEP / MINUTE;
         for (let level = before + 1; level <= state.level; level++) {
           marks.push({
@@ -192,7 +221,7 @@ export function simulate(rules: Rules, profile: PlayerProfile, days: number): Si
       }
     }
   }
-  return { profile, marks, final: state, longestWait };
+  return { profile, marks, final: state, expansions, longestWait };
 }
 
 export const PROFILES: readonly PlayerProfile[] = [

@@ -1,9 +1,15 @@
 import type { SpriteStore } from '../art/sprites';
 import type { Game, GameEvent } from '../core/game';
-import { MAX_DAILY_GEMS } from '../game/progression';
+import { MAX_DAILY_GEMS, type FeatureLevels } from '../game/progression';
 import { openDialog } from './dialogs';
 import { amount, el, iconImage } from './dom';
 import { formatNumber, plural } from './format';
+
+const FEATURE_TEXT: Readonly<Record<keyof FeatureLevels, string>> = {
+  variants: 'Toque em uma construção e use "Cor" para mudar as cores dela.',
+  upgrades: 'Toque em uma construção e use "Melhorar" para ela render mais.',
+  islands: 'Agora você pode comprar novas ilhas!',
+};
 
 type LevelUp = Extract<GameEvent, { type: 'level-up' }>;
 
@@ -11,7 +17,7 @@ type LevelUp = Extract<GameEvent, { type: 'level-up' }>;
 export function showLevelUp(
   root: HTMLElement,
   sprites: SpriteStore,
-  { level, reward, unlocked }: LevelUp,
+  { level, reward, unlocked, features }: LevelUp,
 ): void {
   const pictures = unlocked.map((def) => {
     const picture = el('img', 'card-picture');
@@ -35,6 +41,7 @@ export function showLevelUp(
       ...(pictures.length > 0
         ? [el('p', '', 'Novidades na loja:'), el('div', 'unlocked-list', ...pictures)]
         : []),
+      ...features.map((name) => el('p', '', FEATURE_TEXT[name])),
     ],
     actions: [{ label: 'Continuar', style: 'primary', run: () => undefined }],
   });

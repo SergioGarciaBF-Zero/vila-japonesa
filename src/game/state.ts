@@ -1,4 +1,6 @@
+import { NO_CHEST, type ChestState } from './chest';
 import { createCity, type City } from './city';
+import { NO_MISSIONS, type MissionState } from './missions';
 
 export interface Settings {
   readonly isMuted: boolean;
@@ -11,6 +13,9 @@ export interface DailyReward {
   readonly streak: number;
 }
 
+/** Contadores que só crescem, usados pelas missões. */
+export type StatName = 'collect' | 'earn' | 'road' | 'upgrade' | 'expand';
+
 /** Tudo o que é salvo. Imutável: cada ação devolve um estado novo. */
 export interface GameState {
   readonly coins: number;
@@ -20,7 +25,10 @@ export interface GameState {
   readonly xp: number;
   /** Quantas vezes cada construção já foi comprada, contando as vendidas. */
   readonly built: Readonly<Record<string, number>>;
+  readonly stats: Readonly<Partial<Record<StatName, number>>>;
+  readonly missions: MissionState;
   readonly daily: DailyReward;
+  readonly chest: ChestState;
   /** Uma cidade por ilha. */
   readonly cities: readonly City[];
   readonly activeCity: number;
@@ -37,7 +45,10 @@ export function createGameState(): GameState {
     level: 1,
     xp: 0,
     built: {},
+    stats: {},
+    missions: NO_MISSIONS,
     daily: { lastDay: null, streak: 0 },
+    chest: NO_CHEST,
     cities: [createCity()],
     activeCity: 0,
     settings: { isMuted: false },
@@ -48,6 +59,10 @@ export function currentCity(state: GameState): City {
   const city = state.cities[state.activeCity];
   if (!city) throw new Error(`Ilha ${state.activeCity} não existe.`);
   return city;
+}
+
+export function withStat(state: GameState, name: StatName, amount: number): GameState {
+  return { ...state, stats: { ...state.stats, [name]: (state.stats[name] ?? 0) + amount } };
 }
 
 export function withCity(state: GameState, city: City): GameState {

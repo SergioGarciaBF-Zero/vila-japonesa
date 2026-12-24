@@ -1959,5 +1959,281 @@
         }
       ]
     }
+  },
+  {
+    "id": "mushroom_house",
+    "type": "house",
+    "name": "Casa Cogumelo",
+    "level": 5,
+    "footprint": [2, 2],
+    "cost": {
+      "gems": 25
+    },
+    "buildSeconds": 60,
+    "cycleSeconds": 600,
+    "income": 700,
+    "population": 14,
+    "xp": 70,
+    "art": {
+      "ground": "grass",
+      "at": [8, 8],
+      "size": [16, 16],
+      "round": true,
+      "height": 15,
+      "wall": "cream",
+      "windows": [3, 1],
+      "door": true,
+      "roofType": "none",
+      "details": [
+        {
+          "type": "mushroom_cap",
+          "color": "red"
+        },
+        {
+          "type": "chimney",
+          "at": [9, 21],
+          "z": 28,
+          "color": "cream"
+        },
+        {
+          "type": "flowers",
+          "at": [27, 25]
+        },
+        {
+          "type": "mushroom_cap",
+          "at": [5, 28],
+          "z": 4,
+          "size": 0.25,
+          "color": "red"
+        },
+        {
+          "type": "pole",
+          "at": [5, 28],
+          "size": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "balloon_ride",
+    "type": "business",
+    "name": "Balão Panorâmico",
+    "level": 12,
+    "footprint": [2, 2],
+    "cost": {
+      "gems": 40
+    },
+    "buildSeconds": 600,
+    "cycleSeconds": 1800,
+    "income": 6000,
+    "populationRequired": 10,
+    "xp": 240,
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "balloon",
+          "at": [15, 15],
+          "color": "red"
+        },
+        {
+          "type": "crate",
+          "at": [27, 27],
+          "color": "yellow"
+        },
+        {
+          "type": "fence",
+          "at": [0, 0],
+          "color": "white",
+          "size": 0.7
+        }
+      ]
+    }
+  },
+  {
+    "id": "tree",
+    "type": "decoration",
+    "name": "Árvore",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 50
+    },
+    "xp": 2,
+    "bonus": {
+      "percent": 2,
+      "radius": 2
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "tree",
+          "at": [8, 8],
+          "size": 0.95
+        }
+      ]
+    }
+  },
+  {
+    "id": "flower_bed",
+    "type": "decoration",
+    "name": "Canteiro",
+    "level": 2,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 120
+    },
+    "xp": 4,
+    "bonus": {
+      "percent": 3,
+      "radius": 2
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "flower_bed",
+          "at": [8, 8],
+          "size": 0.9
+        }
+      ]
+    }
+  },
+  {
+    "id": "bench",
+    "type": "decoration",
+    "name": "Banco",
+    "level": 3,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 250
+    },
+    "xp": 6,
+    "bonus": {
+      "percent": 4,
+      "radius": 2
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "bench",
+          "at": [8, 9]
+        }
+      ]
+    }
+  },
+  {
+    "id": "street_lamp",
+    "type": "decoration",
+    "name": "Poste de Luz",
+    "level": 5,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 500
+    },
+    "xp": 10,
+    "bonus": {
+      "percent": 4,
+      "radius": 3
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "lamp",
+          "at": [8, 8],
+          "size": 1.4
+        }
+      ]
+    }
+  },
+  {
+    "id": "fountain",
+    "type": "decoration",
+    "name": "Fonte",
+    "level": 8,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 3000
+    },
+    "xp": 35,
+    "bonus": {
+      "percent": 10,
+      "radius": 3
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "fountain",
+          "at": [16, 16],
+          "size": 1.25
+        }
+      ]
+    }
+  },
+  {
+    "id": "park_square",
+    "type": "decoration",
+    "name": "Praça",
+    "level": 12,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 15000
+    },
+    "xp": 120,
+    "bonus": {
+      "percent": 15,
+      "radius": 4
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "fountain",
+          "at": [24, 24],
+          "size": 0.9
+        },
+        {
+          "type": "tree",
+          "at": [7, 7]
+        },
+        {
+          "type": "tree",
+          "at": [41, 7]
+        },
+        {
+          "type": "tree",
+          "at": [7, 41]
+        },
+        {
+          "type": "lamp",
+          "at": [41, 41]
+        },
+        {
+          "type": "flower_bed",
+          "at": [24, 42],
+          "size": 1.1
+        },
+        {
+          "type": "bench",
+          "at": [24, 8]
+        },
+        {
+          "type": "hedge",
+          "at": [24, 5],
+          "size": 1
+        }
+      ]
+    }
   }
 ]

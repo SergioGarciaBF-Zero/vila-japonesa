@@ -425,3 +425,76 @@ body {
 .day.is-past {
   background: var(--steel);
 }
+
+.missions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.mission {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--white);
+  text-align: center;
+}
+
+.mission.is-done {
+  background: var(--yellow-light);
+}
+
+.mission-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mission-progress .xp-bar {
+  width: 9rem;
+}
+
+.button[data-badge] {
+  position: relative;
+}
+
+.button[data-badge]::after {
+  content: attr(data-badge);
+  position: absolute;
+  top: -0.5rem;
+  right: -0.375rem;
+  min-width: 1.375rem;
+  padding: 0 0.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  background: var(--yellow);
+  font-size: 0.8125rem;
+}
+
+/* Em telas estreitas as cinco ferramentas cabem em uma linha só. */
+@media (width < 26rem) {
+  .tools {
+    flex-wrap: nowrap;
+    gap: 0.125rem;
+    padding: 0.125rem;
+  }
+
+  .tools .button {
+    padding: 0 0.25rem;
+    font-size: 0.8125rem;
+  }
+}
+
+.mission-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  width: 100%;
+}

@@ -6,5 +6,6 @@
     { "level": 26, "coins": 40000, "gems": 5 },
     { "level": 29, "coins": 60000, "gems": 10 }
   ],
+  "features": { "variants": 3, "upgrades": 10, "islands": 30 },
   "endless": { "every": 5, "from": 35, "gems": 5 }
 }

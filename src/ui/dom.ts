@@ -22,6 +22,8 @@ export interface Action {
   readonly icon?: IconName;
   readonly isDisabled?: boolean;
   readonly run: () => void;
+  /** Número em destaque no botão; 0 esconde. Só na barra de ferramentas. */
+  readonly badge?: () => number;
 }
 
 export function button({

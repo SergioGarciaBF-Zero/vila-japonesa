@@ -43,7 +43,7 @@ describe('níveis', () => {
   });
 
   it('explica erro em levels.json', () => {
-    expect(() => parseLevels({ special: [{ level: 'x' }], endless: {} })).toThrow(
+    expect(() => parseLevels({ special: [{ level: 'x' }], endless: {}, features: {} })).toThrow(
       'special[0].level',
     );
     expect(() => parseLevels({})).toThrow('levels.json');

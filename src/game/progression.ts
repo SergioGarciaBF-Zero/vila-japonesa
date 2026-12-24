@@ -12,7 +12,15 @@ export interface Reward {
   readonly gems: number;
 }
 
+/** Nível que libera cada recurso do jogo. */
+export interface FeatureLevels {
+  readonly variants: number;
+  readonly upgrades: number;
+  readonly islands: number;
+}
+
 export interface LevelRewards {
+  readonly features: FeatureLevels;
   /** Prêmio extra por nível. */
   readonly special: ReadonlyMap<number, Reward>;
   /** Depois do último prêmio fixo, um extra a cada `every` níveis. */
@@ -25,9 +33,13 @@ function readCount(value: unknown, path: string, min: number): number {
 }
 
 export function parseLevels(raw: unknown): LevelRewards {
-  const { special, endless } = raw as { special?: unknown; endless?: Record<string, unknown> };
-  if (!Array.isArray(special) || !endless) {
-    throw new Error('levels.json: deve ter a lista "special" e o objeto "endless".');
+  const { special, endless, features } = raw as {
+    special?: unknown;
+    endless?: Record<string, unknown>;
+    features?: Record<string, unknown>;
+  };
+  if (!Array.isArray(special) || !endless || !features) {
+    throw new Error('levels.json: deve ter a lista "special" e os objetos "endless" e "features".');
   }
   return {
     special: new Map(
@@ -39,6 +51,11 @@ export function parseLevels(raw: unknown): LevelRewards {
         },
       ]),
     ),
+    features: {
+      variants: readCount(features['variants'], 'features.variants', 1),
+      upgrades: readCount(features['upgrades'], 'features.upgrades', 1),
+      islands: readCount(features['islands'], 'features.islands', 1),
+    },
     endless: {
       every: readCount(endless['every'], 'endless.every', 1),
       from: readCount(endless['from'], 'endless.from', 2),

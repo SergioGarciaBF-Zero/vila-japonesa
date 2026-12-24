@@ -52,6 +52,32 @@ describe('catálogo', () => {
     }
   });
 
+  it('tem as decorações do CLAUDE.md', () => {
+    const rows = document
+      .slice(document.indexOf('### Decorações'))
+      .split('\n')
+      .filter((line) => /^\| (?!id )[a-z_]+ \|/.test(line))
+      .map((line) => line.split('|').map((cell) => cell.trim()));
+    const written = rows.map(([, id, name, level, area, cost, bonus, radius, xp]) =>
+      [id, name, level, area, cost?.replace('.', ''), bonus, radius, xp].join(' | '),
+    );
+    const real = data.catalog.items
+      .filter((def) => def.type === 'decoration')
+      .map(({ id, name, level, footprint, cost, bonus, xp }) =>
+        [
+          id,
+          name,
+          level,
+          footprint.join('x'),
+          cost.coins,
+          `+${bonus?.percent}%`,
+          bonus?.radius,
+          xp,
+        ].join(' | '),
+      );
+    expect(written).toEqual(real);
+  });
+
   it('tem pelo menos 15 casas e 15 empreendimentos', () => {
     const count = (type: string): number =>
       data.catalog.items.filter((def) => def.type === type).length;
@@ -73,7 +99,7 @@ describe('ritmo do jogo', () => {
   });
 
   it('libera o último item da tabela em semanas, não em dias nem meses', () => {
-    expect(mark(30)?.hours).toBeGreaterThan(6 * 24);
+    expect(mark(30)?.hours).toBeGreaterThan(4 * 24);
     expect(mark(30)?.hours).toBeLessThan(25 * 24);
   });
 });

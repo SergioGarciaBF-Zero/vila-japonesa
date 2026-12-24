@@ -1,5 +1,7 @@
 import type { PurchaseProblem } from '../game/actions';
-import { areaFor, checkPlacement, findBuilding, type PlacementCheck } from '../game/city';
+import { getBuildingDef } from '../game/catalog';
+import { areaFor, checkPlacement, chunkOf, findBuilding, type PlacementCheck } from '../game/city';
+import { expansionOptions } from '../game/expansion';
 import type { GameState } from '../game/state';
 import { tileLine, type Area, type Tile } from '../iso/coords';
 import type { Game } from './game';
@@ -19,6 +21,8 @@ export type Mode =
       readonly tile: Tile;
     }
   | { readonly kind: 'road' }
+  /** Escolhendo terra para comprar; `chunk` é o bloco tocado, à espera da confirmação. */
+  | { readonly kind: 'expand'; readonly chunk: Tile | null }
   | { readonly kind: 'sell'; readonly pendingId: number | null };
 
 export interface Preview {
@@ -62,6 +66,12 @@ export class Editor {
     };
   }
 
+  /** Larga tudo: a cidade em volta mudou inteira. */
+  reset(): void {
+    this.stroke = null;
+    this.setMode(IDLE);
+  }
+
   /** Ativa a ferramenta. Escolher de novo desliga; "Construir" sempre abre a loja. */
   chooseTool(tool: Tool): void {
     if (this.activeTool === tool && tool !== 'build') {
@@ -83,6 +93,7 @@ export class Editor {
       case 'shop':
       case 'placing':
       case 'road':
+      case 'expand':
         return 'build';
       case 'pick-move':
       case 'moving':
@@ -94,6 +105,10 @@ export class Editor {
 
   startRoad(): void {
     this.setMode({ kind: 'road' });
+  }
+
+  startExpanding(): void {
+    this.setMode({ kind: 'expand', chunk: null });
   }
 
   /** Começa a colocar uma construção, com a prévia centralizada em `center`. */
@@ -141,6 +156,14 @@ export class Editor {
       case 'road':
         this.game.addRoads([tile]);
         break;
+      case 'expand': {
+        const chunk = chunkOf(tile);
+        const isOption = expansionOptions(this.game.city).some((option) =>
+          isSameTile(option, chunk),
+        );
+        this.setMode({ kind: 'expand', chunk: isOption ? chunk : null });
+        break;
+      }
       case 'sell':
         if (buildingId !== null) this.askSale(buildingId);
         else if (mode.pendingId !== null) this.setMode({ kind: 'sell', pendingId: null });
@@ -158,17 +181,33 @@ export class Editor {
           ? this.game.buy(mode.defId, mode.tile)
           : isSameTile(findBuilding(this.game.city, mode.buildingId)?.tile, mode.tile) ||
             this.game.move(mode.buildingId, mode.tile);
-      if (isDone) this.setMode(IDLE);
+      if (!isDone) return;
+      const { type, footprint } = getBuildingDef(this.game.catalog, mode.defId);
+      if (mode.kind === 'placing' && type === 'decoration') {
+        // Decorações costumam ser colocadas em série: a prévia segue para o lado.
+        const tile = { col: mode.tile.col + footprint[0], row: mode.tile.row };
+        this.setMode({ ...mode, tile });
+      } else {
+        this.setMode(IDLE);
+      }
     } else if (mode.kind === 'sell' && mode.pendingId !== null) {
       this.game.sell(mode.pendingId);
       this.setMode({ kind: 'sell', pendingId: null });
+    } else if (mode.kind === 'expand' && mode.chunk) {
+      if (this.game.expand(mode.chunk)) this.setMode({ kind: 'expand', chunk: null });
     }
   }
 
   /** Volta um passo: da confirmação para a ferramenta, ou da ferramenta para o mapa. */
   cancel(): void {
-    const isPending = this.mode.kind === 'sell' && this.mode.pendingId !== null;
-    this.setMode(isPending ? { kind: 'sell', pendingId: null } : IDLE);
+    const { mode } = this;
+    if (mode.kind === 'sell' && mode.pendingId !== null) {
+      this.setMode({ kind: 'sell', pendingId: null });
+    } else if (mode.kind === 'expand' && mode.chunk) {
+      this.setMode({ kind: 'expand', chunk: null });
+    } else {
+      this.setMode(IDLE);
+    }
   }
 
   beginRoadStroke(tile: Tile): void {
