@@ -12,6 +12,14 @@ const TRACKPAD_PINCH_BOOST = 6;
 
 /** Todas as posições e distâncias são em pixels do dispositivo. */
 export interface PointerHandlers {
+  /**
+   * Um arrasto começou nesta posição. Devolver `true` entrega o gesto à ferramenta ativa
+   * (`onToolDrag` e `onToolEnd`); `false` move o mapa (`onDrag`).
+   */
+  onToolStart(position: Point): boolean;
+  onToolDrag(position: Point): void;
+  /** `interrupted` indica que um segundo dedo transformou o gesto em pinça. */
+  onToolEnd(interrupted: boolean): void;
   onDrag(deltaX: number, deltaY: number): void;
   onTap(position: Point): void;
   /** Posição do mouse sobre o mapa, ou `null` quando ele sai ou quando a entrada é por toque. */
@@ -29,10 +37,15 @@ function midpoint(a: Point, b: Point): Point {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
+/** `pressed`: ainda pode ser um toque. `pan`: move o mapa. `tool`: a ferramenta controla. */
+type Gesture = 'pressed' | 'pan' | 'tool';
+
 export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandlers): void {
   const active = new Map<number, Point>();
   let pressedAt: Point | null = null;
-  let isDragging = false;
+  let gesture: Gesture = 'pressed';
+  /** O botão direito sempre move o mapa, mesmo com uma ferramenta ativa. */
+  let isPanButton = false;
   let pinchDistance = 0;
   let wheelTotal = 0;
 
@@ -52,20 +65,23 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
   const startPinch = (): void => {
     const pair = fingers();
     if (!pair) return;
-    isDragging = true;
+    if (gesture === 'tool') handlers.onToolEnd(true);
+    gesture = 'pan';
     pinchDistance = Math.max(1, distance(...pair));
     handlers.onPinch(midpoint(...pair), 1, true);
   };
 
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || active.size >= 2) return;
+    const isPan = event.pointerType === 'mouse' && event.button === 2;
+    if ((event.button !== 0 && !isPan) || active.size >= 2) return;
     canvas.setPointerCapture(event.pointerId);
     const position = toDevice(event);
     active.set(event.pointerId, position);
     if (event.pointerType !== 'mouse') handlers.onHover(null);
     if (active.size === 1) {
       pressedAt = position;
-      isDragging = false;
+      gesture = 'pressed';
+      isPanButton = isPan;
     } else {
       startPinch();
     }
@@ -90,21 +106,27 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
       return;
     }
 
-    if (!isDragging) {
+    if (gesture === 'pressed') {
       // Só atualiza a posição ao virar arrasto, para o mapa não ficar atrás do dedo.
-      if (pressedAt && distance(pressedAt, position) < DRAG_THRESHOLD * pixelRatio()) return;
-      isDragging = true;
+      const start = pressedAt ?? previous;
+      if (distance(start, position) < DRAG_THRESHOLD * pixelRatio()) return;
+      gesture = !isPanButton && handlers.onToolStart(start) ? 'tool' : 'pan';
     }
     active.set(event.pointerId, position);
+    if (gesture === 'tool') {
+      handlers.onToolDrag(position);
+      return;
+    }
     handlers.onDrag(position.x - previous.x, position.y - previous.y);
   });
 
   const release = (event: PointerEvent, isTap: boolean): void => {
     if (!active.delete(event.pointerId)) return;
     if (active.size > 0) return;
-    if (isTap && !isDragging) handlers.onTap(toDevice(event));
+    if (gesture === 'tool') handlers.onToolEnd(false);
+    else if (isTap && gesture === 'pressed' && !isPanButton) handlers.onTap(toDevice(event));
     pressedAt = null;
-    isDragging = false;
+    gesture = 'pressed';
   };
 
   canvas.addEventListener('pointerup', (event) => {
@@ -115,6 +137,11 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
   });
   canvas.addEventListener('pointerleave', (event) => {
     if (event.pointerType === 'mouse') handlers.onHover(null);
+  });
+
+  // O botão direito move o mapa; o menu do navegador atrapalharia.
+  canvas.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
   });
 
   canvas.addEventListener(

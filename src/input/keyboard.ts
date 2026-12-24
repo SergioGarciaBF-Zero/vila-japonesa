@@ -16,6 +16,8 @@ export interface KeyboardHandlers {
   /** Uma tecla de movimento foi pressionada; consulte `direction()` a cada quadro. */
   onMoveStart(): void;
   onZoomStep(direction: 1 | -1): void;
+  onConfirm(): void;
+  onCancel(): void;
 }
 
 export interface Keyboard {
@@ -37,6 +39,11 @@ export function attachKeyboard(handlers: KeyboardHandlers): Keyboard {
       handlers.onZoomStep(1);
     } else if (event.key === '-' || event.key === '_') {
       handlers.onZoomStep(-1);
+    } else if (event.key === 'Escape') {
+      handlers.onCancel();
+    } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
+      // Com um botão em foco, Enter já aciona o próprio botão.
+      handlers.onConfirm();
     }
   });
 

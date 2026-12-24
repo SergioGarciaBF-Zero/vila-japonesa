@@ -1,0 +1,126 @@
+export type BuildingType = 'house' | 'business';
+
+export interface BuildingDef {
+  readonly id: string;
+  readonly type: BuildingType;
+  readonly name: string;
+  readonly level: number;
+  /** Colunas e linhas ocupadas na grade. */
+  readonly footprint: readonly [cols: number, rows: number];
+  readonly cost: { readonly coins: number; readonly gems: number };
+  readonly buildSeconds: number;
+  readonly cycleSeconds: number;
+  readonly income: number;
+  /** Habitantes que a construção fornece (só casas). */
+  readonly population: number;
+  /** Habitantes livres que a construção exige (só empreendimentos). */
+  readonly populationRequired: number;
+  readonly xp: number;
+  /** Receita do sprite. A F3 acrescenta telhado, cores e enfeites. */
+  readonly art: { readonly height: number };
+}
+
+export interface Catalog {
+  readonly items: readonly BuildingDef[];
+  readonly byId: ReadonlyMap<string, BuildingDef>;
+}
+
+/** Maior lado aceito para uma construção, em tiles. */
+const MAX_FOOTPRINT = 8;
+
+export class CatalogError extends Error {
+  constructor(readonly problems: readonly string[]) {
+    super(`Problemas em buildings.json:\n- ${problems.join('\n- ')}`);
+    this.name = 'CatalogError';
+  }
+}
+
+type RawObject = Readonly<Record<string, unknown>>;
+
+function isObject(value: unknown): value is RawObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseItem(raw: unknown, index: number, problems: string[]): BuildingDef | null {
+  const id = isObject(raw) && typeof raw['id'] === 'string' ? raw['id'] : '';
+  const label = id ? `item ${index + 1} ("${id}")` : `item ${index + 1}`;
+  if (!isObject(raw)) {
+    problems.push(`${label}: deve ser um objeto.`);
+    return null;
+  }
+
+  const problemsBefore = problems.length;
+  const report = (field: string, expected: string): void => {
+    problems.push(`${label}: "${field}" deve ser ${expected}.`);
+  };
+  const integer = (source: RawObject, key: string, min: number, field = key): number => {
+    const value = source[key];
+    if (typeof value === 'number' && Number.isSafeInteger(value) && value >= min) return value;
+    report(field, `um número inteiro a partir de ${min}`);
+    return min;
+  };
+
+  if (!/^[a-z][a-z0-9_]*$/.test(id)) report('id', 'um texto em minúsculas, como "wood_house"');
+
+  const name = typeof raw['name'] === 'string' ? raw['name'].trim() : '';
+  if (!name) report('name', 'um texto não vazio');
+
+  const type = raw['type'];
+  const isHouse = type === 'house';
+  if (!isHouse && type !== 'business') report('type', '"house" ou "business"');
+
+  const rawFootprint = raw['footprint'];
+  const sides: unknown[] = Array.isArray(rawFootprint) ? rawFootprint : [];
+  const [cols, rows] = sides;
+  const isSide = (side: unknown): side is number =>
+    typeof side === 'number' && Number.isInteger(side) && side >= 1 && side <= MAX_FOOTPRINT;
+  const hasValidFootprint = sides.length === 2 && isSide(cols) && isSide(rows);
+  if (!hasValidFootprint) {
+    report('footprint', `[colunas, linhas], com inteiros de 1 a ${MAX_FOOTPRINT}`);
+  }
+
+  const rawCost = isObject(raw['cost']) ? raw['cost'] : {};
+  const coins = 'coins' in rawCost ? integer(rawCost, 'coins', 1, 'cost.coins') : 0;
+  const gems = 'gems' in rawCost ? integer(rawCost, 'gems', 1, 'cost.gems') : 0;
+  if (!('coins' in rawCost) && !('gems' in rawCost))
+    report('cost', 'um objeto com "coins" ou "gems"');
+
+  const item: BuildingDef = {
+    id,
+    type: isHouse ? 'house' : 'business',
+    name,
+    level: integer(raw, 'level', 1),
+    footprint: hasValidFootprint ? [cols, rows] : [1, 1],
+    cost: { coins, gems },
+    buildSeconds: integer(raw, 'buildSeconds', 0),
+    cycleSeconds: integer(raw, 'cycleSeconds', 1),
+    income: integer(raw, 'income', 1),
+    population: isHouse ? integer(raw, 'population', 1) : 0,
+    populationRequired: type === 'business' ? integer(raw, 'populationRequired', 0) : 0,
+    xp: integer(raw, 'xp', 1),
+    art: { height: integer(isObject(raw['art']) ? raw['art'] : {}, 'height', 1, 'art.height') },
+  };
+  return problems.length === problemsBefore ? item : null;
+}
+
+/** Valida o conteúdo de buildings.json e lista todos os problemas de uma vez. */
+export function parseCatalog(raw: unknown): Catalog {
+  if (!Array.isArray(raw)) throw new CatalogError(['o arquivo deve conter uma lista [ ... ].']);
+  const problems: string[] = [];
+  const byId = new Map<string, BuildingDef>();
+  raw.forEach((entry: unknown, index) => {
+    const item = parseItem(entry, index, problems);
+    if (!item) return;
+    if (byId.has(item.id)) problems.push(`item ${index + 1} ("${item.id}"): "id" repetido.`);
+    else byId.set(item.id, item);
+  });
+  if (raw.length === 0) problems.push('a lista está vazia.');
+  if (problems.length > 0) throw new CatalogError(problems);
+  return { items: [...byId.values()], byId };
+}
+
+export function getBuildingDef(catalog: Catalog, defId: string): BuildingDef {
+  const def = catalog.byId.get(defId);
+  if (!def) throw new Error(`Construção desconhecida: "${defId}".`);
+  return def;
+}

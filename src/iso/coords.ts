@@ -41,3 +41,45 @@ export function worldToGrid(x: number, y: number): Tile {
 export function isInsideGrid(tile: Tile, grid: GridSize): boolean {
   return tile.col >= 0 && tile.row >= 0 && tile.col < grid.cols && tile.row < grid.rows;
 }
+
+/** Retângulo de tiles ocupado por uma construção. `col` e `row` são o canto de trás. */
+export interface Area extends Tile, GridSize {}
+
+/** Chave de texto de um tile, para usar em `Set` e `Map`. */
+export function tileKey(col: number, row: number): string {
+  return `${col},${row}`;
+}
+
+export function areaContains(area: Area, tile: Tile): boolean {
+  return isInsideGrid({ col: tile.col - area.col, row: tile.row - area.row }, area);
+}
+
+export function areasOverlap(a: Area, b: Area): boolean {
+  return (
+    a.col < b.col + b.cols &&
+    b.col < a.col + a.cols &&
+    a.row < b.row + b.rows &&
+    b.row < a.row + a.rows
+  );
+}
+
+/** Tiles entre dois pontos, sem saltos na diagonal. Inclui o início e o fim. */
+export function tileLine(from: Tile, to: Tile): Tile[] {
+  const colSteps = Math.abs(to.col - from.col);
+  const rowSteps = Math.abs(to.row - from.row);
+  const tiles: Tile[] = [from];
+  let { col, row } = from;
+  let doneCols = 0;
+  let doneRows = 0;
+  while (doneCols < colSteps || doneRows < rowSteps) {
+    if ((doneCols + 0.5) / colSteps < (doneRows + 0.5) / rowSteps) {
+      col += Math.sign(to.col - from.col);
+      doneCols++;
+    } else {
+      row += Math.sign(to.row - from.row);
+      doneRows++;
+    }
+    tiles.push({ col, row });
+  }
+  return tiles;
+}

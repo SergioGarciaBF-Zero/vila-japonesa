@@ -1,0 +1,72 @@
+[
+  {
+    "id": "hut",
+    "type": "house",
+    "name": "Cabana de Palha",
+    "level": 1,
+    "footprint": [2, 2],
+    "cost": { "coins": 100 },
+    "buildSeconds": 5,
+    "cycleSeconds": 30,
+    "income": 10,
+    "population": 4,
+    "xp": 16,
+    "art": { "height": 14 }
+  },
+  {
+    "id": "market",
+    "type": "business",
+    "name": "Mercadinho",
+    "level": 4,
+    "footprint": [3, 2],
+    "cost": { "coins": 930 },
+    "buildSeconds": 30,
+    "cycleSeconds": 300,
+    "income": 350,
+    "populationRequired": 6,
+    "xp": 60,
+    "art": { "height": 20 }
+  },
+  {
+    "id": "farm",
+    "type": "business",
+    "name": "Fazendinha",
+    "level": 10,
+    "footprint": [4, 4],
+    "cost": { "coins": 5400 },
+    "buildSeconds": 300,
+    "cycleSeconds": 1800,
+    "income": 4400,
+    "populationRequired": 14,
+    "xp": 174,
+    "art": { "height": 10 }
+  },
+  {
+    "id": "restaurant",
+    "type": "business",
+    "name": "Restaurante",
+    "level": 12,
+    "footprint": [3, 3],
+    "cost": { "coins": 8300 },
+    "buildSeconds": 600,
+    "cycleSeconds": 2700,
+    "income": 7700,
+    "populationRequired": 18,
+    "xp": 225,
+    "art": { "height": 44 }
+  },
+  {
+    "id": "marina",
+    "type": "business",
+    "name": "Marina",
+    "level": 16,
+    "footprint": [4, 3],
+    "cost": { "coins": 20000 },
+    "buildSeconds": 1800,
+    "cycleSeconds": 5400,
+    "income": 22000,
+    "populationRequired": 26,
+    "xp": 381,
+    "art": { "height": 28 }
+  }
+]

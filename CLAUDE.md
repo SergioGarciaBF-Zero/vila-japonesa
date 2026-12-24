@@ -128,6 +128,8 @@ Início: 1.000 moedas, 10 gemas, nível 1.
 
 ### Ruas e decoração
 - Construções precisam estar encostadas em uma rua para render. Ruas custam 10 moedas por tile.
+- Encostar vale só pelos quatro lados; contato na diagonal não conta.
+- Qualquer trecho de rua serve; não precisa estar ligado a uma rede principal.
 - Decorações (árvore, fonte, praça, poste, banco, canteiro) dão bônus de rendimento em um raio, até o máximo de +25%.
 
 ## 9. Catálogo: casas
@@ -224,7 +226,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 ## 15. Roteiro (critério de aceite em cada fase)
 - [x] **F0 Base**: projeto Vite + TS, scripts, lint, testes. `npm run check` passa.
 - [x] **F1 Mundo**: grade isométrica, câmera, zoom inteiro. Nítido no celular e no computador; testes das conversões.
-- [ ] **F2 Construção**: colocar, mover e remover em tiles válidos; ruas; ordenação correta.
+- [x] **F2 Construção**: colocar, mover e remover em tiles válidos; ruas; ordenação correta.
 - [ ] **F3 Arte**: paleta, gerador, `sprites.html`, 3 casas e 3 comércios. **Parar para aprovação do visual.**
 - [ ] **F4 Economia**: obras, ciclos, coleta, moedas, gemas, população, salvamento.
 - [ ] **F5 Progressão**: XP, níveis, loja com bloqueios, recompensa diária.
