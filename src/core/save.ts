@@ -7,7 +7,7 @@ import { GOAL_KINDS, NO_MISSIONS, type ActiveMission, type MissionState } from '
 import type { GameState } from '../game/state';
 
 /** Versão do formato do save. Ao mudar o formato, some 1 e acrescente uma migração. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 type RawObject = Record<string, unknown>;
 
@@ -30,6 +30,11 @@ const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {
       }));
       return { ...raw, buildings };
     }),
+  }),
+  // 4: tutorial. Quem já tinha uma cidade não precisa dele.
+  3: (save) => ({
+    ...save,
+    settings: { ...asObject(save['settings'], 'settings'), isTutorialDone: true },
   }),
 };
 
@@ -228,7 +233,10 @@ export function parseSave(text: string, catalog: Catalog): LoadedSave {
       },
       cities,
       activeCity,
-      settings: { isMuted: asBoolean(settings['isMuted'], 'settings.isMuted') },
+      settings: {
+        isMuted: asBoolean(settings['isMuted'], 'settings.isMuted'),
+        isTutorialDone: asBoolean(settings['isTutorialDone'], 'settings.isTutorialDone'),
+      },
     },
   };
 }

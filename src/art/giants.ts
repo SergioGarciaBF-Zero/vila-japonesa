@@ -70,31 +70,34 @@ export const GIANTS = {
       return { material: tone === 2 ? 'orange' : 'straw', tone: tone === 0 ? 1 : 2 };
     }),
   ]),
-  giant_cup: roof(({ a, b, z, size, color }) => {
-    const r = 7 * size;
-    const top = z + 12 * size;
-    return [
-      { solid: column([a, b], r + 3, r + 4, z - 1, z + 1.5), material: 'white' },
-      {
-        solid: disc([a + r + 2, b, z + 7 * size], 4.5 * size, 2, 'b'),
-        material: color ?? 'red',
-        paint: (p, _, tone) =>
-          Math.hypot(p[0] - a - r - 2, p[2] - z - 7 * size) < 2.4 * size ? null : { tone },
-      },
-      {
-        solid: column([a, b], r * 0.65, r, z + 1.5, top),
-        material: color ?? 'red',
-        paint: (p, normal, tone) => {
-          if (normal[2] > 0.5) {
-            return Math.hypot(p[0] - a, p[1] - b) > r - 1.5
-              ? { color: 'white' }
-              : { color: 'wood' };
-          }
-          return Math.abs(p[2] - z - 7 * size) < 1.5 ? { material: 'white', tone } : { tone };
+  giant_cup: {
+    vent: ({ a, b, z, size }) => [a, b, z + 13 * size],
+    ...roof(({ a, b, z, size, color }) => {
+      const r = 7 * size;
+      const top = z + 12 * size;
+      return [
+        { solid: column([a, b], r + 3, r + 4, z - 1, z + 1.5), material: 'white' },
+        {
+          solid: disc([a + r + 2, b, z + 7 * size], 4.5 * size, 2, 'b'),
+          material: color ?? 'red',
+          paint: (p, _, tone) =>
+            Math.hypot(p[0] - a - r - 2, p[2] - z - 7 * size) < 2.4 * size ? null : { tone },
         },
-      },
-    ];
-  }),
+        {
+          solid: column([a, b], r * 0.65, r, z + 1.5, top),
+          material: color ?? 'red',
+          paint: (p, normal, tone) => {
+            if (normal[2] > 0.5) {
+              return Math.hypot(p[0] - a, p[1] - b) > r - 1.5
+                ? { color: 'white' }
+                : { color: 'wood' };
+            }
+            return Math.abs(p[2] - z - 7 * size) < 1.5 ? { material: 'white', tone } : { tone };
+          },
+        },
+      ];
+    }),
+  },
   giant_pizza: roof(({ a, b, z, size }) => {
     const r = 11 * size;
     const top = z + 9 * size;

@@ -4,6 +4,7 @@ import { NO_MISSIONS, type MissionState } from './missions';
 
 export interface Settings {
   readonly isMuted: boolean;
+  readonly isTutorialDone: boolean;
 }
 
 export interface DailyReward {
@@ -51,7 +52,7 @@ export function createGameState(): GameState {
     chest: NO_CHEST,
     cities: [createCity()],
     activeCity: 0,
-    settings: { isMuted: false },
+    settings: { isMuted: false, isTutorialDone: false },
   };
 }
 

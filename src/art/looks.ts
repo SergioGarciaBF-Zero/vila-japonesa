@@ -37,8 +37,10 @@ function shiftColor(material: MaterialName, variant: number): MaterialName {
 /** Troca as cores vivas de paredes e telhados. Sem paredes, troca as dos enfeites. */
 export function recolor(art: BuildingArt, variant: number): BuildingArt {
   if (variant === 0) return art;
-  const isPainted = art.volumes.some(({ wall, roof }) =>
-    [wall, roof].some((material) => shiftColor(material, variant) !== material),
+  const isPainted = art.volumes.some(
+    ({ wall, roof, roofType }) =>
+      shiftColor(wall, variant) !== wall ||
+      (roofType !== 'none' && shiftColor(roof, variant) !== roof),
   );
   return {
     ...art,
@@ -93,7 +95,7 @@ export function starParts(
     add(prop('flowers', [4, depth - 4], 'red'));
     add(prop('flowers', [width - 4, 4], 'red'));
   }
-  if (stars >= 3) add(prop('lamp', [width - 4, depth - 4], 'yellow'));
+  if (stars >= 3) add(prop('lamp', [width - 3.5, depth - 10], 'yellow'));
   if (stars >= 4) {
     // Bandeirinhas coloridas entre dois mastros, na frente.
     const colors: readonly MaterialName[] = ['red', 'yellow', 'blue', 'green'];

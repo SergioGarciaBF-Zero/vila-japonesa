@@ -1,5 +1,15 @@
 import type { Lot } from './generator';
-import { ball, block, ground, roof, stem, stripes, wall, type DetailType } from './detail-kit';
+import {
+  ball,
+  block,
+  ground,
+  roof,
+  stem,
+  stripes,
+  wall,
+  type DetailContext,
+  type DetailType,
+} from './detail-kit';
 import { GIANTS } from './giants';
 import { PROPS } from './props';
 import { darker, type Part } from './raster';
@@ -39,10 +49,13 @@ const DETAILS = {
       ]),
     ];
   }),
-  chimney: roof(({ a, b, z, color }) => [
-    block([a - 2, b - 2, z - 10], [a + 2, b + 2, z + 2], color ?? 'red'),
-    block([a - 3, b - 3, z + 2], [a + 3, b + 3, z + 4], 'gray'),
-  ]),
+  chimney: {
+    ...roof(({ a, b, z, color }) => [
+      block([a - 2, b - 2, z - 10], [a + 2, b + 2, z + 2], color ?? 'red'),
+      block([a - 3, b - 3, z + 2], [a + 3, b + 3, z + 4], 'gray'),
+    ]),
+    vent: ({ a, b, z }) => [a, b, z + 5],
+  },
   awning: wall(({ main, z, color }) => {
     if (!main) return [];
     const [a, b] = main.at;
@@ -172,17 +185,19 @@ const DETAILS = {
 
 export const DETAIL_TYPES: ReadonlySet<string> = new Set(Object.keys(DETAILS));
 
-export function createDetail(
+/** Junta a receita com os valores que faltam: posição no topo do telhado, altura e tamanho. */
+function resolve(
   detail: DetailArt,
   roofTop: Vec,
   main: VolumeArt | null,
   lot: Lot,
-): Part[] {
+  phase: number,
+): { readonly type: DetailType; readonly context: DetailContext } {
   const types: Readonly<Record<string, DetailType>> = DETAILS;
   const type = types[detail.type];
   if (!type) throw new Error(`Enfeite desconhecido: "${detail.type}".`);
   const defaultZ = { ground: 1, wall: 0, roof: roofTop[2] }[type.place];
-  return type.create({
+  const context = {
     a: detail.at?.[0] ?? roofTop[0],
     b: detail.at?.[1] ?? roofTop[1],
     z: detail.z ?? defaultZ,
@@ -190,5 +205,28 @@ export function createDetail(
     size: detail.size,
     main,
     lot,
-  });
+    phase,
+  };
+  return { type, context };
+}
+
+export function createDetail(
+  detail: DetailArt,
+  roofTop: Vec,
+  main: VolumeArt | null,
+  lot: Lot,
+  phase = 0,
+): Part[] {
+  const { type, context } = resolve(detail, roofTop, main, lot, phase);
+  return type.create(context);
+}
+
+export function detailVent(detail: DetailArt, roofTop: Vec, lot: Lot): Vec | null {
+  const { type, context } = resolve(detail, roofTop, null, lot, 0);
+  return type.vent?.(context) ?? null;
+}
+
+export function isAnimatedDetail({ type }: DetailArt): boolean {
+  const types: Readonly<Record<string, DetailType>> = DETAILS;
+  return types[type]?.isAnimated ?? false;
 }

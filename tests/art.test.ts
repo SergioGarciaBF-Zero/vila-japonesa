@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { generateBuilding } from '../src/art/generator';
+import { buildingVents, generateBuilding, isAnimated } from '../src/art/generator';
+import { cartImage, residentImage } from '../src/art/critters';
+import { pixelText } from '../src/art/pixel-font';
 import { MATERIALS, PALETTE } from '../src/art/palette';
 import { colorIndex, type PixelImage } from '../src/art/raster';
 import { grassTile, roadTile, sandTile, waterTile } from '../src/art/terrain';
 import rawBuildings from '../src/data/buildings.json';
+import { getBuildingDef } from '../src/game/catalog';
 import { testCatalog } from './helpers';
 
 const catalog = testCatalog(rawBuildings);
@@ -77,12 +80,62 @@ describe('construções', () => {
     }
   });
 
+  it('animações, estrelas e cores mudam a imagem sem mudar a largura', () => {
+    const draw = (id: string, stars: number, variant: number, phase = 0) => {
+      const def = getBuildingDef(catalog, id);
+      return generateBuilding(def.art, def.footprint, { stars, variant }, phase);
+    };
+    for (const def of catalog.items.filter(({ income }) => income > 0)) {
+      const looks = [
+        draw(def.id, 0, 0),
+        ...[1, 2, 3, 4, 5].map((stars) => draw(def.id, stars, 0)),
+        ...[1, 2, 3].map((variant) => draw(def.id, 0, variant)),
+      ];
+      expect(new Set(looks.map(({ width }) => width)).size, def.id).toBe(1);
+      expect(new Set(looks.map(({ data }) => data.join())).size, def.id).toBe(looks.length);
+    }
+    const animatedItems = catalog.items.filter(({ art }) => isAnimated(art));
+    expect(animatedItems.length).toBeGreaterThan(4);
+    for (const { id } of animatedItems) {
+      const frames = [0, 1, 2, 3].map((phase) => draw(id, 0, 0, phase).data.join());
+      expect(new Set(frames).size, id).toBeGreaterThan(2);
+    }
+  });
+
+  it('a fumaça sai do alto do telhado', () => {
+    const def = getBuildingDef(catalog, 'brick_house');
+    const [vent] = buildingVents(def.art, def.footprint);
+    const { width, height } = generateBuilding(def.art, def.footprint);
+    expect(vent?.x).toBeGreaterThan(0);
+    expect(vent?.x).toBeLessThan(width);
+    expect(vent?.up).toBeGreaterThan(32);
+    expect(vent?.up).toBeLessThan(height + 6);
+  });
+
   it('dá uma silhueta diferente a cada construção', () => {
     const shapes = catalog.items.map((def) => {
       const { width, height, data } = generateBuilding(def.art, def.footprint);
       return `${width}x${height}:${data.map((value) => (value > 0 ? 1 : 0)).join('')}`;
     });
     expect(new Set(shapes).size).toBe(shapes.length);
+  });
+});
+
+describe('figuras pequenas', () => {
+  it('texto, moradores e carrinhos usam só a paleta e têm contorno', () => {
+    const ink = colorIndex('ink');
+    const images = [
+      pixelText('+1,2 mil', 'yellowLight'),
+      residentImage(2, 0),
+      residentImage(5, 1),
+      cartImage(1, 'a'),
+      cartImage(3, 'b'),
+    ];
+    for (const image of images) {
+      expect(image.data).toHaveLength(image.width * image.height);
+      expect([...image.data]).toContain(ink);
+      expect(Math.max(...image.data)).toBeLessThanOrEqual(colorCount);
+    }
   });
 });
 

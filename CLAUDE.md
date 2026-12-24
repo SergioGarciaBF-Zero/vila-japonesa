@@ -49,7 +49,7 @@ Passos feitos uma única vez, por uma pessoa. O Claude só deve ajudar neles se 
 - Salvamento em localStorage; sem servidor
 - Zero dependências de runtime
 
-Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run check` (tipos + lint + testes), `npm run simulate` (balanceamento).
+Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run check` (tipos + lint + testes), `npm run simulate` (balanceamento), `npm run icons` (refaz os ícones do aplicativo a partir dos sprites).
 
 ### Metas de desempenho
 - Build final abaixo de 500 KB compactado
@@ -101,6 +101,8 @@ Regra: `game/` e `iso/` são funções puras, testáveis, sem acesso ao DOM. `re
 - Cada construção deve ser reconhecível pela silhueta e por um detalhe marcante
 - Animações de 2 a 4 quadros: fumaça, água, bandeiras, moedas, poeira de obra
 - Vida na cidade: pessoas e carrinhos pequenos andando pelas ruas
+- A animação de fundo roda a 10 quadros por segundo e para com a aba oculta ou com "menos movimento" ligado no aparelho
+- Moradores e carrinhos usam só a metade da frente da rua, para nunca cobrir o que está atrás
 
 ### Como produzir os assets
 1. `art/generator.ts` desenha cada sprite pixel a pixel em um canvas fora da tela, a partir de uma receita em dados (área, altura, tipo de telhado, cores, janelas, enfeites).
@@ -137,7 +139,8 @@ Início: 1.000 moedas, 10 gemas, nível 1.
 - Decorações (árvore, fonte, praça, poste, banco, canteiro) dão bônus de rendimento em um raio, até o máximo de +25%.
 
 ## 9. Catálogo: casas
-Valores conferidos com o simulador (`npm run simulate`): nível 5 em cerca de 15 minutos e nível 30 entre 1 e 3 semanas.
+Valores conferidos com o simulador (`npm run simulate`): nível 5 em cerca de 15 minutos; nível 30 em 11 dias para quem joga 20 min por dia, 6 dias com 1 h por dia e 3 dias com quase 3 h por dia.
+O simulador joga sem errar; uma pessoa leva mais tempo que isso.
 Estas tabelas e `data/buildings.json` precisam ter os mesmos números; um teste compara os dois.
 
 | # | id | Nome | Nível | Área | Custo | Obra | Ciclo | Rende | Hab. | XP |
@@ -248,11 +251,13 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Ao posicionar: prévia fantasma, verde se válido e vermelho se não, com confirmar e cancelar
 - Toque em construção: nome, rendimento, tempo restante, acelerar, mover, melhorar, vender (devolve 50%, com confirmação)
 - Números grandes abreviados (1,2 mil; 3,4 mi)
-- Tutorial curto: construir casa, abrir rua, coletar, construir comércio
+- Tutorial curto: construir casa, abrir rua, coletar, construir comércio. O passo é deduzido do estado da cidade, dá para pular, e quem já tem cidade não o vê
+- O jogo pode ser instalado e abre sem internet: o build gera um `sw.js` que guarda todos os arquivos e troca tudo a cada versão nova
 - Teclado: setas/WASD movem, +/- zoom, Esc cancela
 
 ## 13. Áudio
-Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar salvo.
+Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar salvo, em Ajustes.
+Coletas em sequência sobem de tom. Não há música.
 
 ## 14. Salvamento
 - Estado com `version` e funções de migração
@@ -270,7 +275,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 - [x] **F5 Progressão**: XP, níveis, loja com bloqueios, recompensa diária.
 - [x] **F6 Catálogo**: 16 casas e 16 empreendimentos com arte própria; simulador de balanceamento.
 - [x] **F7 Conteúdo**: missões, decorações, expansões, melhorias, ilhas.
-- [ ] **F8 Acabamento**: animações, moradores, som, tutorial, PWA offline.
+- [x] **F8 Acabamento**: animações, moradores, som, tutorial, PWA offline.
 - [ ] **F9 Publicação**: build otimizado e verificação das metas da seção 3.
 
 ## 16. Fora do escopo por enquanto

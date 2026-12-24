@@ -3,13 +3,13 @@ import { createSpriteStore } from './art/sprites';
 import { GAME_NAME, SAVE_KEY } from './core/config';
 import { loadGameData, type GameData } from './core/data';
 import { Editor } from './core/editor';
-import { Game } from './core/game';
+import { Game, type GameEvent } from './core/game';
 import type { LoadedSave } from './core/save';
 import { loadFrom, saveTo } from './core/storage';
 import { getBuildingDef } from './game/catalog';
 import { buildingArea, findBuilding, isLand, landBounds, touchesRoad } from './game/city';
 import { expansionOptions } from './game/expansion';
-import { buildingStatus } from './game/production';
+import { buildingStatus, cityPopulation } from './game/production';
 import { attachKeyboard } from './input/keyboard';
 import { attachPointer } from './input/pointer';
 import {
@@ -21,13 +21,15 @@ import {
   type Camera,
   type ViewSize,
 } from './iso/camera';
-import { worldToGrid, worldToGridExact, type Point, type Tile } from './iso/coords';
+import { gridToWorld, worldToGrid, worldToGridExact, type Point, type Tile } from './iso/coords';
 import { sortBackToFront } from './iso/sorting';
+import { createEffects } from './render/effects';
 import { watchViewport } from './render/viewport';
+import { createWalkers } from './render/walkers';
 import { createWorldRenderer, type SceneBuilding } from './render/world';
 import { createDebugPanel } from './ui/debug';
 import { openDialog, showFatalError } from './ui/dialogs';
-import { plural } from './ui/format';
+import { formatNumber, plural } from './ui/format';
 import { createHud } from './ui/hud';
 import { openIslands } from './ui/islands';
 import { createMissions } from './ui/missions';
@@ -35,7 +37,9 @@ import { createToolbar } from './ui/panel';
 import { downloadText, openSettings, saveFileName } from './ui/settings';
 import { openDailyReward, showLevelUp } from './ui/rewards';
 import { createShop } from './ui/shop';
+import { createSounds, type SoundName } from './ui/sounds';
 import { createToasts } from './ui/toasts';
+import { createTutorial } from './ui/tutorial';
 
 /** Velocidade do teclado, em pixels CSS por segundo. */
 const KEYBOARD_SPEED = 600;
@@ -48,7 +52,27 @@ const AUTOSAVE_MS = 30_000;
 const TOUCH_TARGET = 44;
 /** Tamanho aproximado do balão, em pixels lógicos. */
 const BUBBLE_SIZE = 15;
+/** Ritmo das animações ambiente. Poucos quadros por segundo combinam com pixel art e poupam bateria. */
+const AMBIENT_MS = 100;
 const CHEST_SIZE = 13;
+
+const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent['type'], SoundName>>> = {
+  collected: 'coin',
+  placed: 'place',
+  finished: 'finish',
+  road: 'road',
+  sold: 'sell',
+  denied: 'denied',
+  upgraded: 'upgrade',
+  painted: 'tap',
+  expanded: 'place',
+  'level-up': 'level',
+  'mission-ready': 'finish',
+  'mission-claimed': 'gem',
+  'chest-found': 'finish',
+  chest: 'gem',
+  daily: 'gem',
+};
 
 function requireElement<T extends HTMLElement>(selector: string, type: new () => T): T {
   const element = document.querySelector(selector);
@@ -89,6 +113,12 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
 
   let frameRequest = 0;
   let lastFrameTime: number | null = null;
+
+  const walkers = createWalkers();
+  const effects = createEffects();
+  /** Quadro das animações ambiente; não anda se o jogador pediu menos movimento. */
+  let ambientFrame = 0;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let sceneBuildings: readonly SceneBuilding[] = [];
   let sceneBuildingsSource: unknown = null;
@@ -158,6 +188,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     toolbar.update();
     shop.update();
     missions.update();
+    tutorial.update();
     invalidate();
   }
 
@@ -225,6 +256,13 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       buildings: sceneBuildings,
       hoverTile: hoverTile(camera),
       selectedId,
+      frame: ambientFrame,
+      walkers: (drawImage) => {
+        walkers.draw(drawImage, ambientFrame);
+      },
+      effects: (drawImage) => {
+        effects.draw(drawImage, performance.now());
+      },
       chest: chestTile(),
       landOptions: mode.kind === 'expand' ? expansionOptions(game.city) : [],
       selectedChunk: mode.kind === 'expand' ? mode.chunk : null,
@@ -254,9 +292,32 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       lastFrameTime = null;
     }
     draw();
+    if (effects.isActive(performance.now())) invalidate();
   }
 
-  const showToast = createToasts(ui);
+  /** Resposta visual a uma ação, no lugar onde ela aconteceu. */
+  function showEffect(event: GameEvent | null): void {
+    if (!event) return;
+    const now = performance.now();
+    const building =
+      'buildingId' in event && sceneBuildings.find(({ id }) => id === event.buildingId);
+    if (!building) return;
+    if (event.type === 'collected') {
+      effects.float(renderer.topOf(building), `+${formatNumber(event.coins)}`, 'yellowLight', now);
+      return;
+    }
+    const { col, row, cols, rows } = building.area;
+    const corners = [
+      gridToWorld(col, row + rows),
+      gridToWorld(col + cols / 2, row + rows),
+      gridToWorld(col + cols, row + rows),
+      gridToWorld(col + cols, row + rows / 2),
+      gridToWorld(col + cols, row),
+    ];
+    effects.burst(corners, event.type === 'placed' ? 'cream' : 'yellowLight', now);
+  }
+
+  const showToast = createToasts(requireElement('#top', HTMLElement));
   const showIslands = (): void => {
     openIslands(ui, game);
   };
@@ -277,6 +338,9 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     () => (camera ? worldToGrid(camera.x, camera.y) : { col: 0, row: 0 }),
     showIslands,
   );
+  ui.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('button')) sounds.play('tap');
+  });
   const toolbar = createToolbar(controls, game, editor, [
     {
       label: 'Missões',
@@ -292,12 +356,19 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       },
     },
   ]);
+  const tutorial = createTutorial(requireElement('#help', HTMLElement), game, editor, () => {
+    showToast('Muito bem! Veja em Missões o que fazer agora.');
+  });
+  const sounds = createSounds(() => game.state.settings.isMuted);
   const debug = isDebugging ? createDebugPanel(ui, game) : null;
   if (isDebugging)
     Object.assign(window, { debugGame: { game, editor, scene: () => sceneBuildings } });
 
   game.subscribe((event) => {
     onChange();
+    showEffect(event);
+    const sound = event && EVENT_SOUNDS[event.type];
+    if (sound) sounds.play(sound);
     switch (event?.type) {
       case 'denied':
         showToast('Gemas insuficientes.');
@@ -456,6 +527,13 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     if (!document.hidden) update();
   }, TICK_MS);
 
+  window.setInterval(() => {
+    if (document.hidden || reducedMotion.matches) return;
+    ambientFrame++;
+    walkers.step(game.city, cityPopulation(game.city, catalog).total, AMBIENT_MS / 1000);
+    invalidate();
+  }, AMBIENT_MS);
+
   startSaving(game, showToast);
   sprites.warmUp();
   // Quem está começando vê primeiro a ilha; o presente fica no topo da tela.
@@ -560,3 +638,11 @@ function boot(): void {
 }
 
 boot();
+
+// Guarda o jogo no aparelho para abrir sem internet. Só na versão publicada: no
+// desenvolvimento, arquivos guardados esconderiam as mudanças.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    console.warn('O jogo não vai abrir sem internet neste navegador.');
+  });
+}

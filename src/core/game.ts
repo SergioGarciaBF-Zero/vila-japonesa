@@ -241,6 +241,13 @@ export class Game {
     this.act(null, (state) => ({ ...state, settings: { ...state.settings, isMuted } }));
   }
 
+  finishTutorial(): void {
+    this.act(null, (state) => ({
+      ...state,
+      settings: { ...state.settings, isTutorialDone: true },
+    }));
+  }
+
   /** Volta a um estado anterior, para desfazer um gesto acidental. */
   restore(previous: GameState): void {
     this.act(null, (_, now) => this.advance(previous, now));

@@ -120,5 +120,7 @@ it('atualiza um save da versão 1', () => {
   const save = JSON.parse(game.serialize()) as Record<string, unknown>;
   for (const key of ['level', 'xp', 'built', 'daily']) Reflect.deleteProperty(save, key);
   const { state } = parseSave(JSON.stringify({ ...save, version: 1 }), data.catalog);
-  expect(state).toEqual(createGameState());
+  // Quem já jogava não vê o tutorial.
+  const fresh = createGameState();
+  expect(state).toEqual({ ...fresh, settings: { ...fresh.settings, isTutorialDone: true } });
 });

@@ -12,7 +12,12 @@ export interface DetailContext {
   readonly size: number;
   readonly main: VolumeArt | null;
   readonly lot: Lot;
+  /** Quadro da animação, de 0 a 3. Só alguns enfeites se mexem. */
+  readonly phase: number;
 }
+
+/** Quadros da animação de um sprite. */
+export const PHASES = 4;
 
 export interface DetailType {
   /**
@@ -21,6 +26,14 @@ export interface DetailType {
    */
   readonly place: 'ground' | 'roof' | 'wall';
   create(context: DetailContext): Part[];
+  /** Ponto de onde sai fumaça, se sair. */
+  vent?(context: DetailContext): Vec;
+  /** Diz que o desenho muda com `phase`. */
+  readonly isAnimated?: boolean;
+}
+
+export function animated(type: DetailType): DetailType {
+  return { ...type, isAnimated: true };
 }
 
 export const stripes =
@@ -30,9 +43,9 @@ export const stripes =
 
 /** Gomos alternados em volta de um eixo vertical, como em guarda-sóis e tendas. */
 export const segments =
-  (a: number, b: number, count = 8): Painter =>
+  (a: number, b: number, count = 8, turn = 0): Painter =>
   (p, _, tone) =>
-    Math.floor(((Math.atan2(p[1] - b, p[0] - a) / Math.PI + 1) * count) / 2) % 2 === 0
+    Math.floor(((Math.atan2(p[1] - b, p[0] - a) / Math.PI + 3) * count) / 2 - turn * 2) % 2 === 0
       ? { tone }
       : { material: 'white', tone };
 

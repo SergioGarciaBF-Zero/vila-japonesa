@@ -41,6 +41,15 @@ export function openSettings(root: HTMLElement, game: Game, showToast: ShowToast
       });
   });
 
+  const soundLabel = (): string => (game.state.settings.isMuted ? 'Som: desligado' : 'Som: ligado');
+  const soundButton = button({
+    label: soundLabel(),
+    run: () => {
+      game.setMuted(!game.state.settings.isMuted);
+      soundButton.textContent = soundLabel();
+    },
+  });
+
   const dialog = openDialog(root, {
     title: 'Ajustes',
     body: [
@@ -52,6 +61,7 @@ export function openSettings(root: HTMLElement, game: Game, showToast: ShowToast
       el(
         'div',
         'stack',
+        soundButton,
         button({
           label: 'Exportar cidade',
           run: () => {

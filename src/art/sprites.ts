@@ -1,7 +1,8 @@
 import type { Catalog } from '../game/catalog';
 import { getBuildingDef } from '../game/catalog';
 import { DETAIL_TYPES } from './details';
-import { generateBuilding } from './generator';
+import { PHASES } from './detail-kit';
+import { buildingVents, generateBuilding, isAnimated } from './generator';
 import { PLAIN_LOOK, type Look } from './looks';
 import { PALETTE, type ColorName } from './palette';
 import { colorHex, type PixelImage } from './raster';
@@ -20,6 +21,10 @@ export interface BuildingSprite {
   readonly height: number;
   /** Coluna do sprite que fica sobre o vértice inferior da área. */
   readonly anchorX: number;
+  /** Quadros da animação; um só enquanto os outros não ficam prontos. Alturas podem variar. */
+  readonly frames: readonly HTMLCanvasElement[];
+  /** De onde sai fumaça: coluna do sprite e altura acima da base. */
+  readonly vents: readonly { readonly x: number; readonly up: number }[];
   isOpaque(x: number, y: number): boolean;
 }
 
@@ -84,7 +89,11 @@ function paintWhere(
   return canvas;
 }
 
-function createSprite(image: HTMLCanvasElement, anchorX: number): BuildingSprite {
+function createSprite(
+  image: HTMLCanvasElement,
+  anchorX: number,
+  extras: Partial<Pick<BuildingSprite, 'frames' | 'vents'>> = {},
+): BuildingSprite {
   const { width, height } = image;
   const context = image.getContext('2d');
   if (!context) throw new Error('Não foi possível ler um sprite.');
@@ -101,6 +110,8 @@ function createSprite(image: HTMLCanvasElement, anchorX: number): BuildingSprite
     width,
     height,
     anchorX,
+    frames: extras.frames ?? [image],
+    vents: extras.vents ?? [],
     isOpaque,
     get url() {
       return (url ??= image.toDataURL());
@@ -173,17 +184,25 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
     console.warn('Não foi possível ler sprites/manifest.json; o jogo usa os sprites gerados.');
   });
 
+  // Uma tarefa por vez, com folga: o jogo continua leve em celulares.
+  const tasks: (() => void)[] = [];
+  let isWorking = false;
+  const work = (): void => {
+    const task = tasks.shift();
+    isWorking = task !== undefined;
+    if (!task) return;
+    task();
+    window.setTimeout(work, 60);
+  };
+  const schedule = (task: () => void): void => {
+    tasks.push(task);
+    if (!isWorking) window.setTimeout(work, 60);
+    isWorking = true;
+  };
+
   const store: SpriteStore = {
     warmUp() {
-      const waiting = catalog.items.filter((def) => !cache.has(def.id));
-      const next = (): void => {
-        const def = waiting.shift();
-        if (!def) return;
-        store.get(def.id);
-        // Um por vez, com folga: abrir o jogo e a loja continua leve em celulares.
-        window.setTimeout(next, 60);
-      };
-      window.setTimeout(next, 1000);
+      for (const def of catalog.items) schedule(() => store.get(def.id));
     },
 
     construction(cols, rows) {
@@ -218,10 +237,20 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
       const cached = cache.get(key);
       if (cached) return cached;
       const def = getBuildingDef(catalog, defId);
-      const sprite = createSprite(
-        toCanvas(generateBuilding(def.art, def.footprint, look)),
-        def.footprint[0] * 16,
-      );
+      const first = toCanvas(generateBuilding(def.art, def.footprint, look));
+      const frames = [first];
+      if (isAnimated(def.art)) {
+        // Os outros quadros vêm depois; até lá a construção só fica parada.
+        const rest: HTMLCanvasElement[] = [];
+        for (let phase = 1; phase < PHASES; phase++) {
+          schedule(() => {
+            rest.push(toCanvas(generateBuilding(def.art, def.footprint, look, phase)));
+            if (rest.length === PHASES - 1) frames.push(...rest);
+          });
+        }
+      }
+      const vents = buildingVents(def.art, def.footprint);
+      const sprite = createSprite(first, def.footprint[0] * 16, { frames, vents });
       cache.set(key, sprite);
       return sprite;
     },

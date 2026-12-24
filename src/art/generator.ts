@@ -1,4 +1,4 @@
-import { createDetail } from './details';
+import { createDetail, detailVent, isAnimatedDetail } from './details';
 import { noise } from './noise';
 import { darker, rasterize, type Painter, type Part, type Raster } from './raster';
 import type { BuildingArt, Ground, Texture, VolumeArt } from './recipe';
@@ -17,25 +17,56 @@ export function generateBuilding(
   art: BuildingArt,
   footprint: readonly [number, number],
   look = PLAIN_LOOK,
+  phase = 0,
 ): Raster {
   const lot: Lot = { width: footprint[0] * 16, depth: footprint[1] * 16 };
-  return rasterize(buildingParts(art, lot, look), lot.width, lot.depth);
+  return rasterize(buildingParts(art, lot, look, phase), lot.width, lot.depth);
 }
 
-export function buildingParts(original: BuildingArt, lot: Lot, look: Look = PLAIN_LOOK): Part[] {
-  const art = recolor(original, look.variant);
+/** Centro do topo do corpo principal, onde ficam os enfeites de telhado. */
+function roofTopOf(art: BuildingArt, lot: Lot): Vec {
   const main = art.volumes[0];
-  const roofTop: Vec = main
+  return main
     ? [
         main.at[0] + main.size[0] / 2,
         main.at[1] + main.size[1] / 2,
         main.z + main.height + (main.roofType === 'none' ? 0 : main.roofHeight),
       ]
     : [lot.width / 2, lot.depth / 2, 1];
+}
+
+export function isAnimated(art: BuildingArt): boolean {
+  return art.details.some(isAnimatedDetail);
+}
+
+/** De onde sai fumaça: coluna do sprite e altura acima da base dele, em pixels. */
+export function buildingVents(
+  art: BuildingArt,
+  footprint: readonly [number, number],
+): { readonly x: number; readonly up: number }[] {
+  const lot: Lot = { width: footprint[0] * 16, depth: footprint[1] * 16 };
+  const roofTop = roofTopOf(art, lot);
+  return art.details.flatMap((detail) => {
+    const vent = detailVent(detail, roofTop, lot);
+    if (!vent) return [];
+    const [a, b, z] = vent;
+    return [{ x: a - b + lot.depth, up: (lot.width + lot.depth - a - b) / 2 + z }];
+  });
+}
+
+export function buildingParts(
+  original: BuildingArt,
+  lot: Lot,
+  look: Look = PLAIN_LOOK,
+  phase = 0,
+): Part[] {
+  const art = recolor(original, look.variant);
+  const main = art.volumes[0];
+  const roofTop = roofTopOf(art, lot);
   const parts = [
     groundPart(art.ground, lot),
     ...art.volumes.flatMap(volumeParts),
-    ...art.details.flatMap((detail) => createDetail(detail, roofTop, main ?? null, lot)),
+    ...art.details.flatMap((detail) => createDetail(detail, roofTop, main ?? null, lot, phase)),
   ];
   return [...parts, ...starParts(look.stars, parts, lot, roofTop)];
 }

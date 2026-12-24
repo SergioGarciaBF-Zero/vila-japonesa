@@ -1,5 +1,5 @@
 import { ICONS } from '../art/icons';
-import { PALETTE } from '../art/palette';
+import { PALETTE, type ColorName } from '../art/palette';
 import { toCanvas, type BuildingSprite, type SpriteStore } from '../art/sprites';
 import type { Look } from '../art/looks';
 import { checkerTile, outlineTile, plotDiamond } from '../art/terrain';
@@ -15,6 +15,7 @@ import {
   type Point,
   type Tile,
 } from '../iso/coords';
+import { puff } from './effects';
 import { createGroundLayer } from './ground';
 
 export interface SceneBuilding {
@@ -28,6 +29,11 @@ export interface SceneBuilding {
   /** Andamento da obra, de 0 a 1. */
   buildProgress: number;
 }
+
+type DrawImage = (image: HTMLCanvasElement, worldX: number, worldY: number) => void;
+
+/** Camada extra que sabe se desenhar no mundo. */
+export type Layer = (drawImage: DrawImage) => void;
 
 export interface WorldScene {
   readonly camera: Camera;
@@ -48,6 +54,12 @@ export interface WorldScene {
   /** Blocos de terra à venda, visíveis só durante a escolha. */
   readonly landOptions: readonly Tile[];
   readonly selectedChunk: Tile | null;
+  /** Quadro da animação ambiente; parado, nada se mexe. */
+  readonly frame: number;
+  /** Moradores e carrinhos, sobre a rua e atrás das construções. */
+  readonly walkers: Layer;
+  /** Efeitos por cima de tudo. */
+  readonly effects: Layer;
 }
 
 export interface WorldRenderer {
@@ -56,6 +68,8 @@ export interface WorldRenderer {
   pickBuilding(buildings: readonly SceneBuilding[], world: Point): number | null;
   /** Construção cujo balão de moeda está a até `margin` pixels lógicos do ponto. */
   pickBubble(buildings: readonly SceneBuilding[], world: Point, margin: number): number | null;
+  /** Ponto do mundo no alto do desenho de uma construção. */
+  topOf(building: SceneBuilding): Point;
   isOverChest(chest: Tile, world: Point, margin: number): boolean;
   /** Diz se o ponto do mundo cai sobre o desenho de uma construção na área dada. */
   isOverBuilding(defId: string, area: Area, world: Point): boolean;
@@ -65,6 +79,24 @@ export interface WorldRenderer {
 function spritePosition(sprite: BuildingSprite, area: Area): Point {
   const bottom = gridToWorld(area.col + area.cols, area.row + area.rows);
   return { x: bottom.x - sprite.anchorX, y: bottom.y - sprite.height };
+}
+
+/** Fumaça que sobe em pequenas nuvens. `frame` parado em 0 desenha uma só. */
+function drawSmoke(
+  drawImage: DrawImage,
+  x: number,
+  y: number,
+  frame: number,
+  color: ColorName = 'mist',
+): void {
+  const cycle = 24;
+  for (const offset of [0, cycle / 2]) {
+    const age = (frame + offset) % cycle;
+    const size = Math.floor((age / cycle) * 4);
+    const image = puff(size, color);
+    const sway = Math.round(Math.sin(age / 4) * 1.5);
+    drawImage(image, x - (image.width >> 1) + sway, y - Math.floor(age / 2) - image.height);
+  }
 }
 
 export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
@@ -112,6 +144,11 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
     pickBuilding,
     isOverBuilding: (defId, area, world) => isOverSprite(sprites.get(defId), area, world),
 
+    topOf(building) {
+      const { x, y } = bubblePosition(building);
+      return { x: x + (bubble.width >> 1), y };
+    },
+
     isOverChest(chest, world, margin) {
       const { x, y } = chestPosition(chest);
       return (
@@ -142,7 +179,7 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
       const { zoom } = camera;
       const origin = worldOrigin(camera, view);
 
-      const drawImage = (image: HTMLCanvasElement, worldX: number, worldY: number): void => {
+      const drawImage: DrawImage = (image, worldX, worldY) => {
         const x = origin.x + worldX * zoom;
         const y = origin.y + worldY * zoom;
         const width = image.width * zoom;
@@ -174,8 +211,11 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
 
       const { water } = ground;
       const { min, max } = visibleWorld(camera, view);
+      // O mar inteiro desliza devagar para o lado; a textura se repete, então não há emenda.
+      const drift = Math.floor(scene.frame / 3) % water.width;
+      const firstX = Math.floor((min.x - drift) / water.width) * water.width + drift;
       for (let y = Math.floor(min.y / water.height) * water.height; y < max.y; y += water.height) {
-        for (let x = Math.floor(min.x / water.width) * water.width; x < max.x; x += water.width) {
+        for (let x = firstX; x < max.x; x += water.width) {
           drawImage(water, x, y);
         }
       }
@@ -198,19 +238,37 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
       }
       if (hoverTile) drawTile(hoverSprite, hoverTile.col, hoverTile.row);
 
+      scene.walkers(drawImage);
+
       for (const building of buildings) {
         const { id, area } = building;
         const sprite = spriteOf(building);
         const { x, y } = spritePosition(sprite, area);
-        drawImage(sprite.image, x, y);
-        if (id === selectedId) drawImage(sprite.outline, x, y);
+        const isSelected = id === selectedId;
+        // O contorno da seleção foi feito para o primeiro quadro.
+        const phase = isSelected ? 0 : (Math.floor(scene.frame / 3) + id) % sprite.frames.length;
+        const image = sprite.frames[phase] ?? sprite.image;
+        const bottom = y + sprite.height;
+        drawImage(image, x, bottom - image.height);
+        if (isSelected) drawImage(sprite.outline, x, y);
+        sprite.vents.forEach((vent, i) => {
+          drawSmoke(drawImage, x + vent.x, bottom - vent.up, scene.frame + id * 5 + i * 7);
+        });
+        if (building.status === 'building') {
+          const left = gridToWorld(area.col, area.row + area.rows);
+          const right = gridToWorld(area.col + area.cols, area.row);
+          drawSmoke(drawImage, left.x + 10, left.y, scene.frame + id * 5, 'cream');
+          drawSmoke(drawImage, right.x - 10, right.y, scene.frame + id * 5 + 9, 'cream');
+        }
       }
 
       for (const building of buildings) {
         const { id, area, status } = building;
         if (status === 'ready') {
           const { x, y } = bubblePosition(building);
-          drawImage(bubble, x, y);
+          // Pula de leve, cada balão em um momento.
+          const hop = [0, 0, 1, 2, 2, 1][Math.floor(scene.frame / 2 + id * 1.7) % 6] ?? 0;
+          drawImage(bubble, x, y - hop);
           continue;
         }
         if (status !== 'no-road' && status !== 'no-people' && status !== 'building') continue;
@@ -230,6 +288,8 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
         const { x, y } = chestPosition(scene.chest);
         drawImage(chestImage, x, y);
       }
+
+      scene.effects(drawImage);
 
       if (preview) {
         const { area, isValid } = preview;

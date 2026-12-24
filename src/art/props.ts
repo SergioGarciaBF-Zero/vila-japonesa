@@ -1,9 +1,11 @@
 import {
+  animated,
   ball,
   block,
   ground,
   oval,
   roof,
+  PHASES,
   segments,
   stem,
   wall,
@@ -70,14 +72,25 @@ export const PROPS = {
       },
     ];
   }),
-  flag: roof(({ a, b, z, size, color }) => {
-    const top = z + 14 * size;
-    return [
-      stem(a, b, z - 3, top, 0.7, 'white'),
-      block([a, b - 0.5, top - 6 * size], [a + 9 * size, b + 0.5, top - 0.5], color ?? 'red'),
-      ball([a, b, top + 0.8], 1.2, 'yellow'),
-    ];
-  }),
+  flag: animated(
+    roof(({ a, b, z, size, color, phase }) => {
+      const top = z + 14 * size;
+      const cloth = 9 * size;
+      return [
+        stem(a, b, z - 3, top, 0.7, 'white'),
+        // O pano em três pedaços; a onda corre do mastro para a ponta.
+        ...[0, 1, 2].map((i) => {
+          const wave = i === 0 ? 0 : Math.sin(((phase - i) / PHASES) * 2 * Math.PI) * i * 0.7;
+          return block(
+            [a + (cloth * i) / 3, b - 0.5, top - 6 * size + wave],
+            [a + (cloth * (i + 1)) / 3, b + 0.5, top - 0.5 + wave],
+            color ?? 'red',
+          );
+        }),
+        ball([a, b, top + 0.8], 1.2, 'yellow'),
+      ];
+    }),
+  ),
   /** Poste liso de madeira; `size` é a altura. */
   pole: ground(({ a, b, z, size, color }) => [stem(a, b, z, z + size, 1, color ?? 'white')]),
   helipad: roof(({ a, b, z, size }) => [
@@ -267,31 +280,35 @@ export const PROPS = {
     },
   ]),
   /** Barquinho a vela. */
-  boat: ground(({ a, b, z, size, color }) => {
-    const hull = color ?? 'red';
-    return [
-      {
-        solid: ellipsoid([a, b, z + 3.5], [9 * size, 4 * size, 5], z),
-        material: hull,
-        paint: (p, normal, tone) => {
-          if (p[2] > z + 3.5) return null;
-          return normal[2] < 0 && p[2] > z + 2.4 ? { material: 'white', tone } : { tone };
+  boat: animated(
+    ground(({ a, b, z: water, size, color, phase }) => {
+      const hull = color ?? 'red';
+      // Sobe e desce uma vez por volta: 0, 1, 2, 1.
+      const z = water + (2 - Math.abs(phase - 2)) * 0.8;
+      return [
+        {
+          solid: ellipsoid([a, b, z + 3.5], [9 * size, 4 * size, 5], z),
+          material: hull,
+          paint: (p, normal, tone) => {
+            if (p[2] > z + 3.5) return null;
+            return normal[2] < 0 && p[2] > z + 2.4 ? { material: 'white', tone } : { tone };
+          },
         },
-      },
-      block([a - 6 * size, b - 2 * size, z + 2], [a + 6 * size, b + 2 * size, z + 3.2], 'wood'),
-      stem(a, b, z + 2, z + 22 * size, 0.8, 'wood'),
-      {
-        solid: panel([a + 1, b - 1, z + 6], [a + 9 * size, b, z + 21 * size], 'b'),
-        material: 'white',
-        paint: (p, _, tone) =>
-          (p[0] - a) / (9 * size) + (p[2] - z - 6) / (15 * size) < 1
-            ? (p[2] - z) % 7 < 2
-              ? { material: hull, tone }
-              : { tone }
-            : null,
-      },
-    ];
-  }),
+        block([a - 6 * size, b - 2 * size, z + 2], [a + 6 * size, b + 2 * size, z + 3.2], 'wood'),
+        stem(a, b, z + 2, z + 22 * size, 0.8, 'wood'),
+        {
+          solid: panel([a + 1, b - 1, z + 6], [a + 9 * size, b, z + 21 * size], 'b'),
+          material: 'white',
+          paint: (p, _, tone) =>
+            (p[0] - a) / (9 * size) + (p[2] - z - 6) / (15 * size) < 1
+              ? (p[2] - z) % 7 < 2
+                ? { material: hull, tone }
+                : { tone }
+              : null,
+        },
+      ];
+    }),
+  ),
   lighthouse: ground(({ a, b, z, size, color }) => {
     const top = z + 40 * size;
     return [
@@ -366,28 +383,31 @@ export const PROPS = {
       ),
     ];
   }),
-  carousel: ground(({ a, b, z, size, color }) => {
-    const r = 11 * size;
-    return [
-      { solid: column([a, b], r, r, z, z + 2), material: color ?? 'red' },
-      stem(a, b, z, z + 14 * size, 2.5, 'yellow'),
-      ...Array.from({ length: 6 }, (_, i) => {
-        const angle = (i * Math.PI) / 3 + 0.4;
-        const [pa, pb] = [a + Math.cos(angle) * (r - 2.5), b + Math.sin(angle) * (r - 2.5)];
-        return [
-          stem(pa, pb, z + 2, z + 14 * size, 0.6, 'yellow'),
-          oval([pa, pb, z + 6], [2.2, 1.6, 2], cheerful(i)),
-        ];
-      }).flat(),
-      { solid: column([a, b], r + 1, r + 1, z + 13 * size, z + 15 * size), material: 'yellow' },
-      {
-        solid: column([a, b], r + 1.5, 1, z + 15 * size, z + 24 * size),
-        material: color ?? 'red',
-        paint: segments(a, b, 14),
-      },
-      ball([a, b, z + 25 * size], 1.8, 'yellow'),
-    ];
-  }),
+  carousel: animated(
+    ground(({ a, b, z, size, color, phase }) => {
+      const r = 11 * size;
+      const turn = phase / PHASES;
+      return [
+        { solid: column([a, b], r, r, z, z + 2), material: color ?? 'red' },
+        stem(a, b, z, z + 14 * size, 2.5, 'yellow'),
+        ...Array.from({ length: 6 }, (_, i) => {
+          const angle = ((i + turn * 2) * Math.PI) / 3 + 0.4;
+          const [pa, pb] = [a + Math.cos(angle) * (r - 2.5), b + Math.sin(angle) * (r - 2.5)];
+          return [
+            stem(pa, pb, z + 2, z + 14 * size, 0.6, 'yellow'),
+            oval([pa, pb, z + 6], [2.2, 1.6, 2], i % 2 === 0 ? 'blue' : 'pink'),
+          ];
+        }).flat(),
+        { solid: column([a, b], r + 1, r + 1, z + 13 * size, z + 15 * size), material: 'yellow' },
+        {
+          solid: column([a, b], r + 1.5, 1, z + 15 * size, z + 24 * size),
+          material: color ?? 'red',
+          paint: segments(a, b, 14, turn),
+        },
+        ball([a, b, z + 25 * size], 1.8, 'yellow'),
+      ];
+    }),
+  ),
   tent: ground(({ a, b, z, size, color }) => {
     const r = 9 * size;
     return [
@@ -405,52 +425,57 @@ export const PROPS = {
       block([a, b - 0.4, z + 23 * size], [a + 5, b + 0.4, z + 26 * size], 'yellow'),
     ];
   }),
-  ferris_wheel: ground(({ a, b, z, size, color }) => {
-    const r = 22 * size;
-    const hub: Vec = [a, b, z + r + 6];
-    const cabins = 8;
-    const wheel = (db: number): Part => ({
-      solid: disc([a, b + db, hub[2]], r, 1.4, 'b'),
-      material: color ?? 'white',
-      paint: (p, _, tone) => {
-        const da = p[0] - a;
-        const dz = p[2] - hub[2];
-        const reach = Math.hypot(da, dz);
-        if (reach < 3.5 || reach > r - 2) return { tone };
-        if (Math.abs(reach - r * 0.6) < 0.8) return { material: 'gray', tone };
-        for (let i = 0; i < cabins / 2; i++) {
-          const angle = (i * Math.PI) / (cabins / 2);
-          if (Math.abs(da * Math.sin(angle) - dz * Math.cos(angle)) < 0.8) return { tone };
-        }
-        return null;
-      },
-    });
-    const legs = [-1, 1].flatMap((side) =>
-      Array.from({ length: 9 }, (_, i) =>
-        ball([a + side * (12 - i * 1.4) * size, b + 4, z + (i * (r + 6)) / 8], 1.6, 'blue'),
-      ),
-    );
-    return [
-      ...legs,
-      wheel(-3),
-      wheel(2),
-      ball([a, b + 3, hub[2]], 3, 'yellow'),
-      ...Array.from({ length: cabins }, (_, i) => {
-        const angle = (i * 2 * Math.PI) / cabins + Math.PI / cabins;
-        const ca = a + Math.cos(angle) * r;
-        const cz = hub[2] + Math.sin(angle) * r;
-        return [
-          block([ca - 3, b - 3, cz - 5], [ca + 3, b + 3, cz], cheerful(i), (p, normal, tone) =>
-            normal[2] < 0.5 && p[2] > cz - 3 ? { color: tone < 2 ? 'white' : 'mist' } : { tone },
-          ),
-          {
-            solid: hip([ca - 3.5, b - 3.5, cz], [ca + 3.5, b + 3.5, cz + 2]),
-            material: cheerful(i),
-          },
-        ];
-      }).flat(),
-    ];
-  }),
+  ferris_wheel: animated(
+    ground(({ a, b, z, size, color, phase }) => {
+      const r = 22 * size;
+      const hub: Vec = [a, b, z + r + 6];
+      const cabins = 8;
+      // Um ciclo leva cada cabine ao lugar da próxima de mesma cor.
+      const turn = ((phase / PHASES) * 2 * (2 * Math.PI)) / cabins;
+      const colorOf = (i: number): MaterialName => (i % 2 === 0 ? 'red' : 'yellow');
+      const wheel = (db: number): Part => ({
+        solid: disc([a, b + db, hub[2]], r, 1.4, 'b'),
+        material: color ?? 'white',
+        paint: (p, _, tone) => {
+          const da = p[0] - a;
+          const dz = p[2] - hub[2];
+          const reach = Math.hypot(da, dz);
+          if (reach < 3.5 || reach > r - 2) return { tone };
+          if (Math.abs(reach - r * 0.6) < 0.8) return { material: 'gray', tone };
+          for (let i = 0; i < cabins / 2; i++) {
+            const angle = (i * Math.PI) / (cabins / 2) - turn;
+            if (Math.abs(da * Math.sin(angle) - dz * Math.cos(angle)) < 0.8) return { tone };
+          }
+          return null;
+        },
+      });
+      const legs = [-1, 1].flatMap((side) =>
+        Array.from({ length: 9 }, (_, i) =>
+          ball([a + side * (12 - i * 1.4) * size, b + 4, z + (i * (r + 6)) / 8], 1.6, 'blue'),
+        ),
+      );
+      return [
+        ...legs,
+        wheel(-3),
+        wheel(2),
+        ball([a, b + 3, hub[2]], 3, 'yellow'),
+        ...Array.from({ length: cabins }, (_, i) => {
+          const angle = (i * 2 * Math.PI) / cabins - turn;
+          const ca = a + Math.cos(angle) * r;
+          const cz = hub[2] + Math.sin(angle) * r;
+          return [
+            block([ca - 3, b - 3, cz - 5], [ca + 3, b + 3, cz], colorOf(i), (p, normal, tone) =>
+              normal[2] < 0.5 && p[2] > cz - 3 ? { color: tone < 2 ? 'white' : 'mist' } : { tone },
+            ),
+            {
+              solid: hip([ca - 3.5, b - 3.5, cz], [ca + 3.5, b + 3.5, cz + 2]),
+              material: colorOf(i),
+            },
+          ];
+        }).flat(),
+      ];
+    }),
+  ),
   /** Montanha-russa: uma onda de trilhos sobre postes. `size` 1 mede 44 de comprimento. */
   coaster: ground(({ a, b, z, size, color }) => {
     const length = 44 * size;

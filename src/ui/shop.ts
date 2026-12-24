@@ -5,6 +5,7 @@ import { ROAD_COST, type PurchaseProblem } from '../game/actions';
 import type { Price } from '../game/bonus';
 import type { BuildingDef } from '../game/catalog';
 import { canPay, expansionCost } from '../game/expansion';
+import { tutorialStep } from '../game/tutorial';
 import type { Tile } from '../iso/coords';
 import { closeAction, openDialog, type OpenDialog } from './dialogs';
 import { amount, el, iconImage } from './dom';
@@ -140,6 +141,10 @@ export function createShop(
   };
 
   const show = (): void => {
+    const step = tutorialStep(game.state, game.catalog);
+    // No tutorial, a loja já abre na aba do passo atual.
+    if (step === 'house' || step === 'business') activeTab = step;
+    if (step === 'road') activeTab = 'land';
     const list = el('div', 'cards');
     const tabs = el('div', 'tabs');
     tabs.setAttribute('role', 'tablist');
