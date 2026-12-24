@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { parseCatalog } from '../src/game/catalog';
 import {
   addRoads,
   areaFor,
@@ -12,10 +11,10 @@ import {
   removeRoad,
   touchesRoad,
 } from '../src/game/city';
-import { testItem } from './helpers';
+import { testCatalog, testItem } from './helpers';
 
-const catalog = parseCatalog([testItem('small', 2, 2), testItem('wide', 3, 2)]);
-const empty = createCity({ cols: 10, rows: 10 });
+const catalog = testCatalog([testItem('small', 2, 2), testItem('wide', 3, 2)]);
+const empty = createCity(2);
 
 describe('colocar', () => {
   it('ocupa toda a área e só ela', () => {
@@ -31,11 +30,11 @@ describe('colocar', () => {
 
   it.each([
     [0, 0, 'ok'],
-    [8, 8, 'ok'],
+    [14, 14, 'ok'],
     [-1, 0, 'outside'],
     [0, -1, 'outside'],
-    [9, 0, 'outside'],
-    [0, 9, 'outside'],
+    [15, 0, 'outside'],
+    [0, 15, 'outside'],
   ])('na posição (%i, %i) do mapa: %s', (col, row, expected) => {
     expect(checkPlacement(empty, catalog, areaFor(catalog, 'small', { col, row }))).toBe(expected);
   });
@@ -81,7 +80,7 @@ describe('mover e remover', () => {
 
   it('recusa destino ocupado ou fora do mapa', () => {
     expect(moveBuilding(city, catalog, 1, { col: 5, row: 2 })).toBe(city);
-    expect(moveBuilding(city, catalog, 1, { col: 9, row: 9 })).toBe(city);
+    expect(moveBuilding(city, catalog, 1, { col: 15, row: 15 })).toBe(city);
   });
 
   it('libera a área ao remover', () => {

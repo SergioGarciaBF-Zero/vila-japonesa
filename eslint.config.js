@@ -3,7 +3,8 @@ import prettier from 'eslint-config-prettier';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
-const pureLayerMessage = 'game/ e iso/ são funções puras, sem acesso ao DOM (CLAUDE.md, seção 4).';
+const pureLayerMessage =
+  'game/, iso/ e o gerador de arte são funções puras, sem acesso ao DOM (CLAUDE.md, seção 4).';
 
 const browserGlobals = [
   'window',
@@ -36,7 +37,9 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/game/**/*.ts', 'src/iso/**/*.ts'],
+    files: ['src/game/**/*.ts', 'src/iso/**/*.ts', 'src/art/**/*.ts'],
+    // Único arquivo de art/ que cria imagens de verdade.
+    ignores: ['src/art/sprites.ts'],
     rules: {
       'no-restricted-globals': [
         'error',
@@ -47,7 +50,7 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: ['**/render/**', '**/ui/**', '**/input/**', '**/art/**'],
+              group: ['**/render/**', '**/ui/**', '**/input/**', '**/art/sprites*'],
               message: pureLayerMessage,
             },
           ],

@@ -1,3 +1,5 @@
+import type { BuildingArt } from '../art/recipe';
+
 export type BuildingType = 'house' | 'business';
 
 export interface BuildingDef {
@@ -16,9 +18,16 @@ export interface BuildingDef {
   /** Habitantes livres que a construção exige (só empreendimentos). */
   readonly populationRequired: number;
   readonly xp: number;
-  /** Receita do sprite. A F3 acrescenta telhado, cores e enfeites. */
-  readonly art: { readonly height: number };
+  /** Receita do sprite, já validada. */
+  readonly art: BuildingArt;
 }
+
+/** Lê e valida o campo "art"; quem conhece os desenhos é a camada de arte. */
+export type ArtParser = (
+  raw: unknown,
+  footprint: readonly [number, number],
+  report: (field: string, expected: string) => void,
+) => BuildingArt;
 
 export interface Catalog {
   readonly items: readonly BuildingDef[];
@@ -41,7 +50,12 @@ function isObject(value: unknown): value is RawObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parseItem(raw: unknown, index: number, problems: string[]): BuildingDef | null {
+function parseItem(
+  raw: unknown,
+  index: number,
+  problems: string[],
+  parseArt: ArtParser,
+): BuildingDef | null {
   const id = isObject(raw) && typeof raw['id'] === 'string' ? raw['id'] : '';
   const label = id ? `item ${index + 1} ("${id}")` : `item ${index + 1}`;
   if (!isObject(raw)) {
@@ -98,18 +112,18 @@ function parseItem(raw: unknown, index: number, problems: string[]): BuildingDef
     population: isHouse ? integer(raw, 'population', 1) : 0,
     populationRequired: type === 'business' ? integer(raw, 'populationRequired', 0) : 0,
     xp: integer(raw, 'xp', 1),
-    art: { height: integer(isObject(raw['art']) ? raw['art'] : {}, 'height', 1, 'art.height') },
+    art: parseArt(raw['art'], hasValidFootprint ? [cols, rows] : [1, 1], report),
   };
   return problems.length === problemsBefore ? item : null;
 }
 
 /** Valida o conteúdo de buildings.json e lista todos os problemas de uma vez. */
-export function parseCatalog(raw: unknown): Catalog {
+export function parseCatalog(raw: unknown, parseArt: ArtParser): Catalog {
   if (!Array.isArray(raw)) throw new CatalogError(['o arquivo deve conter uma lista [ ... ].']);
   const problems: string[] = [];
   const byId = new Map<string, BuildingDef>();
   raw.forEach((entry: unknown, index) => {
-    const item = parseItem(entry, index, problems);
+    const item = parseItem(entry, index, problems, parseArt);
     if (!item) return;
     if (byId.has(item.id)) problems.push(`item ${index + 1} ("${item.id}"): "id" repetido.`);
     else byId.set(item.id, item);

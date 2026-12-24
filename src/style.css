@@ -1,3 +1,24 @@
+/* Cores da paleta de src/art/palette.ts; um teste confere que são as mesmas. */
+:root {
+  --ink: #3a2a44;
+  --white: #fffdf5;
+  --steel: #a4aec8;
+  --slate: #6d7397;
+  --cream-light: #fff0c9;
+  --cream: #efcf98;
+  --yellow-light: #ffe46b;
+  --yellow: #fbb93a;
+  --red-light: #ff7f6b;
+  --red: #dd4146;
+  --purple: #9463d4;
+  --sky-light: #a5e6ff;
+  --blue-dark: #2c65b5;
+  --teal: #25b0b4;
+  --green-light: #9bd955;
+  --green: #6cbf45;
+  --green-dark: #3a8a47;
+}
+
 *,
 *::before,
 *::after {
@@ -10,7 +31,7 @@ body {
   margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  background: #2f9fc4;
+  background: var(--teal);
 }
 
 #world {
@@ -43,7 +64,7 @@ body {
   gap: 0.5rem;
   padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
     max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
-  color: #3d2f4a;
+  color: var(--ink);
   font:
     600 1rem/1.3 system-ui,
     sans-serif;
@@ -53,9 +74,9 @@ body {
 .panel,
 .tools {
   max-width: 100%;
-  border: 2px solid #3d2f4a;
+  border: 2px solid var(--ink);
   border-radius: 0.75rem;
-  background: #fff6dc;
+  background: var(--cream-light);
   pointer-events: auto;
 }
 
@@ -96,9 +117,9 @@ body {
   min-width: max(2.75rem, 44px);
   min-height: max(2.75rem, 44px);
   padding: 0 0.625rem;
-  border: 2px solid #3d2f4a;
+  border: 2px solid var(--ink);
   border-radius: 0.5rem;
-  background: #ffffff;
+  background: var(--white);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -109,15 +130,15 @@ body {
 }
 
 .button[aria-pressed='true'] {
-  background: #ffd27a;
+  background: var(--yellow-light);
 }
 
 .button.primary {
-  background: #8fd14f;
+  background: var(--green-light);
 }
 
 .button.danger {
-  background: #ff9d8a;
+  background: var(--red-light);
 }
 
 .button:disabled {
@@ -126,7 +147,7 @@ body {
 }
 
 .button:focus-visible {
-  outline: 3px solid #2f6fc4;
+  outline: 3px solid var(--blue-dark);
   outline-offset: 1px;
 }
 
@@ -145,9 +166,9 @@ body {
   margin: auto;
   padding: 1rem;
   overflow: auto;
-  border: 2px solid #3d2f4a;
+  border: 2px solid var(--ink);
   border-radius: 0.75rem;
-  background: #fff6dc;
+  background: var(--cream-light);
   white-space: pre-wrap;
   pointer-events: auto;
 }

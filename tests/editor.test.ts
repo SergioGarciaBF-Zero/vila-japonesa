@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Editor } from '../src/core/editor';
-import { parseCatalog } from '../src/game/catalog';
 import { createCity } from '../src/game/city';
-import { testItem } from './helpers';
+import { testCatalog, testItem } from './helpers';
 
-const catalog = parseCatalog([testItem('small', 2, 2), testItem('big', 4, 4)]);
+const catalog = testCatalog([testItem('small', 2, 2), testItem('big', 4, 4)]);
 let editor: Editor;
 
 beforeEach(() => {
-  editor = new Editor(catalog, createCity({ cols: 12, rows: 12 }), () => undefined);
+  editor = new Editor(catalog, createCity(2), () => undefined);
 });
 
 function build(defId: string, col: number, row: number): void {

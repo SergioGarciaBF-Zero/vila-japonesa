@@ -1,10 +1,10 @@
+import { CHUNK_SIZE, START_CHUNKS_PER_SIDE } from '../core/config';
 import {
   areaContains,
   areasOverlap,
-  isInsideGrid,
+  parseTileKey,
   tileKey,
   type Area,
-  type GridSize,
   type Tile,
 } from '../iso/coords';
 import { getBuildingDef, type Catalog } from './catalog';
@@ -18,7 +18,8 @@ export interface PlacedBuilding {
 
 /** Estado da cidade. É imutável: cada ação devolve uma cidade nova. */
 export interface City {
-  readonly grid: GridSize;
+  /** Blocos de terra comprados, no formato de `tileKey`. */
+  readonly chunks: ReadonlySet<string>;
   readonly buildings: readonly PlacedBuilding[];
   /** Tiles com rua, no formato de `tileKey`. */
   readonly roads: ReadonlySet<string>;
@@ -27,8 +28,36 @@ export interface City {
 
 export type PlacementCheck = 'ok' | 'outside' | 'occupied';
 
-export function createCity(grid: GridSize): City {
-  return { grid, buildings: [], roads: new Set(), nextId: 1 };
+export function createCity(chunksPerSide = START_CHUNKS_PER_SIDE): City {
+  const chunks = new Set<string>();
+  for (let row = 0; row < chunksPerSide; row++) {
+    for (let col = 0; col < chunksPerSide; col++) chunks.add(tileKey(col, row));
+  }
+  return { chunks, buildings: [], roads: new Set(), nextId: 1 };
+}
+
+export function chunkOf(tile: Tile): Tile {
+  return { col: Math.floor(tile.col / CHUNK_SIZE), row: Math.floor(tile.row / CHUNK_SIZE) };
+}
+
+export function isLand(city: City, tile: Tile): boolean {
+  const chunk = chunkOf(tile);
+  return city.chunks.has(tileKey(chunk.col, chunk.row));
+}
+
+/** Menor retângulo de tiles que contém toda a terra. */
+export function landBounds(city: City): Area {
+  const chunks = [...city.chunks].map(parseTileKey);
+  const cols = chunks.map((chunk) => chunk.col);
+  const rows = chunks.map((chunk) => chunk.row);
+  const col = Math.min(...cols);
+  const row = Math.min(...rows);
+  return {
+    col: col * CHUNK_SIZE,
+    row: row * CHUNK_SIZE,
+    cols: (Math.max(...cols) - col + 1) * CHUNK_SIZE,
+    rows: (Math.max(...rows) - row + 1) * CHUNK_SIZE,
+  };
 }
 
 export function areaFor(catalog: Catalog, defId: string, tile: Tile): Area {
@@ -57,14 +86,14 @@ export function checkPlacement(
   area: Area,
   ignoreId: number | null = null,
 ): PlacementCheck {
-  const lastTile = { col: area.col + area.cols - 1, row: area.row + area.rows - 1 };
-  if (!isInsideGrid(area, city.grid) || !isInsideGrid(lastTile, city.grid)) return 'outside';
-
-  for (let row = area.row; row <= lastTile.row; row++) {
-    for (let col = area.col; col <= lastTile.col; col++) {
-      if (city.roads.has(tileKey(col, row))) return 'occupied';
+  let isOnRoad = false;
+  for (let row = area.row; row < area.row + area.rows; row++) {
+    for (let col = area.col; col < area.col + area.cols; col++) {
+      if (!isLand(city, { col, row })) return 'outside';
+      if (city.roads.has(tileKey(col, row))) isOnRoad = true;
     }
   }
+  if (isOnRoad) return 'occupied';
   const hitsBuilding = city.buildings.some(
     (building) => building.id !== ignoreId && areasOverlap(area, buildingArea(catalog, building)),
   );
@@ -102,7 +131,7 @@ export function removeBuilding(city: City, id: number): City {
 export function addRoads(city: City, catalog: Catalog, tiles: readonly Tile[]): City {
   const roads = new Set(city.roads);
   for (const tile of tiles) {
-    if (isInsideGrid(tile, city.grid) && !buildingAt(city, catalog, tile)) {
+    if (isLand(city, tile) && !buildingAt(city, catalog, tile)) {
       roads.add(tileKey(tile.col, tile.row));
     }
   }

@@ -3,20 +3,20 @@ import {
   clampCamera,
   createCamera,
   dragCamera,
-  forEachVisibleTile,
   initialZoom,
   MAX_ZOOM,
   MIN_ZOOM,
   pinchZoom,
   screenToWorld,
   worldOrigin,
+  visibleWorld,
   zoomCameraAt,
   type Camera,
   type ViewSize,
 } from '../src/iso/camera';
-import { gridToWorld, TILE_HEIGHT, TILE_WIDTH, worldToGridExact } from '../src/iso/coords';
+import { gridToWorld, worldToGridExact } from '../src/iso/coords';
 
-const grid = { cols: 24, rows: 24 };
+const grid = { col: 0, row: 0, cols: 24, rows: 24 };
 const view: ViewSize = { width: 1171, height: 843 };
 
 describe('initialZoom', () => {
@@ -124,37 +124,22 @@ describe('pinchZoom', () => {
   });
 });
 
-describe('forEachVisibleTile', () => {
-  const cameras: Camera[] = [
-    { ...gridToWorld(12, 12), zoom: 1 },
-    { ...gridToWorld(12, 12), zoom: 4 },
-    { ...gridToWorld(0, 0), zoom: 8 },
-    { ...gridToWorld(24, 3.3), zoom: 5 },
-  ];
+describe('visibleWorld', () => {
+  it('devolve os cantos da tela em coordenadas do mundo', () => {
+    const camera: Camera = { x: 100, y: 50, zoom: 2 };
+    expect(visibleWorld(camera, { width: 400, height: 200 })).toEqual({
+      min: { x: 0, y: 0 },
+      max: { x: 200, y: 100 },
+    });
+  });
+});
 
-  it.each(cameras)('visita uma vez cada tile que aparece na tela (câmera %#)', (camera) => {
-    const visited: string[] = [];
-    forEachVisibleTile(camera, view, grid, (col, row) => visited.push(`${col},${row}`));
-    const unique = new Set(visited);
-    expect(unique.size).toBe(visited.length);
-
-    // Confere com a busca exaustiva, tile a tile. Encostar na borda é aceito, mas não exigido.
-    const origin = worldOrigin(camera, view);
-    for (let row = 0; row < grid.rows; row++) {
-      for (let col = 0; col < grid.cols; col++) {
-        const world = gridToWorld(col, row);
-        const left = origin.x + (world.x - TILE_WIDTH / 2) * camera.zoom;
-        const top = origin.y + world.y * camera.zoom;
-        const right = left + TILE_WIDTH * camera.zoom;
-        const bottom = top + TILE_HEIGHT * camera.zoom;
-        const id = `${col},${row}`;
-        if (left < view.width && right > 0 && top < view.height && bottom > 0) {
-          expect(unique).toContain(id);
-        }
-        if (left > view.width || right < 0 || top > view.height || bottom < 0) {
-          expect(unique).not.toContain(id);
-        }
-      }
-    }
+describe('mapa com origem negativa', () => {
+  it('centraliza e limita pelos blocos comprados', () => {
+    const bounds = { col: -8, row: -16, cols: 16, rows: 24 };
+    const camera = createCamera(view, bounds);
+    expect(worldToGridExact(camera.x, camera.y)).toEqual({ col: 0, row: -4 });
+    const moved = dragCamera(camera, 1e6, 0, bounds);
+    expect(worldToGridExact(moved.x, moved.y).col).toBeGreaterThanOrEqual(-8);
   });
 });

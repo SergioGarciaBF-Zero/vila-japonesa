@@ -1,8 +1,9 @@
-import { CHUNK_SIZE, GAME_NAME, START_CHUNKS_PER_SIDE } from './core/config';
+import { createSpriteStore, readArt } from './art/sprites';
+import { GAME_NAME } from './core/config';
 import { Editor } from './core/editor';
 import rawBuildings from './data/buildings.json';
 import { parseCatalog } from './game/catalog';
-import { buildingArea, createCity, touchesRoad } from './game/city';
+import { buildingArea, createCity, isLand, landBounds, touchesRoad } from './game/city';
 import { attachKeyboard } from './input/keyboard';
 import { attachPointer } from './input/pointer';
 import {
@@ -14,14 +15,7 @@ import {
   type Camera,
   type ViewSize,
 } from './iso/camera';
-import {
-  isInsideGrid,
-  worldToGrid,
-  worldToGridExact,
-  type GridSize,
-  type Point,
-  type Tile,
-} from './iso/coords';
+import { worldToGrid, worldToGridExact, type Point, type Tile } from './iso/coords';
 import { sortBackToFront } from './iso/sorting';
 import { watchViewport } from './render/viewport';
 import { createWorldRenderer, type SceneBuilding } from './render/world';
@@ -48,13 +42,11 @@ function requireContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
 
 function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
   const context = requireContext(canvas);
-  const catalog = parseCatalog(rawBuildings);
-  const renderer = createWorldRenderer(catalog);
-  const grid: GridSize = {
-    cols: CHUNK_SIZE * START_CHUNKS_PER_SIDE,
-    rows: CHUNK_SIZE * START_CHUNKS_PER_SIDE,
-  };
-  const editor = new Editor(catalog, createCity(grid), onEditorChange);
+  const catalog = parseCatalog(rawBuildings, readArt);
+  const sprites = createSpriteStore(catalog, invalidate);
+  const renderer = createWorldRenderer(sprites);
+  const editor = new Editor(catalog, createCity(), onEditorChange);
+  let bounds = landBounds(editor.city);
 
   let view: ViewSize = { width: canvas.width, height: canvas.height };
   let camera: Camera | null = null;
@@ -88,6 +80,7 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
   }
 
   function onEditorChange(): void {
+    bounds = landBounds(editor.city);
     refreshBuildings();
     toolbar.update();
     invalidate();
@@ -100,7 +93,7 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
   function tileAt(current: Camera, position: Point): Tile | null {
     const world = worldAt(current, position);
     const tile = worldToGrid(world.x, world.y);
-    return isInsideGrid(tile, grid) ? tile : null;
+    return isLand(editor.city, tile) ? tile : null;
   }
 
   function hoverTile(current: Camera): Tile | null {
@@ -128,8 +121,7 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
     renderer.draw(context, {
       camera,
       view,
-      grid,
-      roads: city.roads,
+      city,
       buildings: sceneBuildings,
       hoverTile: hoverTile(camera),
       selectedId,
@@ -149,7 +141,7 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
         lastFrameTime === null ? 0 : Math.min(MAX_FRAME_SECONDS, (time - lastFrameTime) / 1000);
       const step = KEYBOARD_SPEED * window.devicePixelRatio * seconds;
       updateCamera((current) =>
-        dragCamera(current, -direction.x * step, -direction.y * step, grid),
+        dragCamera(current, -direction.x * step, -direction.y * step, bounds),
       );
       lastFrameTime = time;
       invalidate();
@@ -171,7 +163,7 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
     onZoomStep(direction) {
       const center = { x: view.width / 2, y: view.height / 2 };
       updateCamera((current) =>
-        zoomCameraAt(current, view, center, current.zoom + direction, grid),
+        zoomCameraAt(current, view, center, current.zoom + direction, bounds),
       );
     },
     onConfirm() {
@@ -184,7 +176,7 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
 
   attachPointer(canvas, {
     onDrag(deltaX, deltaY) {
-      updateCamera((current) => dragCamera(current, deltaX, deltaY, grid));
+      updateCamera((current) => dragCamera(current, deltaX, deltaY, bounds));
     },
     onToolStart(position) {
       if (!camera) return false;
@@ -242,19 +234,19 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
       updateCamera((current) => {
         if (isStart) pinchStartZoom = current.zoom;
         const zoom = pinchZoom(current.zoom, pinchStartZoom * scale);
-        return zoomCameraAt(current, view, center, zoom, grid);
+        return zoomCameraAt(current, view, center, zoom, bounds);
       });
     },
     onZoomStep(position, direction) {
       updateCamera((current) =>
-        zoomCameraAt(current, view, position, current.zoom + direction, grid),
+        zoomCameraAt(current, view, position, current.zoom + direction, bounds),
       );
     },
   });
 
   watchViewport(canvas, (nextView) => {
     view = nextView;
-    camera ??= createCamera(view, grid);
+    camera ??= createCamera(view, bounds);
     // Mudar o tamanho apaga o canvas; desenhar já evita um quadro em branco.
     draw();
   });

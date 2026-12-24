@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import { generateBuilding } from '../src/art/generator';
+import { MATERIALS, PALETTE } from '../src/art/palette';
+import { colorIndex, type PixelImage } from '../src/art/raster';
+import { grassTile, roadTile, sandTile, waterTile } from '../src/art/terrain';
+import rawBuildings from '../src/data/buildings.json';
+import { testCatalog } from './helpers';
+
+const catalog = testCatalog(rawBuildings);
+const colorCount = Object.keys(PALETTE).length;
+
+function pixel(image: PixelImage, x: number, y: number): number {
+  return x < 0 || y < 0 || x >= image.width || y >= image.height
+    ? 0
+    : (image.data[y * image.width + x] ?? 0);
+}
+
+describe('paleta', () => {
+  it('tem exatamente 32 cores, sem repetição e sem preto puro', () => {
+    const colors = Object.values(PALETTE);
+    expect(new Set(colors).size).toBe(32);
+    expect(colors).toHaveLength(32);
+    expect(colors).not.toContain('#000000');
+  });
+
+  it('usa todas as cores em algum material', () => {
+    const used = new Set(Object.values(MATERIALS).flat());
+    expect([...used].sort()).toEqual(Object.keys(PALETTE).sort());
+  });
+
+  it('é a única fonte de cores do código, do CSS e das páginas', () => {
+    const allowed = new Set<string>(Object.values(PALETTE));
+    const files: Record<string, string> = import.meta.glob(
+      ['../src/**/*.{ts,css}', '../*.html', '!../src/art/palette.ts'],
+      { query: '?raw', import: 'default', eager: true },
+    );
+    expect(files['../src/style.css']).toContain('--ink');
+    for (const [file, text] of Object.entries(files)) {
+      const colors = text.match(/#[0-9a-f]{6}\b/gi) ?? [];
+      const strange = colors.filter((color) => !allowed.has(color.toLowerCase()));
+      expect(strange, file).toEqual([]);
+    }
+  });
+});
+
+describe('construções', () => {
+  it.each(catalog.items)('$id: cores, largura e contorno', (def) => {
+    const image = generateBuilding(def.art, def.footprint);
+    const [cols, rows] = def.footprint;
+    expect(image.width).toBe((cols + rows) * 16);
+    expect(image.height).toBeGreaterThanOrEqual((cols + rows) * 8);
+    expect(Math.max(...image.data)).toBeLessThanOrEqual(colorCount);
+
+    // Acima do terreno, todo pixel de borda é da cor do contorno.
+    const ink = colorIndex('ink');
+    const lotTop = image.height - (cols + rows) * 8;
+    for (let y = 0; y < lotTop; y++) {
+      for (let x = 0; x < image.width; x++) {
+        const value = pixel(image, x, y);
+        if (value === 0) continue;
+        const isBorder = [
+          pixel(image, x - 1, y),
+          pixel(image, x + 1, y),
+          pixel(image, x, y - 1),
+        ].includes(0);
+        if (isBorder) expect(value).toBe(ink);
+      }
+    }
+    // O centro do terreno é sempre desenhado: serve de base para o toque.
+    expect(pixel(image, cols * 16, image.height - (cols + rows) * 4)).toBeGreaterThan(0);
+  });
+
+  it('gera sempre a mesma imagem', () => {
+    for (const def of catalog.items) {
+      const first = generateBuilding(def.art, def.footprint);
+      expect(generateBuilding(def.art, def.footprint).data).toEqual(first.data);
+    }
+  });
+
+  it('dá uma silhueta diferente a cada construção', () => {
+    const shapes = catalog.items.map((def) => {
+      const { width, height, data } = generateBuilding(def.art, def.footprint);
+      return `${width}x${height}:${data.map((value) => (value > 0 ? 1 : 0)).join('')}`;
+    });
+    expect(new Set(shapes).size).toBe(shapes.length);
+  });
+});
+
+describe('terreno', () => {
+  it('preenche o losango inteiro e nada fora dele', () => {
+    const tiles = [grassTile(0), waterTile(1), sandTile(0), roadTile(15), roadTile(3)];
+    for (const tile of tiles) {
+      expect(tile.data.filter((value) => value > 0)).toHaveLength(256);
+    }
+  });
+});

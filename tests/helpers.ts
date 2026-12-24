@@ -1,3 +1,10 @@
+import { readArt } from '../src/art/sprites';
+import { parseCatalog, type Catalog } from '../src/game/catalog';
+
+export function testCatalog(raw: unknown): Catalog {
+  return parseCatalog(raw, readArt);
+}
+
 /** Item mínimo válido de catálogo, para testes que só dependem da área. */
 export function testItem(id: string, cols: number, rows: number): Record<string, unknown> {
   return {
@@ -12,7 +19,7 @@ export function testItem(id: string, cols: number, rows: number): Record<string,
     income: 1,
     population: 1,
     xp: 1,
-    art: { height: 10 },
+    art: {},
   };
 }
 

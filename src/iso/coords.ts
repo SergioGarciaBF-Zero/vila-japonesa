@@ -50,6 +50,11 @@ export function tileKey(col: number, row: number): string {
   return `${col},${row}`;
 }
 
+export function parseTileKey(key: string): Tile {
+  const [col = 0, row = 0] = key.split(',').map(Number);
+  return { col, row };
+}
+
 export function areaContains(area: Area, tile: Tile): boolean {
   return isInsideGrid({ col: tile.col - area.col, row: tile.row - area.row }, area);
 }

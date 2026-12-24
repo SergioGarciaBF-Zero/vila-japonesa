@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import rawBuildings from '../src/data/buildings.json';
-import { CatalogError, getBuildingDef, parseCatalog } from '../src/game/catalog';
+import { CatalogError, getBuildingDef } from '../src/game/catalog';
+import { testCatalog } from './helpers';
 
 const valid = {
   id: 'bakery',
@@ -14,12 +15,12 @@ const valid = {
   income: 100,
   populationRequired: 4,
   xp: 36,
-  art: { height: 20 },
+  art: { wall: 'cream', roof: 'orange' },
 };
 
 function problemsOf(raw: unknown): string {
   try {
-    parseCatalog(raw);
+    testCatalog(raw);
   } catch (error) {
     if (error instanceof CatalogError) return error.problems.join('\n');
     throw error;
@@ -33,7 +34,7 @@ describe('parseCatalog', () => {
   });
 
   it('completa os campos que não se aplicam', () => {
-    const def = getBuildingDef(parseCatalog([valid]), 'bakery');
+    const def = getBuildingDef(testCatalog([valid]), 'bakery');
     expect(def.cost).toEqual({ coins: 390, gems: 0 });
     expect(def.population).toBe(0);
     expect(def.footprint).toEqual([2, 2]);
@@ -52,7 +53,16 @@ describe('parseCatalog', () => {
     ['id com espaço', { ...valid, id: 'minha casa' }, '"id"'],
     ['nome vazio', { ...valid, name: ' ' }, '"name"'],
     ['casa sem habitantes', { ...valid, type: 'house' }, '"population"'],
-    ['arte ausente', { ...valid, art: undefined }, '"art.height"'],
+    ['arte ausente', { ...valid, art: undefined }, '"art"'],
+    ['cor fora da paleta', { ...valid, art: { wall: 'neon' } }, '"art.wall"'],
+    ['telhado desconhecido', { ...valid, art: { roofType: 'round' } }, '"art.roofType"'],
+    ['enfeite desconhecido', { ...valid, art: { details: ['dragon'] } }, '"art.details[0]"'],
+    ['campo de arte com erro de digitação', { ...valid, art: { rof: 'red' } }, '"art.rof"'],
+    [
+      'volume com cor errada',
+      { ...valid, art: { volumes: [{ roof: 1 }] } },
+      '"art.volumes[0].roof"',
+    ],
   ])('explica o problema: %s', (_, item, field) => {
     const problems = problemsOf([item]);
     expect(problems).toContain('item 1');

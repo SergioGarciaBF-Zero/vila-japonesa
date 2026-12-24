@@ -1,0 +1,174 @@
+import type { Catalog } from '../game/catalog';
+import { getBuildingDef } from '../game/catalog';
+import { DETAIL_TYPES } from './details';
+import { generateBuilding } from './generator';
+import { PALETTE, type ColorName } from './palette';
+import { colorHex, type PixelImage } from './raster';
+import { parseArt, type BuildingArt } from './recipe';
+
+/** Sprite de construção. A base central encosta no vértice inferior da área ocupada. */
+export interface BuildingSprite {
+  readonly image: HTMLCanvasElement;
+  /** Contorno claro, desenhado por cima quando a construção está selecionada. */
+  readonly outline: HTMLCanvasElement;
+  /** Versão quadriculada, para a prévia: deixa ver o que está atrás. */
+  readonly ghost: HTMLCanvasElement;
+  readonly width: number;
+  readonly height: number;
+  /** Coluna do sprite que fica sobre o vértice inferior da área. */
+  readonly anchorX: number;
+  isOpaque(x: number, y: number): boolean;
+}
+
+export interface SpriteStore {
+  get(defId: string): BuildingSprite;
+}
+
+/** Validação da receita, no formato que o catálogo espera. */
+export function readArt(
+  raw: unknown,
+  footprint: readonly [number, number],
+  report: (field: string, expected: string) => void,
+): BuildingArt {
+  return parseArt(raw, footprint, DETAIL_TYPES, report);
+}
+
+function createCanvas(
+  width: number,
+  height: number,
+): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Não foi possível criar um sprite.');
+  return [canvas, context];
+}
+
+/** Cores no formato de memória do canvas (RGBA em bytes). */
+const RGBA = Array.from({ length: Object.keys(PALETTE).length + 1 }, (_, index) => {
+  const hex = colorHex(index);
+  if (!hex) return [0, 0, 0, 0] as const;
+  const value = parseInt(hex.slice(1), 16);
+  return [value >> 16, (value >> 8) & 255, value & 255, 255] as const;
+});
+
+export function toCanvas(image: PixelImage): HTMLCanvasElement {
+  const [canvas, context] = createCanvas(image.width, image.height);
+  const pixels = context.createImageData(image.width, image.height);
+  image.data.forEach((index, i) => {
+    pixels.data.set(RGBA[index] ?? [0, 0, 0, 0], i * 4);
+  });
+  context.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
+function paintWhere(
+  width: number,
+  height: number,
+  color: ColorName,
+  includes: (x: number, y: number) => boolean,
+): HTMLCanvasElement {
+  const [canvas, context] = createCanvas(width, height);
+  context.fillStyle = PALETTE[color];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) if (includes(x, y)) context.fillRect(x, y, 1, 1);
+  }
+  return canvas;
+}
+
+function createSprite(image: HTMLCanvasElement, anchorX: number): BuildingSprite {
+  const { width, height } = image;
+  const context = image.getContext('2d');
+  if (!context) throw new Error('Não foi possível ler um sprite.');
+  const { data } = context.getImageData(0, 0, width, height);
+  const isOpaque = (x: number, y: number): boolean =>
+    x >= 0 && y >= 0 && x < width && y < height && (data[(y * width + x) * 4 + 3] ?? 0) > 127;
+
+  // A maioria das construções nunca é selecionada nem vira prévia: cria só quando precisa.
+  let outline: HTMLCanvasElement | null = null;
+  let ghost: HTMLCanvasElement | null = null;
+  return {
+    image,
+    width,
+    height,
+    anchorX,
+    isOpaque,
+    get outline() {
+      return (outline ??= paintWhere(
+        width,
+        height,
+        'white',
+        (x, y) =>
+          isOpaque(x, y) &&
+          !(isOpaque(x - 1, y) && isOpaque(x + 1, y) && isOpaque(x, y - 1) && isOpaque(x, y + 1)),
+      ));
+    },
+    get ghost() {
+      if (ghost) return ghost;
+      const [canvas, ghostContext] = createCanvas(width, height);
+      ghostContext.drawImage(image, 0, 0);
+      for (let y = 0; y < height; y++) {
+        for (let x = y % 2; x < width; x += 2) ghostContext.clearRect(x, y, 1, 1);
+      }
+      return (ghost = canvas);
+    },
+  };
+}
+
+/**
+ * Gera cada sprite na primeira vez em que ele aparece e guarda o resultado.
+ * Os ids listados em public/sprites/manifest.json usam o PNG no lugar do gerado;
+ * `onChange` avisa quando um PNG termina de carregar.
+ */
+export function createSpriteStore(catalog: Catalog, onChange: () => void): SpriteStore {
+  const cache = new Map<string, BuildingSprite>();
+
+  const loadReplacements = async (): Promise<void> => {
+    const base = `${import.meta.env.BASE_URL}sprites/`;
+    const response = await fetch(`${base}manifest.json`);
+    if (!response.ok) return;
+    const manifest = (await response.json()) as { sprites?: unknown };
+    const ids: unknown[] = Array.isArray(manifest.sprites) ? manifest.sprites : [];
+    await Promise.all(
+      ids.map(async (id) => {
+        const def = typeof id === 'string' ? catalog.byId.get(id) : undefined;
+        if (!def) {
+          console.warn(`sprites/manifest.json cita uma construção desconhecida: "${String(id)}".`);
+          return;
+        }
+        const file = new Image();
+        file.src = `${base}${def.id}.png`;
+        try {
+          await file.decode();
+        } catch {
+          console.warn(`Não foi possível abrir sprites/${def.id}.png; o sprite gerado continua.`);
+          return;
+        }
+        const [canvas, context] = createCanvas(file.naturalWidth, file.naturalHeight);
+        context.drawImage(file, 0, 0);
+        const [cols, rows] = def.footprint;
+        const margin = Math.round((canvas.width - (cols + rows) * 16) / 2);
+        cache.set(def.id, createSprite(canvas, cols * 16 + margin));
+        onChange();
+      }),
+    );
+  };
+  loadReplacements().catch(() => {
+    console.warn('Não foi possível ler sprites/manifest.json; o jogo usa os sprites gerados.');
+  });
+
+  return {
+    get(defId) {
+      const cached = cache.get(defId);
+      if (cached) return cached;
+      const def = getBuildingDef(catalog, defId);
+      const sprite = createSprite(
+        toCanvas(generateBuilding(def.art, def.footprint)),
+        def.footprint[0] * 16,
+      );
+      cache.set(defId, sprite);
+      return sprite;
+    },
+  };
+}

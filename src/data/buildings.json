@@ -11,7 +11,157 @@
     "income": 10,
     "population": 4,
     "xp": 16,
-    "art": { "height": 14 }
+    "art": {
+      "ground": "sand",
+      "at": [6, 6],
+      "size": [20, 20],
+      "round": true,
+      "height": 11,
+      "wall": "wood",
+      "texture": "boards",
+      "door": true,
+      "roof": "straw",
+      "roofType": "cone",
+      "roofHeight": 20,
+      "overhang": 4,
+      "details": [
+        { "type": "flowers", "at": [27, 26] },
+        { "type": "bush", "at": [5, 27] }
+      ]
+    }
+  },
+  {
+    "id": "beach_house",
+    "type": "house",
+    "name": "Casa de Praia",
+    "level": 2,
+    "footprint": [2, 2],
+    "cost": { "coins": 240 },
+    "buildSeconds": 20,
+    "cycleSeconds": 120,
+    "income": 57,
+    "population": 6,
+    "xp": 27,
+    "art": {
+      "ground": "sand",
+      "at": [5, 4],
+      "size": [21, 17],
+      "height": 13,
+      "wall": "teal",
+      "texture": "planks",
+      "windows": [3, 1],
+      "door": true,
+      "roof": "orange",
+      "roofType": "gable",
+      "roofHeight": 12,
+      "overhang": 2,
+      "details": [
+        { "type": "surfboard", "at": [8, 25], "color": "yellow" },
+        { "type": "umbrella", "at": [24, 27], "color": "red" }
+      ]
+    }
+  },
+  {
+    "id": "chalet",
+    "type": "house",
+    "name": "Chalé",
+    "level": 4,
+    "footprint": [2, 2],
+    "cost": { "coins": 580 },
+    "buildSeconds": 60,
+    "cycleSeconds": 300,
+    "income": 210,
+    "population": 8,
+    "xp": 46,
+    "art": {
+      "ground": "grass",
+      "at": [6, 5],
+      "size": [20, 20],
+      "height": 7,
+      "wall": "wood",
+      "texture": "planks",
+      "door": true,
+      "roof": "red",
+      "roofType": "gable_b",
+      "roofHeight": 27,
+      "overhang": 3,
+      "details": [
+        { "type": "chimney", "at": [21, 11], "z": 24, "color": "gray" },
+        { "type": "bush", "at": [6, 28] },
+        { "type": "flowers", "at": [25, 29] }
+      ]
+    }
+  },
+  {
+    "id": "juice_stand",
+    "type": "business",
+    "name": "Barraca de Suco",
+    "level": 1,
+    "footprint": [2, 2],
+    "cost": { "coins": 250 },
+    "buildSeconds": 5,
+    "cycleSeconds": 60,
+    "income": 42,
+    "populationRequired": 2,
+    "xp": 27,
+    "art": {
+      "ground": "sand",
+      "volumes": [
+        {
+          "at": [6, 7],
+          "size": [20, 14],
+          "height": 9,
+          "wall": "orange",
+          "texture": "stripes",
+          "roofType": "none"
+        },
+        {
+          "at": [5, 6],
+          "size": [22, 16],
+          "z": 18,
+          "height": 2,
+          "wall": "green",
+          "roof": "green",
+          "roofType": "hip",
+          "roofHeight": 7
+        }
+      ],
+      "details": [
+        { "type": "posts", "size": 18 },
+        { "type": "giant_fruit", "z": 23, "size": 0.9 },
+        { "type": "crate", "at": [10, 27] },
+        { "type": "crate", "at": [19, 27], "color": "yellow" }
+      ]
+    }
+  },
+  {
+    "id": "ice_cream",
+    "type": "business",
+    "name": "Sorveteria",
+    "level": 3,
+    "footprint": [2, 2],
+    "cost": { "coins": 600 },
+    "buildSeconds": 20,
+    "cycleSeconds": 180,
+    "income": 180,
+    "populationRequired": 5,
+    "xp": 46,
+    "art": {
+      "ground": "plaza",
+      "at": [5, 4],
+      "size": [21, 19],
+      "height": 15,
+      "wall": "pink",
+      "windows": [3, 1],
+      "door": true,
+      "roof": "white",
+      "roofType": "flat",
+      "details": [
+        { "type": "awning", "color": "teal" },
+        "giant_cone",
+        { "type": "flowers", "at": [28, 28], "color": "red" }
+      ]
+    }
   },
   {
     "id": "market",
@@ -25,48 +175,24 @@
     "income": 350,
     "populationRequired": 6,
     "xp": 60,
-    "art": { "height": 20 }
-  },
-  {
-    "id": "farm",
-    "type": "business",
-    "name": "Fazendinha",
-    "level": 10,
-    "footprint": [4, 4],
-    "cost": { "coins": 5400 },
-    "buildSeconds": 300,
-    "cycleSeconds": 1800,
-    "income": 4400,
-    "populationRequired": 14,
-    "xp": 174,
-    "art": { "height": 10 }
-  },
-  {
-    "id": "restaurant",
-    "type": "business",
-    "name": "Restaurante",
-    "level": 12,
-    "footprint": [3, 3],
-    "cost": { "coins": 8300 },
-    "buildSeconds": 600,
-    "cycleSeconds": 2700,
-    "income": 7700,
-    "populationRequired": 18,
-    "xp": 225,
-    "art": { "height": 44 }
-  },
-  {
-    "id": "marina",
-    "type": "business",
-    "name": "Marina",
-    "level": 16,
-    "footprint": [4, 3],
-    "cost": { "coins": 20000 },
-    "buildSeconds": 1800,
-    "cycleSeconds": 5400,
-    "income": 22000,
-    "populationRequired": 26,
-    "xp": 381,
-    "art": { "height": 28 }
+    "art": {
+      "ground": "plaza",
+      "at": [4, 3],
+      "size": [39, 17],
+      "height": 20,
+      "wall": "cream",
+      "texture": "bricks",
+      "windows": [5, 1],
+      "door": true,
+      "roof": "green",
+      "roofType": "flat",
+      "details": [
+        { "type": "awning", "color": "green", "z": 13 },
+        { "type": "sign", "color": "red", "z": 15 },
+        { "type": "crate", "at": [8, 28], "color": "red" },
+        { "type": "crate", "at": [16, 28], "color": "yellow" },
+        { "type": "crate", "at": [37, 28], "color": "green" }
+      ]
+    }
   }
 ]

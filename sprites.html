@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sprites · Vila Pixel</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 1rem;
+        background: #9bd955;
+        color: #3a2a44;
+        font:
+          600 0.875rem/1.3 system-ui,
+          sans-serif;
+      }
+      section {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 1rem 1.5rem;
+      }
+      figure {
+        margin: 0;
+        text-align: center;
+      }
+      canvas {
+        image-rendering: pixelated;
+      }
+      .color {
+        width: 5rem;
+        padding: 0.25rem;
+        border: 2px solid #3a2a44;
+        background: #fffdf5;
+        font-size: 0.6875rem;
+      }
+      .color div {
+        height: 2rem;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Página de revisão visual; não faz parte do jogo publicado. Use ?zoom=2 a 8.</p>
+    <main></main>
+    <script type="module" src="/src/sprites-page.ts"></script>
+  </body>
+</html>

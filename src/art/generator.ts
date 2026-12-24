@@ -1,0 +1,248 @@
+import { createDetail } from './details';
+import { noise } from './noise';
+import { darker, rasterize, type Painter, type Part, type Raster } from './raster';
+import type { BuildingArt, Ground, Texture, VolumeArt } from './recipe';
+import type { MaterialName } from './palette';
+import { box, column, ellipsoid, gable, gambrel, hip, taper, type Solid, type Vec } from './solids';
+
+/** Medidas da área ocupada, em pixels lógicos. */
+export interface Lot {
+  readonly width: number;
+  readonly depth: number;
+}
+
+/** Desenha uma construção a partir da receita. A mesma receita sempre dá a mesma imagem. */
+export function generateBuilding(art: BuildingArt, footprint: readonly [number, number]): Raster {
+  const lot: Lot = { width: footprint[0] * 16, depth: footprint[1] * 16 };
+  return rasterize(buildingParts(art, lot), lot.width, lot.depth);
+}
+
+export function buildingParts(art: BuildingArt, lot: Lot): Part[] {
+  const main = art.volumes[0];
+  const roofTop: Vec = main
+    ? [
+        main.at[0] + main.size[0] / 2,
+        main.at[1] + main.size[1] / 2,
+        main.z + main.height + (main.roofType === 'none' ? 0 : main.roofHeight),
+      ]
+    : [lot.width / 2, lot.depth / 2, 1];
+  return [
+    groundPart(art.ground, lot),
+    ...art.volumes.flatMap(volumeParts),
+    ...art.details.flatMap((detail) => createDetail(detail, roofTop, main ?? null)),
+  ];
+}
+
+const GROUND_MATERIALS: Readonly<Record<Ground, MaterialName>> = {
+  grass: 'green',
+  sand: 'sand',
+  stone: 'gray',
+  deck: 'wood',
+  plaza: 'cream',
+  water: 'teal',
+  soil: 'wood',
+  asphalt: 'gray',
+};
+
+export function groundPart(ground: Ground, lot: Lot): Part {
+  const inset = 1;
+  return {
+    solid: box([inset, inset, 0], [lot.width - inset, lot.depth - inset, 1]),
+    material: GROUND_MATERIALS[ground],
+    isGround: true,
+    paint: (p, normal, tone) => {
+      if (normal[2] === 0) return { tone: 2 };
+      const [a, b] = p;
+      switch (ground) {
+        case 'grass':
+          return { tone: tone === 0 ? (noise(a, b) > 0.93 ? 0 : 1) : 2 };
+        case 'sand':
+          return noise(a / 2, b / 2) > 0.9 ? { tone: darker(tone) } : {};
+        case 'stone':
+        case 'plaza':
+          return a % 8 < 1 || b % 8 < 1 ? { tone: darker(tone) } : {};
+        case 'deck':
+          return b % 4 < 1 ? { tone: darker(tone) } : {};
+        case 'soil':
+          return { tone: b % 5 < 2.5 ? darker(tone) : tone };
+        case 'asphalt':
+          return { tone: darker(tone) };
+        case 'water':
+          return noise(a / 5, b / 2, 3) > 0.86 ? { color: 'white' } : { tone };
+      }
+    },
+  };
+}
+
+function volumeParts(volume: VolumeArt): Part[] {
+  const { at, size, z, height, isRound } = volume;
+  const min: Vec = [at[0], at[1], z];
+  const max: Vec = [at[0] + size[0], at[1] + size[1], z + height];
+  const center: [number, number] = [at[0] + size[0] / 2, at[1] + size[1] / 2];
+  const radius = Math.min(size[0], size[1]) / 2;
+  const body: Part = {
+    solid: isRound ? column(center, radius, radius, z, z + height) : box(min, max),
+    material: volume.wall,
+    paint: wallPainter(volume, min, max, center, radius),
+  };
+  const roof = roofPart(volume, min, max, center, radius);
+  return roof ? [body, roof] : [body];
+}
+
+/** Decide se um ponto da parede tem linha de textura. */
+function hasTextureLine(texture: Texture, u: number, v: number): boolean {
+  switch (texture) {
+    case 'planks':
+      return v % 4 >= 3;
+    case 'boards':
+      return u % 4 < 1;
+    case 'bricks':
+      return v % 4 >= 3 || (u + (Math.floor(v / 4) % 2) * 4) % 8 < 1;
+    case 'stone':
+      return noise(u / 3, v / 2, 5) > 0.82;
+    default:
+      return false;
+  }
+}
+
+function wallPainter(
+  volume: VolumeArt,
+  min: Vec,
+  max: Vec,
+  center: readonly [number, number],
+  radius: number,
+): Painter {
+  const { texture, windows, hasDoor, isRound, height } = volume;
+  return (p, normal, tone) => {
+    if (normal[2] > 0.5) return { tone };
+    const facesA = !isRound && Math.abs(normal[0]) > Math.abs(normal[1]);
+    // `u` percorre a parede da esquerda para a direita da tela; `v` sobe a partir do chão.
+    const length = isRound ? Math.PI * radius : facesA ? max[1] - min[1] : max[0] - min[0];
+    const angle = Math.atan2(p[1] - center[1], p[0] - center[0]);
+    const u = isRound ? length * (0.75 - angle / Math.PI) : facesA ? max[1] - p[1] : p[0] - min[0];
+    const v = p[2] - min[2];
+    const isLit = tone < 2;
+
+    if (hasDoor && !facesA) {
+      const du = Math.abs(u - length / 2);
+      if (du < 4 && v < 11) {
+        if (du > 3 || v > 10) return { color: isLit ? 'white' : 'mist' };
+        return { material: 'wood', tone: u - length / 2 > 1 && v > 4 && v < 6 ? 0 : 1 };
+      }
+    }
+
+    if (texture === 'glass') {
+      if (u % 6 < 1 || v % 7 < 1) return { color: isLit ? 'mist' : 'steel' };
+      const shine = (u + v) % 18 < 5;
+      return { color: isLit ? (shine ? 'white' : 'skyLight') : shine ? 'skyLight' : 'blue' };
+    }
+
+    if (windows) {
+      // Na parede lateral, a quantidade de janelas acompanha o comprimento dela.
+      const frontLength = isRound ? length : max[0] - min[0];
+      const cellWidth = length / Math.max(1, Math.round((windows[0] * length) / frontLength));
+      const cellHeight = height / windows[1];
+      const width = Math.min(8, Math.floor(cellWidth) - 2);
+      const tall = Math.min(9, Math.floor(cellHeight) - 2);
+      const du = Math.floor((u % cellWidth) - (cellWidth - width) / 2);
+      const dv = Math.floor((v % cellHeight) - (cellHeight - tall) / 2 - 0.5);
+      const overlapsDoor =
+        hasDoor &&
+        !facesA &&
+        Math.floor(v / cellHeight) === 0 &&
+        Math.abs((Math.floor(u / cellWidth) + 0.5) * cellWidth - length / 2) < 4 + width / 2;
+      if (!overlapsDoor && du >= 0 && du < width && dv >= 0 && dv < tall) {
+        if (du === 0 || dv === 0 || du === width - 1 || dv === tall - 1) {
+          return { color: isLit ? 'white' : 'mist' };
+        }
+        const isShine = du + dv > (width + tall) / 2 - 1;
+        return { color: isLit ? (isShine ? 'skyLight' : 'blue') : isShine ? 'blue' : 'blueDark' };
+      }
+    }
+
+    if (texture === 'stripes')
+      return Math.floor(u / 4) % 2 === 0 ? { tone } : { material: 'white' };
+    if (v < 2 || hasTextureLine(texture, u, v)) return { tone: darker(tone) };
+    return { tone };
+  };
+}
+
+function roofPart(
+  volume: VolumeArt,
+  bodyMin: Vec,
+  bodyMax: Vec,
+  center: readonly [number, number],
+  radius: number,
+): Part | null {
+  const { roofType, roofHeight, overhang, isRound, roof, wall } = volume;
+  if (roofType === 'none') return null;
+  const z0 = bodyMax[2];
+  const z1 = z0 + roofHeight;
+  const min: Vec = [bodyMin[0] - overhang, bodyMin[1] - overhang, z0];
+  const max: Vec = [bodyMax[0] + overhang, bodyMax[1] + overhang, z1];
+  const wide = radius + overhang;
+
+  const solidFor = (): Solid => {
+    switch (roofType) {
+      case 'gable':
+        return gable(min, max, 'a');
+      case 'gable_b':
+        return gable(min, max, 'b');
+      case 'gambrel':
+        return gambrel(min, max, 'a');
+      case 'hip':
+        return hip(min, max);
+      case 'mansard':
+        return taper(min, max, Math.min(6, wide / 2));
+      case 'cone':
+        return column(center, wide, 0.5, z0, z1);
+      case 'dome':
+        return isRound
+          ? ellipsoid([center[0], center[1], z0], [wide, wide, roofHeight], z0)
+          : ellipsoid(
+              [center[0], center[1], z0],
+              [(max[0] - min[0]) / 2, (max[1] - min[1]) / 2, roofHeight],
+              z0,
+            );
+      case 'flat':
+        return isRound ? column(center, wide, wide, z0, z1) : box(min, max);
+    }
+  };
+
+  const isGabled = roofType === 'gable' || roofType === 'gable_b' || roofType === 'gambrel';
+  const across = roofType === 'gable_b' ? 0 : 1;
+  const middle = (min[across] + max[across]) / 2;
+  const half = (max[across] - min[across]) / 2;
+
+  const paint: Painter = (p, normal, tone) => {
+    const rise = p[2] - z0;
+    if (isGabled && Math.abs(normal[2]) < 1e-6) {
+      // Lateral triangular: parede com a borda do telhado aparecendo.
+      const reach = Math.abs(p[across] - middle) / half;
+      const edge =
+        roofType === 'gambrel'
+          ? roofHeight * Math.min((1 - reach) * (0.65 / 0.3), 1 - 0.35 * (reach / 0.7))
+          : roofHeight * (1 - reach);
+      if (edge - rise < 3 || rise < 1) return { tone };
+      // Janelinha redonda no sótão, quando há espaço.
+      const attic = Math.hypot(p[across] - middle, rise - roofHeight * 0.36);
+      if (half > 7 && roofHeight > 9 && attic < 3.2)
+        return { color: attic < 2.2 ? 'blue' : 'white' };
+      return { material: wall, tone };
+    }
+    if (roofType === 'flat') {
+      if (normal[2] < 0.5) return { tone };
+      const border = isRound
+        ? wide - Math.hypot(p[0] - center[0], p[1] - center[1])
+        : Math.min(p[0] - min[0], max[0] - p[0], p[1] - min[1], max[1] - p[1]);
+      return { tone: border > 2 ? 1 : 0 };
+    }
+    if (roof === 'straw')
+      return noise((p[0] - p[1]) / 1.5, p[2] / 5) > 0.7 ? { tone: darker(tone) } : { tone };
+    if (roofType === 'mansard' && normal[2] > 0 && normal[0] === 0 && normal[1] === 0)
+      return { tone };
+    // Na sombra, a linha das telhas é mais clara; escurecer não teria efeito.
+    return rise % 4 < 1 ? { tone: tone === 2 ? 1 : darker(tone) } : { tone };
+  };
+  return { solid: solidFor(), material: roof, paint };
+}

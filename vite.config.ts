@@ -10,5 +10,7 @@ export default defineConfig({
     // A lógica do jogo não usa DOM, então os testes rodam direto no Node.
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // Mantém o texto do CSS, para o teste que confere as cores.
+    css: true,
   },
 });
