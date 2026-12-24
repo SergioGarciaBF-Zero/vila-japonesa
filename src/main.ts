@@ -377,6 +377,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   }, TICK_MS);
 
   startSaving(game, showToast);
+  sprites.warmUp();
   // Quem está começando vê primeiro a ilha; o presente fica no topo da tela.
   if (game.dailyGems > 0 && game.city.buildings.length > 0) openDailyReward(ui, game);
 

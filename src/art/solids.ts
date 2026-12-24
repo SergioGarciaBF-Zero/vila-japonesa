@@ -220,6 +220,33 @@ export function column(
   return intersect(min, max, [side, halfSpace([0, 0, 1], z1), halfSpace([0, 0, -1], -z0)]);
 }
 
+/**
+ * Cilindro deitado, como uma roda em pé virada para `facing`. Com furos na pintura, vira
+ * roda-gigante, alça ou anel.
+ */
+export function disc(center: Vec, radius: number, thickness: number, facing: 'a' | 'b'): Solid {
+  const axis = facing === 'a' ? 0 : 1;
+  const flat = axis === 0 ? 1 : 0;
+  const side: SpanFunction = (o, d) => {
+    const du = o[flat] - center[flat];
+    const dz = o[2] - center[2];
+    const roots = quadraticRoots(
+      d[flat] ** 2 + d[2] ** 2,
+      d[flat] * du + d[2] * dz,
+      du ** 2 + dz ** 2 - radius ** 2,
+    );
+    if (!roots) return null;
+    const p = pointAt(o, d, roots[1]);
+    const across = p[flat] - center[flat];
+    const normal: Vec = axis === 0 ? [0, across, p[2] - center[2]] : [across, 0, p[2] - center[2]];
+    return { enter: roots[0], exit: roots[1], normal };
+  };
+  const half = (i: 0 | 1 | 2): number => (i === axis ? thickness / 2 : radius);
+  const min: Vec = [center[0] - half(0), center[1] - half(1), center[2] - half(2)];
+  const max: Vec = [center[0] + half(0), center[1] + half(1), center[2] + half(2)];
+  return intersect(min, max, [side, ...limits(min, max)]);
+}
+
 /** Placa vertical fina, virada para `facing`. Serve de base para rodas, placas e cercas. */
 export function panel(min: Vec, max: Vec, facing: 'a' | 'b'): Solid {
   const axis = facing === 'a' ? 0 : 1;

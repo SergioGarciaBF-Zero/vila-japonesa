@@ -5,7 +5,9 @@
     "name": "Cabana de Palha",
     "level": 1,
     "footprint": [2, 2],
-    "cost": { "coins": 100 },
+    "cost": {
+      "coins": 100
+    },
     "buildSeconds": 5,
     "cycleSeconds": 30,
     "income": 10,
@@ -25,8 +27,53 @@
       "roofHeight": 20,
       "overhang": 4,
       "details": [
-        { "type": "flowers", "at": [27, 26] },
-        { "type": "bush", "at": [5, 27] }
+        {
+          "type": "flowers",
+          "at": [27, 26]
+        },
+        {
+          "type": "bush",
+          "at": [5, 27]
+        }
+      ]
+    }
+  },
+  {
+    "id": "wood_house",
+    "type": "house",
+    "name": "Casinha de Madeira",
+    "level": 1,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 160
+    },
+    "buildSeconds": 10,
+    "cycleSeconds": 60,
+    "income": 25,
+    "population": 5,
+    "xp": 21,
+    "art": {
+      "ground": "grass",
+      "at": [5, 4],
+      "size": [21, 18],
+      "height": 13,
+      "wall": "wood",
+      "texture": "planks",
+      "windows": [3, 1],
+      "door": true,
+      "roof": "green",
+      "roofType": "gable",
+      "roofHeight": 12,
+      "details": [
+        {
+          "type": "chimney",
+          "at": [10, 9],
+          "color": "gray"
+        },
+        {
+          "type": "fence",
+          "color": "white"
+        }
       ]
     }
   },
@@ -36,7 +83,9 @@
     "name": "Casa de Praia",
     "level": 2,
     "footprint": [2, 2],
-    "cost": { "coins": 240 },
+    "cost": {
+      "coins": 240
+    },
     "buildSeconds": 20,
     "cycleSeconds": 120,
     "income": 57,
@@ -56,8 +105,61 @@
       "roofHeight": 12,
       "overhang": 2,
       "details": [
-        { "type": "surfboard", "at": [8, 25], "color": "yellow" },
-        { "type": "umbrella", "at": [24, 27], "color": "red" }
+        {
+          "type": "surfboard",
+          "at": [8, 25],
+          "color": "yellow"
+        },
+        {
+          "type": "umbrella",
+          "at": [24, 27],
+          "color": "red"
+        }
+      ]
+    }
+  },
+  {
+    "id": "brick_house",
+    "type": "house",
+    "name": "Casa de Tijolinhos",
+    "level": 3,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 370
+    },
+    "buildSeconds": 30,
+    "cycleSeconds": 180,
+    "income": 100,
+    "population": 7,
+    "xp": 35,
+    "art": {
+      "ground": "grass",
+      "at": [5, 5],
+      "size": [21, 20],
+      "height": 17,
+      "wall": "orange",
+      "texture": "bricks",
+      "windows": [3, 1],
+      "door": true,
+      "roof": "blue",
+      "roofType": "gable_b",
+      "roofHeight": 14,
+      "details": [
+        {
+          "type": "chimney",
+          "at": [22, 10],
+          "color": "orange"
+        },
+        {
+          "type": "hedge",
+          "at": [7, 29],
+          "size": 0.6
+        },
+        {
+          "type": "flowers",
+          "at": [24, 29],
+          "color": "red"
+        }
       ]
     }
   },
@@ -67,7 +169,9 @@
     "name": "Chalé",
     "level": 4,
     "footprint": [2, 2],
-    "cost": { "coins": 580 },
+    "cost": {
+      "coins": 580
+    },
     "buildSeconds": 60,
     "cycleSeconds": 300,
     "income": 210,
@@ -86,9 +190,789 @@
       "roofHeight": 27,
       "overhang": 3,
       "details": [
-        { "type": "chimney", "at": [21, 11], "z": 24, "color": "gray" },
-        { "type": "bush", "at": [6, 28] },
-        { "type": "flowers", "at": [25, 29] }
+        {
+          "type": "chimney",
+          "at": [21, 11],
+          "z": 24,
+          "color": "gray"
+        },
+        {
+          "type": "bush",
+          "at": [6, 28]
+        },
+        {
+          "type": "flowers",
+          "at": [25, 29]
+        }
+      ]
+    }
+  },
+  {
+    "id": "townhouse",
+    "type": "house",
+    "name": "Sobrado",
+    "level": 6,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 890
+    },
+    "buildSeconds": 120,
+    "cycleSeconds": 480,
+    "income": 390,
+    "population": 10,
+    "xp": 59,
+    "art": {
+      "ground": "plaza",
+      "at": [5, 5],
+      "size": [21, 20],
+      "height": 31,
+      "wall": "purple",
+      "windows": [3, 2],
+      "door": true,
+      "roof": "yellow",
+      "roofType": "mansard",
+      "roofHeight": 9,
+      "details": [
+        {
+          "type": "balconies",
+          "size": 2
+        },
+        {
+          "type": "lamp",
+          "at": [28, 28]
+        },
+        {
+          "type": "bush",
+          "at": [5, 29]
+        }
+      ]
+    }
+  },
+  {
+    "id": "stilt_house",
+    "type": "house",
+    "name": "Palafita Colorida",
+    "level": 7,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 1400
+    },
+    "buildSeconds": 180,
+    "cycleSeconds": 600,
+    "income": 600,
+    "population": 12,
+    "xp": 77,
+    "art": {
+      "ground": "water",
+      "at": [5, 5],
+      "size": [21, 18],
+      "z": 14,
+      "height": 13,
+      "wall": "pink",
+      "texture": "planks",
+      "windows": [3, 1],
+      "door": true,
+      "roof": "teal",
+      "roofType": "gable",
+      "roofHeight": 11,
+      "volumes": [
+        {
+          "at": [3, 3],
+          "size": [26, 25],
+          "z": 12,
+          "height": 2,
+          "wall": "wood",
+          "roofType": "none",
+          "windows": [0.01, 1],
+          "door": false
+        },
+        {}
+      ],
+      "details": [
+        {
+          "type": "posts",
+          "size": 13
+        },
+        {
+          "type": "ladder",
+          "at": [15, 30],
+          "size": 1.2
+        },
+        {
+          "type": "flag",
+          "at": [8, 8],
+          "size": 0.7,
+          "color": "yellow",
+          "z": 36
+        }
+      ]
+    }
+  },
+  {
+    "id": "bungalow",
+    "type": "house",
+    "name": "Bangalô",
+    "level": 9,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 2100
+    },
+    "buildSeconds": 300,
+    "cycleSeconds": 900,
+    "income": 1000,
+    "population": 14,
+    "xp": 98,
+    "art": {
+      "ground": "grass",
+      "at": [4, 4],
+      "size": [22, 15],
+      "height": 11,
+      "wall": "green",
+      "windows": [3, 1],
+      "door": true,
+      "roof": "orange",
+      "roofType": "hip",
+      "volumes": [
+        {
+          "roofType": "none"
+        },
+        {
+          "at": [3, 3],
+          "size": [25, 25],
+          "z": 12,
+          "height": 1,
+          "wall": "white",
+          "windows": [0.01, 1],
+          "door": false,
+          "roofHeight": 10,
+          "overhang": 1
+        }
+      ],
+      "details": [
+        {
+          "type": "fence",
+          "at": [0, 0],
+          "color": "white",
+          "size": 0.8
+        },
+        {
+          "type": "pole",
+          "at": [5, 26],
+          "size": 11
+        },
+        {
+          "type": "pole",
+          "at": [15, 26],
+          "size": 11
+        },
+        {
+          "type": "pole",
+          "at": [26, 26],
+          "size": 11
+        }
+      ]
+    }
+  },
+  {
+    "id": "duplex",
+    "type": "house",
+    "name": "Casa Geminada",
+    "level": 11,
+    "footprint": [3, 2],
+    "cost": {
+      "coins": 3300
+    },
+    "buildSeconds": 600,
+    "cycleSeconds": 1200,
+    "income": 1700,
+    "population": 18,
+    "xp": 129,
+    "art": {
+      "ground": "grass",
+      "details": [
+        {
+          "type": "hedge",
+          "at": [24, 28],
+          "size": 0.5
+        },
+        {
+          "type": "bush",
+          "at": [5, 28]
+        },
+        {
+          "type": "flowers",
+          "at": [43, 28]
+        },
+        {
+          "type": "chimney",
+          "at": [24, 10],
+          "z": 32,
+          "color": "gray"
+        }
+      ],
+      "at": [4, 4],
+      "size": [20, 19],
+      "height": 23,
+      "windows": [3, 2],
+      "door": true,
+      "roofType": "gable_b",
+      "roofHeight": 11,
+      "volumes": [
+        {
+          "wall": "yellow",
+          "roof": "red"
+        },
+        {
+          "at": [24, 4],
+          "wall": "teal",
+          "roof": "purple"
+        }
+      ]
+    }
+  },
+  {
+    "id": "treehouse",
+    "type": "house",
+    "name": "Casa na Árvore",
+    "level": 13,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 5200
+    },
+    "buildSeconds": 900,
+    "cycleSeconds": 1800,
+    "income": 3100,
+    "population": 16,
+    "xp": 170,
+    "art": {
+      "ground": "grass",
+      "volumes": [
+        {
+          "at": [11, 11],
+          "size": [9, 9],
+          "round": true,
+          "height": 24,
+          "wall": "wood",
+          "texture": "boards",
+          "roofType": "none"
+        },
+        {
+          "at": [4, 5],
+          "size": [24, 23],
+          "z": 24,
+          "height": 2,
+          "wall": "wood",
+          "roofType": "none"
+        },
+        {
+          "at": [8, 7],
+          "size": [15, 14],
+          "z": 26,
+          "height": 11,
+          "wall": "yellow",
+          "texture": "planks",
+          "windows": [2, 1],
+          "roof": "red",
+          "roofType": "gable",
+          "roofHeight": 8
+        }
+      ],
+      "details": [
+        {
+          "type": "canopy",
+          "at": [9, 7],
+          "z": 43,
+          "size": 0.95
+        },
+        {
+          "type": "bush",
+          "at": [25, 9],
+          "z": 26,
+          "size": 1.3
+        },
+        {
+          "type": "bush",
+          "at": [7, 25],
+          "z": 26,
+          "size": 1.2
+        },
+        {
+          "type": "ladder",
+          "at": [20, 27],
+          "size": 2.3
+        },
+        {
+          "type": "bush",
+          "at": [6, 27]
+        },
+        {
+          "type": "bush",
+          "at": [27, 14],
+          "size": 0.8
+        },
+        {
+          "type": "flowers",
+          "at": [27, 28]
+        }
+      ]
+    }
+  },
+  {
+    "id": "villa",
+    "type": "house",
+    "name": "Vila com Piscina",
+    "level": 15,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 8000
+    },
+    "buildSeconds": 1800,
+    "cycleSeconds": 2700,
+    "income": 5500,
+    "population": 22,
+    "xp": 220,
+    "art": {
+      "ground": "grass",
+      "windows": [3, 1],
+      "roof": "orange",
+      "wall": "white",
+      "volumes": [
+        {
+          "at": [4, 4],
+          "size": [24, 20],
+          "height": 26,
+          "windows": [3, 2],
+          "door": true,
+          "roofType": "hip",
+          "roofHeight": 9
+        },
+        {
+          "at": [28, 5],
+          "size": [16, 17],
+          "height": 14,
+          "windows": [2, 1],
+          "roofType": "hip",
+          "roofHeight": 7
+        }
+      ],
+      "details": [
+        {
+          "type": "pool",
+          "at": [28, 36],
+          "size": 1.2
+        },
+        {
+          "type": "umbrella",
+          "at": [8, 42],
+          "color": "blue"
+        },
+        {
+          "type": "palm",
+          "at": [43, 27],
+          "size": 1
+        },
+        {
+          "type": "flowers",
+          "at": [10, 30]
+        }
+      ]
+    }
+  },
+  {
+    "id": "small_block",
+    "type": "house",
+    "name": "Predinho",
+    "level": 18,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 12000
+    },
+    "buildSeconds": 2700,
+    "cycleSeconds": 3600,
+    "income": 8400,
+    "population": 40,
+    "xp": 280,
+    "art": {
+      "ground": "plaza",
+      "at": [5, 5],
+      "size": [22, 21],
+      "height": 50,
+      "wall": "orange",
+      "windows": [3, 4],
+      "door": true,
+      "roof": "cream",
+      "roofType": "flat",
+      "details": [
+        {
+          "type": "balconies",
+          "size": 4
+        },
+        {
+          "type": "water_tank",
+          "at": [11, 11],
+          "size": 0.9
+        },
+        {
+          "type": "antenna",
+          "at": [21, 21],
+          "size": 0.7
+        },
+        {
+          "type": "bush",
+          "at": [29, 28],
+          "size": 0.8
+        }
+      ]
+    }
+  },
+  {
+    "id": "mansion",
+    "type": "house",
+    "name": "Mansão",
+    "level": 21,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 19000
+    },
+    "buildSeconds": 3600,
+    "cycleSeconds": 5400,
+    "income": 15000,
+    "population": 30,
+    "xp": 369,
+    "art": {
+      "ground": "grass",
+      "wall": "cream",
+      "roof": "purple",
+      "roofType": "mansard",
+      "volumes": [
+        {
+          "at": [12, 5],
+          "size": [24, 21],
+          "height": 28,
+          "windows": [4, 2],
+          "door": true,
+          "roofHeight": 10
+        },
+        {
+          "at": [3, 8],
+          "size": [10, 15],
+          "height": 21,
+          "windows": [1, 2],
+          "roofHeight": 7
+        },
+        {
+          "at": [35, 8],
+          "size": [10, 15],
+          "height": 21,
+          "windows": [1, 2],
+          "roofHeight": 7
+        }
+      ],
+      "details": [
+        {
+          "type": "portico",
+          "color": "purple"
+        },
+        {
+          "type": "fountain",
+          "at": [24, 40],
+          "size": 0.6
+        },
+        {
+          "type": "hedge",
+          "at": [9, 34],
+          "size": 0.8
+        },
+        {
+          "type": "hedge",
+          "at": [39, 34],
+          "size": 0.8
+        },
+        {
+          "type": "tree",
+          "at": [6, 43],
+          "size": 0.6
+        },
+        {
+          "type": "tree",
+          "at": [43, 43],
+          "size": 0.6
+        }
+      ]
+    }
+  },
+  {
+    "id": "apartment",
+    "type": "house",
+    "name": "Edifício Residencial",
+    "level": 24,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 30000
+    },
+    "buildSeconds": 7200,
+    "cycleSeconds": 7200,
+    "income": 25000,
+    "population": 80,
+    "xp": 486,
+    "art": {
+      "ground": "plaza",
+      "windows": [3, 6],
+      "roofType": "flat",
+      "volumes": [
+        {
+          "at": [5, 5],
+          "size": [22, 34],
+          "height": 74,
+          "wall": "blue",
+          "roof": "white",
+          "door": true
+        },
+        {
+          "at": [26, 8],
+          "size": [18, 30],
+          "height": 56,
+          "windows": [2, 5],
+          "wall": "white",
+          "roof": "blue"
+        }
+      ],
+      "details": [
+        {
+          "type": "balconies",
+          "size": 6
+        },
+        {
+          "type": "water_tank",
+          "at": [14, 13]
+        },
+        {
+          "type": "antenna",
+          "at": [20, 31]
+        },
+        {
+          "type": "tree",
+          "at": [35, 28],
+          "z": 60,
+          "size": 0.6
+        },
+        {
+          "type": "bush",
+          "at": [32, 18],
+          "z": 60
+        },
+        {
+          "type": "tree",
+          "at": [42, 43],
+          "size": 0.6
+        },
+        {
+          "type": "hedge",
+          "at": [24, 45],
+          "size": 0.9
+        },
+        {
+          "type": "lamp",
+          "at": [5, 44]
+        }
+      ]
+    }
+  },
+  {
+    "id": "tower",
+    "type": "house",
+    "name": "Torre Panorâmica",
+    "level": 27,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 46000
+    },
+    "buildSeconds": 10800,
+    "cycleSeconds": 10800,
+    "income": 45000,
+    "population": 120,
+    "xp": 628,
+    "art": {
+      "ground": "plaza",
+      "round": true,
+      "volumes": [
+        {
+          "at": [6, 6],
+          "size": [36, 36],
+          "height": 12,
+          "wall": "cream",
+          "windows": [6, 1],
+          "roof": "white",
+          "roofType": "flat",
+          "door": false
+        },
+        {
+          "at": [13, 13],
+          "size": [22, 22],
+          "z": 14,
+          "height": 74,
+          "wall": "blue",
+          "texture": "glass",
+          "roofType": "none"
+        },
+        {
+          "at": [8, 8],
+          "size": [32, 32],
+          "z": 88,
+          "height": 11,
+          "wall": "yellow",
+          "windows": [9, 1],
+          "roof": "orange",
+          "roofType": "cone",
+          "roofHeight": 12,
+          "overhang": 2
+        }
+      ],
+      "details": [
+        {
+          "type": "antenna",
+          "at": [24, 24],
+          "z": 110
+        },
+        {
+          "type": "palm",
+          "at": [5, 42],
+          "size": 0.8
+        },
+        {
+          "type": "palm",
+          "at": [43, 6],
+          "size": 0.8
+        },
+        {
+          "type": "flowers",
+          "at": [42, 42]
+        }
+      ]
+    }
+  },
+  {
+    "id": "castle",
+    "type": "house",
+    "name": "Palacete Real",
+    "level": 30,
+    "footprint": [4, 4],
+    "cost": {
+      "coins": 72000
+    },
+    "buildSeconds": 14400,
+    "cycleSeconds": 14400,
+    "income": 72000,
+    "population": 150,
+    "xp": 821,
+    "art": {
+      "ground": "grass",
+      "wall": "gray",
+      "texture": "stone",
+      "roof": "red",
+      "roofType": "cone",
+      "volumes": [
+        {
+          "at": [17, 14],
+          "size": [30, 28],
+          "height": 34,
+          "windows": [4, 2],
+          "roofType": "hip",
+          "roofHeight": 16,
+          "door": true,
+          "wall": "white"
+        },
+        {
+          "at": [5, 5],
+          "size": [14, 14],
+          "round": true,
+          "height": 44,
+          "roofHeight": 20,
+          "windows": [2, 3]
+        },
+        {
+          "at": [45, 5],
+          "size": [14, 14],
+          "round": true,
+          "height": 44,
+          "roofHeight": 20,
+          "windows": [2, 3]
+        },
+        {
+          "at": [5, 43],
+          "size": [14, 14],
+          "round": true,
+          "height": 44,
+          "roofHeight": 20,
+          "windows": [2, 3]
+        },
+        {
+          "at": [45, 43],
+          "size": [14, 14],
+          "round": true,
+          "height": 44,
+          "roofHeight": 20,
+          "windows": [2, 3]
+        },
+        {
+          "at": [18, 48],
+          "size": [28, 5],
+          "height": 16,
+          "roof": "gray",
+          "roofType": "flat",
+          "roofHeight": 3,
+          "door": true
+        },
+        {
+          "at": [50, 18],
+          "size": [5, 26],
+          "height": 16,
+          "roof": "gray",
+          "roofType": "flat",
+          "roofHeight": 3
+        }
+      ],
+      "details": [
+        {
+          "type": "flag",
+          "at": [12, 12],
+          "z": 65,
+          "color": "yellow"
+        },
+        {
+          "type": "flag",
+          "at": [52, 12],
+          "z": 65,
+          "color": "yellow"
+        },
+        {
+          "type": "flag",
+          "at": [12, 50],
+          "z": 65,
+          "color": "yellow"
+        },
+        {
+          "type": "flag",
+          "at": [52, 50],
+          "z": 65,
+          "color": "yellow"
+        },
+        {
+          "type": "flag",
+          "at": [32, 28],
+          "z": 51,
+          "size": 1.4,
+          "color": "purple"
+        },
+        {
+          "type": "flowers",
+          "at": [24, 60]
+        },
+        {
+          "type": "flowers",
+          "at": [40, 60],
+          "color": "red"
+        }
       ]
     }
   },
@@ -98,7 +982,9 @@
     "name": "Barraca de Suco",
     "level": 1,
     "footprint": [2, 2],
-    "cost": { "coins": 250 },
+    "cost": {
+      "coins": 250
+    },
     "buildSeconds": 5,
     "cycleSeconds": 60,
     "income": 42,
@@ -127,10 +1013,72 @@
         }
       ],
       "details": [
-        { "type": "posts", "size": 18 },
-        { "type": "giant_fruit", "z": 23, "size": 0.9 },
-        { "type": "crate", "at": [10, 27] },
-        { "type": "crate", "at": [19, 27], "color": "yellow" }
+        {
+          "type": "posts",
+          "size": 18
+        },
+        {
+          "type": "giant_fruit",
+          "z": 23,
+          "size": 0.9
+        },
+        {
+          "type": "crate",
+          "at": [10, 27]
+        },
+        {
+          "type": "crate",
+          "at": [19, 27],
+          "color": "yellow"
+        }
+      ]
+    }
+  },
+  {
+    "id": "bakery",
+    "type": "business",
+    "name": "Padaria",
+    "level": 2,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 390
+    },
+    "buildSeconds": 10,
+    "cycleSeconds": 120,
+    "income": 100,
+    "populationRequired": 4,
+    "xp": 36,
+    "art": {
+      "ground": "plaza",
+      "at": [5, 5],
+      "size": [21, 17],
+      "height": 15,
+      "wall": "cream",
+      "windows": [3, 1],
+      "door": true,
+      "roof": "orange",
+      "roofType": "gable",
+      "roofHeight": 9,
+      "details": [
+        {
+          "type": "awning",
+          "color": "orange"
+        },
+        {
+          "type": "chimney",
+          "at": [9, 9],
+          "color": "red"
+        },
+        {
+          "type": "bread_sign",
+          "z": 24,
+          "size": 0.95
+        },
+        {
+          "type": "crate",
+          "at": [27, 28],
+          "color": "yellow"
+        }
       ]
     }
   },
@@ -140,7 +1088,9 @@
     "name": "Sorveteria",
     "level": 3,
     "footprint": [2, 2],
-    "cost": { "coins": 600 },
+    "cost": {
+      "coins": 600
+    },
     "buildSeconds": 20,
     "cycleSeconds": 180,
     "income": 180,
@@ -157,9 +1107,16 @@
       "roof": "white",
       "roofType": "flat",
       "details": [
-        { "type": "awning", "color": "teal" },
+        {
+          "type": "awning",
+          "color": "teal"
+        },
         "giant_cone",
-        { "type": "flowers", "at": [28, 28], "color": "red" }
+        {
+          "type": "flowers",
+          "at": [28, 28],
+          "color": "red"
+        }
       ]
     }
   },
@@ -169,7 +1126,9 @@
     "name": "Mercadinho",
     "level": 4,
     "footprint": [3, 2],
-    "cost": { "coins": 930 },
+    "cost": {
+      "coins": 930
+    },
     "buildSeconds": 30,
     "cycleSeconds": 300,
     "income": 350,
@@ -187,11 +1146,817 @@
       "roof": "green",
       "roofType": "flat",
       "details": [
-        { "type": "awning", "color": "green", "z": 13 },
-        { "type": "sign", "color": "red", "z": 15 },
-        { "type": "crate", "at": [8, 28], "color": "red" },
-        { "type": "crate", "at": [16, 28], "color": "yellow" },
-        { "type": "crate", "at": [37, 28], "color": "green" }
+        {
+          "type": "awning",
+          "color": "green",
+          "z": 13
+        },
+        {
+          "type": "sign",
+          "color": "red",
+          "z": 15
+        },
+        {
+          "type": "crate",
+          "at": [8, 28],
+          "color": "red"
+        },
+        {
+          "type": "crate",
+          "at": [16, 28],
+          "color": "yellow"
+        },
+        {
+          "type": "crate",
+          "at": [37, 28],
+          "color": "green"
+        }
+      ]
+    }
+  },
+  {
+    "id": "cafe",
+    "type": "business",
+    "name": "Cafeteria",
+    "level": 5,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 1400
+    },
+    "buildSeconds": 60,
+    "cycleSeconds": 600,
+    "income": 820,
+    "populationRequired": 8,
+    "xp": 77,
+    "art": {
+      "ground": "deck",
+      "at": [4, 4],
+      "size": [22, 15],
+      "height": 16,
+      "wall": "teal",
+      "texture": "boards",
+      "windows": [3, 1],
+      "door": true,
+      "roof": "white",
+      "roofType": "flat",
+      "details": [
+        {
+          "type": "awning_side",
+          "color": "red"
+        },
+        {
+          "type": "giant_cup",
+          "color": "red"
+        },
+        {
+          "type": "table",
+          "at": [9, 26]
+        },
+        {
+          "type": "table",
+          "at": [23, 26]
+        }
+      ]
+    }
+  },
+  {
+    "id": "pizzeria",
+    "type": "business",
+    "name": "Pizzaria",
+    "level": 7,
+    "footprint": [3, 2],
+    "cost": {
+      "coins": 2200
+    },
+    "buildSeconds": 120,
+    "cycleSeconds": 900,
+    "income": 1500,
+    "populationRequired": 10,
+    "xp": 101,
+    "art": {
+      "ground": "plaza",
+      "at": [4, 4],
+      "size": [39, 16],
+      "height": 17,
+      "wall": "white",
+      "windows": [5, 1],
+      "door": true,
+      "roof": "red",
+      "roofType": "flat",
+      "details": [
+        {
+          "type": "awning",
+          "color": "green"
+        },
+        {
+          "type": "giant_pizza"
+        },
+        {
+          "type": "chimney",
+          "at": [38, 8],
+          "z": 28,
+          "color": "orange"
+        },
+        {
+          "type": "table",
+          "at": [10, 27],
+          "color": "red"
+        },
+        {
+          "type": "table",
+          "at": [36, 27],
+          "color": "red"
+        }
+      ]
+    }
+  },
+  {
+    "id": "surf_shop",
+    "type": "business",
+    "name": "Loja de Surf",
+    "level": 8,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 3500
+    },
+    "buildSeconds": 180,
+    "cycleSeconds": 1200,
+    "income": 2400,
+    "populationRequired": 10,
+    "xp": 134,
+    "art": {
+      "ground": "sand",
+      "at": [5, 4],
+      "size": [21, 17],
+      "height": 17,
+      "wall": "yellow",
+      "texture": "boards",
+      "windows": [3, 1],
+      "door": true,
+      "roof": "straw",
+      "roofType": "gable_b",
+      "roofHeight": 9,
+      "details": [
+        {
+          "type": "awning_side",
+          "color": "blue"
+        },
+        {
+          "type": "surfboard",
+          "at": [15, 22],
+          "z": 16,
+          "size": 1.5,
+          "color": "red"
+        },
+        {
+          "type": "surfboard",
+          "at": [6, 26],
+          "size": 0.9,
+          "color": "blue"
+        },
+        {
+          "type": "surfboard",
+          "at": [25, 26],
+          "size": 0.9,
+          "color": "pink"
+        },
+        {
+          "type": "palm",
+          "at": [28, 29],
+          "size": 0.55
+        }
+      ]
+    }
+  },
+  {
+    "id": "farm",
+    "type": "business",
+    "name": "Fazendinha",
+    "level": 10,
+    "footprint": [4, 4],
+    "cost": {
+      "coins": 5400
+    },
+    "buildSeconds": 300,
+    "cycleSeconds": 1800,
+    "income": 4400,
+    "populationRequired": 14,
+    "xp": 174,
+    "art": {
+      "ground": "grass",
+      "at": [5, 6],
+      "size": [30, 22],
+      "height": 16,
+      "wall": "red",
+      "texture": "boards",
+      "windows": [3, 1],
+      "door": true,
+      "roof": "white",
+      "roofType": "gambrel",
+      "roofHeight": 17,
+      "details": [
+        {
+          "type": "silo",
+          "at": [47, 14],
+          "color": "white"
+        },
+        {
+          "type": "crops",
+          "at": [20, 47]
+        },
+        {
+          "type": "hay",
+          "at": [41, 29]
+        },
+        {
+          "type": "cow",
+          "at": [47, 43]
+        },
+        {
+          "type": "cow",
+          "at": [51, 54]
+        },
+        {
+          "type": "fence",
+          "color": "wood"
+        }
+      ]
+    }
+  },
+  {
+    "id": "restaurant",
+    "type": "business",
+    "name": "Restaurante",
+    "level": 12,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 8300
+    },
+    "buildSeconds": 600,
+    "cycleSeconds": 2700,
+    "income": 7700,
+    "populationRequired": 18,
+    "xp": 225,
+    "art": {
+      "ground": "plaza",
+      "at": [5, 5],
+      "size": [38, 21],
+      "height": 21,
+      "wall": "purple",
+      "windows": [5, 1],
+      "door": true,
+      "roof": "cream",
+      "roofType": "flat",
+      "details": [
+        {
+          "type": "awning",
+          "color": "purple",
+          "z": 17
+        },
+        {
+          "type": "cloche"
+        },
+        {
+          "type": "umbrella",
+          "at": [10, 40],
+          "color": "purple"
+        },
+        {
+          "type": "umbrella",
+          "at": [38, 40],
+          "color": "purple"
+        },
+        {
+          "type": "table",
+          "at": [10, 40]
+        },
+        {
+          "type": "table",
+          "at": [38, 40]
+        },
+        {
+          "type": "hedge",
+          "at": [24, 45],
+          "size": 0.7
+        },
+        {
+          "type": "lamp",
+          "at": [44, 31]
+        }
+      ]
+    }
+  },
+  {
+    "id": "cinema",
+    "type": "business",
+    "name": "Cinema",
+    "level": 14,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 13000
+    },
+    "buildSeconds": 900,
+    "cycleSeconds": 3600,
+    "income": 12000,
+    "populationRequired": 22,
+    "xp": 294,
+    "art": {
+      "ground": "plaza",
+      "roofType": "flat",
+      "volumes": [
+        {
+          "at": [6, 5],
+          "size": [35, 28],
+          "height": 32,
+          "wall": "red",
+          "texture": "plain",
+          "roof": "yellow",
+          "door": true
+        },
+        {
+          "at": [14, 32],
+          "size": [19, 4],
+          "height": 46,
+          "wall": "blue",
+          "roof": "yellow",
+          "texture": "stripes",
+          "door": true
+        }
+      ],
+      "details": [
+        {
+          "type": "giant_popcorn",
+          "at": [23, 16],
+          "size": 1.15
+        },
+        {
+          "type": "marquee",
+          "at": [0, 0],
+          "z": 17
+        },
+        {
+          "type": "lamp",
+          "at": [6, 43]
+        },
+        {
+          "type": "lamp",
+          "at": [42, 43]
+        },
+        {
+          "type": "hedge",
+          "at": [44, 20],
+          "size": 0.3
+        }
+      ]
+    }
+  },
+  {
+    "id": "marina",
+    "type": "business",
+    "name": "Marina",
+    "level": 16,
+    "footprint": [4, 3],
+    "cost": {
+      "coins": 20000
+    },
+    "buildSeconds": 1800,
+    "cycleSeconds": 5400,
+    "income": 22000,
+    "populationRequired": 26,
+    "xp": 381,
+    "art": {
+      "ground": "water",
+      "at": [5, 5],
+      "size": [26, 16],
+      "z": 3,
+      "height": 13,
+      "wall": "white",
+      "windows": [4, 1],
+      "door": true,
+      "roof": "blue",
+      "roofType": "gable",
+      "roofHeight": 9,
+      "volumes": [
+        {
+          "at": [3, 3],
+          "size": [58, 22],
+          "z": 1,
+          "height": 3,
+          "wall": "wood",
+          "texture": "boards",
+          "roofType": "none",
+          "door": false,
+          "windows": [0.01, 1]
+        },
+        {
+          "z": 4
+        }
+      ],
+      "details": [
+        {
+          "type": "lighthouse",
+          "at": [50, 13],
+          "z": 4
+        },
+        {
+          "type": "pier",
+          "at": [32, 36]
+        },
+        {
+          "type": "boat",
+          "at": [15, 36],
+          "size": 1.15
+        },
+        {
+          "type": "boat",
+          "at": [48, 37],
+          "color": "yellow",
+          "size": 1.1
+        }
+      ]
+    }
+  },
+  {
+    "id": "hotel",
+    "type": "business",
+    "name": "Hotel",
+    "level": 19,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 31000
+    },
+    "buildSeconds": 2700,
+    "cycleSeconds": 7200,
+    "income": 35000,
+    "populationRequired": 35,
+    "xp": 495,
+    "art": {
+      "ground": "plaza",
+      "roofType": "flat",
+      "volumes": [
+        {
+          "at": [8, 6],
+          "size": [32, 26],
+          "height": 72,
+          "wall": "pink",
+          "windows": [4, 6],
+          "roof": "white"
+        },
+        {
+          "at": [4, 31],
+          "size": [40, 9],
+          "height": 13,
+          "wall": "white",
+          "windows": [5, 1],
+          "door": true,
+          "roof": "red"
+        }
+      ],
+      "details": [
+        {
+          "type": "balconies",
+          "size": 6
+        },
+        {
+          "type": "blade_sign",
+          "color": "red",
+          "z": 36,
+          "size": 1.3
+        },
+        {
+          "type": "flag",
+          "at": [14, 12],
+          "color": "yellow"
+        },
+        {
+          "type": "water_tank",
+          "at": [30, 16],
+          "color": "red"
+        },
+        {
+          "type": "palm",
+          "at": [6, 44],
+          "size": 0.6
+        },
+        {
+          "type": "palm",
+          "at": [43, 44],
+          "size": 0.6
+        }
+      ]
+    }
+  },
+  {
+    "id": "mall",
+    "type": "business",
+    "name": "Shopping",
+    "level": 22,
+    "footprint": [4, 4],
+    "cost": {
+      "coins": 48000
+    },
+    "buildSeconds": 3600,
+    "cycleSeconds": 10800,
+    "income": 63000,
+    "populationRequired": 50,
+    "xp": 644,
+    "art": {
+      "ground": "plaza",
+      "roofType": "flat",
+      "volumes": [
+        {
+          "at": [4, 5],
+          "size": [55, 34],
+          "height": 28,
+          "wall": "white",
+          "windows": [6, 2],
+          "roof": "pink"
+        },
+        {
+          "at": [21, 34],
+          "size": [22, 14],
+          "height": 34,
+          "wall": "blue",
+          "texture": "glass",
+          "roof": "blue",
+          "roofType": "dome",
+          "roofHeight": 10,
+          "overhang": 0
+        },
+        {
+          "at": [42, 6],
+          "size": [16, 20],
+          "z": 30,
+          "height": 14,
+          "wall": "yellow",
+          "windows": [2, 1],
+          "roof": "purple"
+        }
+      ],
+      "details": [
+        {
+          "type": "giant_bag",
+          "at": [17, 18],
+          "z": 32,
+          "size": 1.35
+        },
+        {
+          "type": "awning_side",
+          "at": [0, 0],
+          "color": "pink"
+        },
+        {
+          "type": "tree",
+          "at": [8, 53],
+          "size": 0.7
+        },
+        {
+          "type": "tree",
+          "at": [55, 53],
+          "size": 0.7
+        },
+        {
+          "type": "cart",
+          "at": [24, 59],
+          "color": "red"
+        },
+        {
+          "type": "cart",
+          "at": [42, 59],
+          "color": "blue"
+        }
+      ]
+    }
+  },
+  {
+    "id": "aquarium",
+    "type": "business",
+    "name": "Aquário",
+    "level": 25,
+    "footprint": [4, 4],
+    "cost": {
+      "coins": 75000
+    },
+    "buildSeconds": 7200,
+    "cycleSeconds": 14400,
+    "income": 100000,
+    "populationRequired": 60,
+    "xp": 841,
+    "art": {
+      "ground": "plaza",
+      "volumes": [
+        {
+          "at": [5, 5],
+          "size": [54, 32],
+          "height": 22,
+          "wall": "teal",
+          "texture": "glass",
+          "roof": "white",
+          "roofType": "flat"
+        },
+        {
+          "at": [15, 5],
+          "size": [34, 34],
+          "round": true,
+          "height": 30,
+          "wall": "white",
+          "roof": "blue",
+          "roofType": "dome",
+          "roofHeight": 16,
+          "overhang": 0,
+          "door": false
+        },
+        {
+          "at": [24, 36],
+          "size": [16, 6],
+          "height": 15,
+          "wall": "blue",
+          "door": true,
+          "roof": "white",
+          "roofType": "flat"
+        }
+      ],
+      "details": [
+        {
+          "type": "giant_fish",
+          "at": [32, 23],
+          "z": 44,
+          "size": 1.35
+        },
+        {
+          "type": "pool",
+          "at": [14, 51],
+          "size": 0.9
+        },
+        {
+          "type": "pool",
+          "at": [50, 51],
+          "size": 0.9
+        },
+        {
+          "type": "lamp",
+          "at": [26, 58]
+        },
+        {
+          "type": "lamp",
+          "at": [38, 58]
+        },
+        {
+          "type": "palm",
+          "at": [58, 41],
+          "size": 0.7
+        },
+        {
+          "type": "palm",
+          "at": [5, 41],
+          "size": 0.7
+        }
+      ]
+    }
+  },
+  {
+    "id": "theme_park",
+    "type": "business",
+    "name": "Parque de Diversões",
+    "level": 28,
+    "footprint": [4, 4],
+    "cost": {
+      "coins": 120000
+    },
+    "buildSeconds": 10800,
+    "cycleSeconds": 21600,
+    "income": 190000,
+    "populationRequired": 80,
+    "xp": 1116,
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "ferris_wheel",
+          "at": [27, 12],
+          "size": 1.05
+        },
+        {
+          "type": "coaster",
+          "at": [32, 27],
+          "size": 1.2
+        },
+        {
+          "type": "carousel",
+          "at": [16, 47]
+        },
+        {
+          "type": "tent",
+          "at": [47, 45],
+          "color": "purple"
+        },
+        {
+          "type": "lamp",
+          "at": [32, 59]
+        },
+        {
+          "type": "bush",
+          "at": [4, 32]
+        },
+        {
+          "type": "flowers",
+          "at": [34, 38]
+        }
+      ]
+    }
+  },
+  {
+    "id": "resort",
+    "type": "business",
+    "name": "Resort de Luxo",
+    "level": 30,
+    "footprint": [4, 4],
+    "cost": {
+      "coins": 180000
+    },
+    "buildSeconds": 14400,
+    "cycleSeconds": 28800,
+    "income": 290000,
+    "populationRequired": 100,
+    "xp": 1423,
+    "art": {
+      "ground": "sand",
+      "roofType": "flat",
+      "volumes": [
+        {
+          "at": [5, 5],
+          "size": [40, 15],
+          "height": 62,
+          "wall": "white",
+          "windows": [5, 5],
+          "roof": "teal"
+        },
+        {
+          "at": [5, 19],
+          "size": [15, 26],
+          "height": 44,
+          "wall": "cream",
+          "windows": [2, 4],
+          "roof": "teal"
+        }
+      ],
+      "details": [
+        {
+          "type": "balconies",
+          "size": 5,
+          "color": "teal"
+        },
+        {
+          "type": "helipad",
+          "at": [34, 12],
+          "size": 0.7
+        },
+        {
+          "type": "pool",
+          "at": [38, 32],
+          "size": 1.4
+        },
+        {
+          "type": "pool",
+          "at": [32, 48],
+          "size": 0.7
+        },
+        {
+          "type": "umbrella",
+          "at": [54, 26],
+          "color": "orange"
+        },
+        {
+          "type": "umbrella",
+          "at": [48, 47],
+          "color": "blue"
+        },
+        {
+          "type": "umbrella",
+          "at": [12, 54],
+          "color": "red"
+        },
+        {
+          "type": "palm",
+          "at": [57, 8],
+          "size": 1
+        },
+        {
+          "type": "palm",
+          "at": [57, 56],
+          "size": 0.9
+        },
+        {
+          "type": "palm",
+          "at": [24, 58],
+          "size": 0.8
+        },
+        {
+          "type": "flag",
+          "at": [10, 10],
+          "color": "orange"
+        }
       ]
     }
   }

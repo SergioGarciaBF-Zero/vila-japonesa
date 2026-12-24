@@ -1,55 +1,10 @@
-import type { MaterialName } from './palette';
-import { darker, type Painter, type Part } from './raster';
+import type { Lot } from './generator';
+import { ball, block, ground, roof, stem, stripes, wall, type DetailType } from './detail-kit';
+import { GIANTS } from './giants';
+import { PROPS } from './props';
+import { darker, type Part } from './raster';
 import type { DetailArt, VolumeArt } from './recipe';
-import { awning, box, column, ellipsoid, panel, type Vec } from './solids';
-
-interface DetailContext {
-  readonly a: number;
-  readonly b: number;
-  readonly z: number;
-  readonly color: MaterialName | null;
-  readonly size: number;
-  readonly main: VolumeArt | null;
-}
-
-interface DetailType {
-  /**
-   * Altura quando a receita não diz: no chão, no topo do telhado ou na fachada.
-   * Na fachada, `z` chega como 0 e o próprio enfeite escolhe a altura.
-   */
-  readonly place: 'ground' | 'roof' | 'wall';
-  create(context: DetailContext): Part[];
-}
-
-const stripes =
-  (axis: 0 | 1, width = 4): Painter =>
-  (p, _, tone) =>
-    Math.floor(p[axis] / width) % 2 === 0 ? { tone } : { material: 'white', tone };
-
-const stem = (
-  a: number,
-  b: number,
-  z0: number,
-  z1: number,
-  radius: number,
-  material: MaterialName,
-): Part => ({ solid: column([a, b], radius, radius, z0, z1), material });
-
-const ball = (center: Vec, radius: number, material: MaterialName, paint?: Painter): Part => ({
-  solid: ellipsoid(center, [radius, radius, radius]),
-  material,
-  ...(paint && { paint }),
-});
-
-const block = (min: Vec, max: Vec, material: MaterialName, paint?: Painter): Part => ({
-  solid: box(min, max),
-  material,
-  ...(paint && { paint }),
-});
-
-const ground = (create: DetailType['create']): DetailType => ({ place: 'ground', create });
-const wall = (create: DetailType['create']): DetailType => ({ place: 'wall', create });
-const roof = (create: DetailType['create']): DetailType => ({ place: 'roof', create });
+import { awning, column, ellipsoid, panel, type Vec } from './solids';
 
 /**
  * Enfeites que as receitas podem usar. Cada um é genérico: qualquer construção pode ter um
@@ -121,25 +76,25 @@ const DETAILS = {
   }),
   palm: ground(({ a, b, z, size }) => {
     const top = z + 20 * size;
-    const leaves: [number, number][] = [
-      [5, 0],
-      [-5, 0],
-      [0, 5],
-      [0, -5],
-      [3.5, 3.5],
-      [-3.5, 3.5],
-      [3.5, -3.5],
-    ];
+    const fronds = 8;
     return [
-      stem(a, b, z, top, 1.4, 'wood'),
-      ...leaves.map(([da, db]): Part => ({
-        solid: ellipsoid(
-          [a + da * size, b + db * size, top + 1 - Math.abs(da + db) * 0.1],
-          [2 + Math.abs(da) * 0.7 * size, 2 + Math.abs(db) * 0.7 * size, 1.8],
-        ),
-        material: 'leaf',
-      })),
-      ball([a + 1, b + 1, top - 1], 1.5, 'wood'),
+      stem(a, b, z, top, 1.3, 'wood'),
+      // Cada folha é uma fileira de bolinhas que se abre e cai na ponta.
+      ...Array.from({ length: fronds }, (_, i) => {
+        const angle = (i * 2 * Math.PI) / fronds + 0.2;
+        return [1, 2, 3, 4, 5].map((step) =>
+          ball(
+            [
+              a + Math.cos(angle) * step * 2 * size,
+              b + Math.sin(angle) * step * 2 * size,
+              top + 2 + (step * 0.9 - step ** 2 * 0.32) * size,
+            ],
+            1.7 - step * 0.12,
+            'leaf',
+          ),
+        );
+      }).flat(),
+      ball([a + 1.2, b + 1.2, top - 0.5], 1.4, 'wood'),
     ];
   }),
   tree: ground(({ a, b, z, size, color }) => [
@@ -170,11 +125,11 @@ const DETAILS = {
           : { material: 'white', tone },
     },
   ]),
-  surfboard: ground(({ a, b, z, color }) => [
+  surfboard: ground(({ a, b, z, color, size }) => [
     {
-      solid: ellipsoid([a, b, z + 9], [3, 1, 10]),
+      solid: ellipsoid([a, b, z + 9 * size], [3 * size, 1, 10 * size]),
       material: color ?? 'orange',
-      paint: (p, _, tone) => (Math.abs(p[0] - a) < 0.8 ? { color: 'white' } : { tone }),
+      paint: (p, _, tone) => (Math.abs(p[0] - a) < 0.8 * size ? { color: 'white' } : { tone }),
     },
   ]),
   crate: ground(({ a, b, z, color }) => [
@@ -211,45 +166,18 @@ const DETAILS = {
       },
     ];
   }),
-  giant_fruit: roof(({ a, b, z, size, color }) => {
-    const radius = 8 * size;
-    const center: Vec = [a, b, z + radius - 2];
-    return [
-      ball(center, radius, color ?? 'orange', (_, normal, tone) => {
-        const length = Math.hypot(...normal);
-        const shine = (normal[1] - normal[0] + normal[2] * 1.6) / length;
-        return shine > 2.02 ? { color: 'white' } : { tone };
-      }),
-      stem(a, b, center[2] + radius - 1, center[2] + radius + 3, 0.9, 'wood'),
-      {
-        solid: ellipsoid([a - 1, b + 4, center[2] + radius + 1], [2, 4, 1.5]),
-        material: 'leaf',
-      },
-    ];
-  }),
-  giant_cone: roof(({ a, b, z, size, color }) => {
-    const r = 6.5 * size;
-    const rim = z + 14 * size;
-    return [
-      {
-        solid: column([a, b], 1, r, z - 2, rim),
-        material: 'straw',
-        paint: (p, _, tone) => {
-          const waffle = Math.floor(p[0] - p[1] + 40 + p[2]) % 5 === 0;
-          const cross = Math.floor(p[0] - p[1] + 200 - p[2]) % 5 === 0;
-          return waffle || cross ? { color: 'amber' } : { tone: Math.min(1, tone) as 0 | 1 };
-        },
-      },
-      { solid: ellipsoid([a, b, rim + 2], [r + 1.5, r + 1.5, r]), material: color ?? 'pink' },
-      { solid: ellipsoid([a, b, rim + 2 + r], [r - 0.5, r - 0.5, r - 1]), material: 'cream' },
-      ball([a, b, rim + 2 + r * 2], 2.2 * size, 'red'),
-    ];
-  }),
+  ...PROPS,
+  ...GIANTS,
 } satisfies Record<string, DetailType>;
 
 export const DETAIL_TYPES: ReadonlySet<string> = new Set(Object.keys(DETAILS));
 
-export function createDetail(detail: DetailArt, roofTop: Vec, main: VolumeArt | null): Part[] {
+export function createDetail(
+  detail: DetailArt,
+  roofTop: Vec,
+  main: VolumeArt | null,
+  lot: Lot,
+): Part[] {
   const types: Readonly<Record<string, DetailType>> = DETAILS;
   const type = types[detail.type];
   if (!type) throw new Error(`Enfeite desconhecido: "${detail.type}".`);
@@ -261,5 +189,6 @@ export function createDetail(detail: DetailArt, roofTop: Vec, main: VolumeArt | 
     color: detail.color,
     size: detail.size,
     main,
+    lot,
   });
 }

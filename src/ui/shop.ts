@@ -51,7 +51,7 @@ export function createShop(
   const itemCard = (def: BuildingDef): HTMLElement => {
     const problem = game.problemWith(def.id);
     const picture = el('img', 'card-picture');
-    picture.src = sprites.get(def.id).image.toDataURL();
+    picture.src = sprites.get(def.id).url;
     picture.alt = '';
     const card = el(
       'button',

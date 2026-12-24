@@ -49,7 +49,7 @@ Passos feitos uma única vez, por uma pessoa. O Claude só deve ajudar neles se 
 - Salvamento em localStorage; sem servidor
 - Zero dependências de runtime
 
-Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run check` (tipos + lint + testes).
+Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run check` (tipos + lint + testes), `npm run simulate` (balanceamento).
 
 ### Metas de desempenho
 - Build final abaixo de 500 KB compactado
@@ -137,7 +137,8 @@ Início: 1.000 moedas, 10 gemas, nível 1.
 - Decorações (árvore, fonte, praça, poste, banco, canteiro) dão bônus de rendimento em um raio, até o máximo de +25%.
 
 ## 9. Catálogo: casas
-Valores iniciais; ajustar após o simulador de balanceamento.
+Valores conferidos com o simulador (`npm run simulate`): nível 5 em cerca de 15 minutos e nível 30 entre 1 e 3 semanas.
+Estas tabelas e `data/buildings.json` precisam ter os mesmos números; um teste compara os dois.
 
 | # | id | Nome | Nível | Área | Custo | Obra | Ciclo | Rende | Hab. | XP |
 |---|----|------|------:|------|------:|------|-------|------:|-----:|---:|
@@ -237,7 +238,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 - [x] **F3 Arte**: paleta, gerador, `sprites.html`, 3 casas e 3 comércios. **Parar para aprovação do visual.**
 - [x] **F4 Economia**: obras, ciclos, coleta, moedas, gemas, população, salvamento.
 - [x] **F5 Progressão**: XP, níveis, loja com bloqueios, recompensa diária.
-- [ ] **F6 Catálogo**: 16 casas e 16 empreendimentos com arte própria; simulador de balanceamento.
+- [x] **F6 Catálogo**: 16 casas e 16 empreendimentos com arte própria; simulador de balanceamento.
 - [ ] **F7 Conteúdo**: missões, decorações, expansões, melhorias, ilhas.
 - [ ] **F8 Acabamento**: animações, moradores, som, tutorial, PWA offline.
 - [ ] **F9 Publicação**: build otimizado e verificação das metas da seção 3.

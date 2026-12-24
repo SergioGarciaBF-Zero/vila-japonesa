@@ -29,7 +29,7 @@ export function buildingParts(art: BuildingArt, lot: Lot): Part[] {
   return [
     groundPart(art.ground, lot),
     ...art.volumes.flatMap(volumeParts),
-    ...art.details.flatMap((detail) => createDetail(detail, roofTop, main ?? null)),
+    ...art.details.flatMap((detail) => createDetail(detail, roofTop, main ?? null, lot)),
   ];
 }
 

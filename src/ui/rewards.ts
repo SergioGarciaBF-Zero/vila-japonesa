@@ -15,7 +15,7 @@ export function showLevelUp(
 ): void {
   const pictures = unlocked.map((def) => {
     const picture = el('img', 'card-picture');
-    picture.src = sprites.get(def.id).image.toDataURL();
+    picture.src = sprites.get(def.id).url;
     picture.alt = '';
     return el('figure', 'unlocked', picture, el('figcaption', '', def.name));
   });

@@ -9,6 +9,8 @@ import { parseArt, type BuildingArt } from './recipe';
 /** Sprite de construção. A base central encosta no vértice inferior da área ocupada. */
 export interface BuildingSprite {
   readonly image: HTMLCanvasElement;
+  /** A mesma imagem como endereço, para usar em <img>. */
+  readonly url: string;
   /** Contorno claro, desenhado por cima quando a construção está selecionada. */
   readonly outline: HTMLCanvasElement;
   /** Versão quadriculada, para a prévia: deixa ver o que está atrás. */
@@ -22,6 +24,8 @@ export interface BuildingSprite {
 
 export interface SpriteStore {
   get(defId: string): BuildingSprite;
+  /** Gera aos poucos, nos momentos livres, os sprites que faltam. */
+  warmUp(): void;
   /** Canteiro de obra para uma área desse tamanho. */
   construction(cols: number, rows: number): BuildingSprite;
 }
@@ -90,12 +94,16 @@ function createSprite(image: HTMLCanvasElement, anchorX: number): BuildingSprite
   // A maioria das construções nunca é selecionada nem vira prévia: cria só quando precisa.
   let outline: HTMLCanvasElement | null = null;
   let ghost: HTMLCanvasElement | null = null;
+  let url: string | null = null;
   return {
     image,
     width,
     height,
     anchorX,
     isOpaque,
+    get url() {
+      return (url ??= image.toDataURL());
+    },
     get outline() {
       return (outline ??= paintWhere(
         width,
@@ -161,7 +169,19 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
     console.warn('Não foi possível ler sprites/manifest.json; o jogo usa os sprites gerados.');
   });
 
-  return {
+  const store: SpriteStore = {
+    warmUp() {
+      const waiting = catalog.items.filter((def) => !cache.has(def.id));
+      const next = (): void => {
+        const def = waiting.shift();
+        if (!def) return;
+        store.get(def.id);
+        // Um por vez, com folga: abrir o jogo e a loja continua leve em celulares.
+        window.setTimeout(next, 60);
+      };
+      window.setTimeout(next, 1000);
+    },
+
     construction(cols, rows) {
       const key = `${cols}x${rows}`;
       const cached = constructionSites.get(key);
@@ -199,4 +219,5 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
       return sprite;
     },
   };
+  return store;
 }
