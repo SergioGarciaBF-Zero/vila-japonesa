@@ -1,11 +1,11 @@
-import { createSpriteStore, readArt } from './art/sprites';
+import { createSpriteStore } from './art/sprites';
 import { GAME_NAME, SAVE_KEY } from './core/config';
+import { loadGameData, type GameData } from './core/data';
 import { Editor } from './core/editor';
 import { Game } from './core/game';
 import type { LoadedSave } from './core/save';
 import { loadFrom, saveTo } from './core/storage';
-import rawBuildings from './data/buildings.json';
-import { getBuildingDef, parseCatalog, type Catalog } from './game/catalog';
+import { getBuildingDef } from './game/catalog';
 import { buildingArea, isLand, landBounds, touchesRoad } from './game/city';
 import { buildingStatus } from './game/production';
 import { attachKeyboard } from './input/keyboard';
@@ -28,6 +28,7 @@ import { openDialog, showFatalError } from './ui/dialogs';
 import { createHud } from './ui/hud';
 import { createToolbar } from './ui/panel';
 import { downloadText, openSettings, saveFileName } from './ui/settings';
+import { openDailyReward, showLevelUp } from './ui/rewards';
 import { createShop } from './ui/shop';
 import { createToasts } from './ui/toasts';
 
@@ -57,13 +58,14 @@ function requireContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return context;
 }
 
-function startGame(canvas: HTMLCanvasElement, catalog: Catalog, save: LoadedSave | null): void {
+function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave | null): void {
+  const { catalog } = data;
   const context = requireContext(canvas);
   const ui = requireElement('#ui', HTMLElement);
   const controls = requireElement('#controls', HTMLElement);
   const isDebugging = new URLSearchParams(location.search).get('debug') === '1';
 
-  const game = new Game(catalog, Date.now, save);
+  const game = new Game(data, Date.now, save);
   const editor = new Editor(game, onChange);
   const sprites = createSpriteStore(catalog, invalidate);
   const renderer = createWorldRenderer(sprites);
@@ -226,7 +228,9 @@ function startGame(canvas: HTMLCanvasElement, catalog: Catalog, save: LoadedSave
   }
 
   const showToast = createToasts(ui);
-  const hud = createHud(requireElement('#hud', HTMLElement), game);
+  const hud = createHud(requireElement('#hud', HTMLElement), game, () => {
+    openDailyReward(ui, game);
+  });
   const shop = createShop(ui, game, editor, sprites, () =>
     camera ? worldToGrid(camera.x, camera.y) : { col: 0, row: 0 },
   );
@@ -245,6 +249,7 @@ function startGame(canvas: HTMLCanvasElement, catalog: Catalog, save: LoadedSave
   game.subscribe((event) => {
     onChange();
     if (event?.type === 'denied') showToast('Gemas insuficientes.');
+    if (event?.type === 'level-up') showLevelUp(ui, sprites, event);
   });
 
   const keyboard = attachKeyboard({
@@ -365,12 +370,15 @@ function startGame(canvas: HTMLCanvasElement, catalog: Catalog, save: LoadedSave
     game.tick();
     if (refreshStatuses()) invalidate();
     toolbar.update();
+    hud.update();
   }
   window.setInterval(() => {
     if (!document.hidden) update();
   }, TICK_MS);
 
   startSaving(game, showToast);
+  // Quem está começando vê primeiro a ilha; o presente fica no topo da tela.
+  if (game.dailyGems > 0 && game.city.buildings.length > 0) openDailyReward(ui, game);
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -434,10 +442,10 @@ function boot(): void {
   const ui = requireElement('#ui', HTMLElement);
   try {
     const canvas = requireElement('#world', HTMLCanvasElement);
-    const catalog = parseCatalog(rawBuildings, readArt);
-    const loaded = loadFrom(localStorage, catalog, Date.now());
+    const data = loadGameData();
+    const loaded = loadFrom(localStorage, data.catalog, Date.now());
     if (loaded.kind !== 'corrupt') {
-      startGame(canvas, catalog, loaded.kind === 'loaded' ? loaded.save : null);
+      startGame(canvas, data, loaded.kind === 'loaded' ? loaded.save : null);
       return;
     }
     openDialog(ui, {
@@ -453,13 +461,13 @@ function boot(): void {
           style: 'primary',
           run: () => {
             downloadText(loaded.text, `copia-${saveFileName()}`);
-            startGame(canvas, catalog, null);
+            startGame(canvas, data, null);
           },
         },
         {
           label: 'Só recomeçar',
           run: () => {
-            startGame(canvas, catalog, null);
+            startGame(canvas, data, null);
           },
         },
       ],

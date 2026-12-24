@@ -1,0 +1,10 @@
+{
+  "special": [
+    { "level": 17, "coins": 10000, "gems": 5 },
+    { "level": 20, "coins": 15000, "gems": 10 },
+    { "level": 23, "coins": 25000, "gems": 5 },
+    { "level": 26, "coins": 40000, "gems": 5 },
+    { "level": 29, "coins": 60000, "gems": 10 }
+  ],
+  "endless": { "every": 5, "from": 35, "gems": 5 }
+}

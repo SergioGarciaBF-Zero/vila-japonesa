@@ -1,10 +1,10 @@
 import { PALETTE } from './art/palette';
-import { createSpriteStore, readArt, toCanvas } from './art/sprites';
+import { createSpriteStore, toCanvas } from './art/sprites';
 import { grassTile, roadTile, sandTile, TERRAIN_VARIANTS, waterTile } from './art/terrain';
-import rawBuildings from './data/buildings.json';
-import { parseCatalog } from './game/catalog';
+import { loadGameData } from './core/data';
 
 const zoom = Number(new URLSearchParams(location.search).get('zoom')) || 4;
+const { catalog } = loadGameData();
 const main = document.querySelector('main') ?? document.body;
 
 function addSection(title: string): HTMLElement {
@@ -34,7 +34,6 @@ function enlarge(source: HTMLCanvasElement): HTMLCanvasElement {
 
 function render(): void {
   main.replaceChildren();
-  const catalog = parseCatalog(rawBuildings, readArt);
   const buildings = addSection('Construções');
   for (const def of catalog.items) {
     const { image } = sprites.get(def.id);
@@ -62,7 +61,7 @@ function render(): void {
   }
 }
 
-const sprites = createSpriteStore(parseCatalog(rawBuildings, readArt), () => {
+const sprites = createSpriteStore(catalog, () => {
   render();
 });
 render();

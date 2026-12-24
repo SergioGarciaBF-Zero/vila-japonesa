@@ -184,6 +184,9 @@ Antes do nível 10, o rendimento favorece sessões curtas; depois, visitas espa�
 ## 11. Progressão e conteúdo infinito
 - XP do nível L para L+1: `round(50 * L^1.6)`. Sem nível máximo.
 - XP vem de construir (tabela), coletar (10% do XP da construção, mínimo 1) e missões.
+- O XP de construir cai pela metade a cada 5 cópias da mesma construção (contando as vendidas), para comprar e vender em série não subir de nível.
+- `data/levels.json` guarda só os prêmios especiais por nível (17, 20, 23, 26, 29 e, depois, a cada 5 níveis); o que cada nível libera vem do `level` das construções.
+- Recompensa diária: 1 gema no primeiro dia, +1 por dia seguido até 5; pular um dia volta a 1. O dia segue o calendário do aparelho.
 - Subir de nível: tela de celebração, gemas e lista do que foi liberado.
 - Loja mostra itens bloqueados em cinza com o nível exigido.
 - Depois do nível 30, o jogo continua com:
@@ -233,7 +236,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 - [x] **F2 Construção**: colocar, mover e remover em tiles válidos; ruas; ordenação correta.
 - [x] **F3 Arte**: paleta, gerador, `sprites.html`, 3 casas e 3 comércios. **Parar para aprovação do visual.**
 - [x] **F4 Economia**: obras, ciclos, coleta, moedas, gemas, população, salvamento.
-- [ ] **F5 Progressão**: XP, níveis, loja com bloqueios, recompensa diária.
+- [x] **F5 Progressão**: XP, níveis, loja com bloqueios, recompensa diária.
 - [ ] **F6 Catálogo**: 16 casas e 16 empreendimentos com arte própria; simulador de balanceamento.
 - [ ] **F7 Conteúdo**: missões, decorações, expansões, melhorias, ilhas.
 - [ ] **F8 Acabamento**: animações, moradores, som, tutorial, PWA offline.

@@ -1,7 +1,8 @@
 import type { IconName } from '../art/icons';
 import type { Game } from '../core/game';
 import { cityPopulation } from '../game/production';
-import { el, iconImage } from './dom';
+import { xpForNextLevel } from '../game/progression';
+import { button, el, iconImage } from './dom';
 import { formatNumber } from './format';
 
 interface Counter {
@@ -23,15 +24,31 @@ function createCounter(icon: IconName, label: string): Counter {
   };
 }
 
-export function createHud(root: HTMLElement, game: Game): { update(): void } {
+export function createHud(
+  root: HTMLElement,
+  game: Game,
+  openDaily: () => void,
+): { update(): void } {
+  const level = el('span', 'counter-value');
+  const xpBar = el('progress', 'xp-bar');
+  const levelBox = el('div', 'counter', iconImage('star'), level, xpBar);
+  const gift = button({ label: 'Presente', icon: 'gem', style: 'primary', run: openDaily });
+  gift.classList.add('gift');
   const coins = createCounter('coin', 'Moedas');
   const gems = createCounter('gem', 'Gemas');
   const people = createCounter('person', 'Habitantes livres / total');
-  root.append(coins.element, gems.element, people.element);
+  root.append(levelBox, coins.element, gems.element, people.element, gift);
 
   const update = (): void => {
     const { state, city, catalog } = game;
     const { total, used } = cityPopulation(city, catalog);
+    const needed = xpForNextLevel(state.level);
+    level.textContent = String(state.level);
+    xpBar.max = needed;
+    xpBar.value = state.xp;
+    levelBox.title = `Nível ${state.level}: ${formatNumber(state.xp)} de ${formatNumber(needed)} XP`;
+    xpBar.setAttribute('aria-label', levelBox.title);
+    gift.hidden = game.dailyGems === 0;
     coins.set(formatNumber(state.coins));
     gems.set(formatNumber(state.gems));
     people.set(`${formatNumber(Math.max(0, total - used))}/${formatNumber(total)}`);

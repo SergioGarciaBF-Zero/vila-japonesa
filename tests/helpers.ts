@@ -1,5 +1,14 @@
 import { readArt } from '../src/art/sprites';
+import type { GameData } from '../src/core/data';
 import { parseCatalog, type Catalog } from '../src/game/catalog';
+import { parseLevels } from '../src/game/progression';
+
+export function testData(raw: unknown): GameData {
+  return {
+    catalog: testCatalog(raw),
+    levels: parseLevels({ special: [], endless: { every: 5, from: 35, gems: 5 } }),
+  };
+}
 
 export function testCatalog(raw: unknown): Catalog {
   return parseCatalog(raw, readArt);

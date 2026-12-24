@@ -4,9 +4,9 @@ import { speedUpCost } from '../src/game/actions';
 import { getBuildingDef } from '../src/game/catalog';
 import { findBuilding, touchesRoad, buildingArea } from '../src/game/city';
 import { buildingStatus, cityPopulation, type BuildingStatus } from '../src/game/production';
-import { testCatalog, testItem } from './helpers';
+import { testData, testItem } from './helpers';
 
-const catalog = testCatalog([
+const data = testData([
   testItem('house', 2, 2, {
     cost: { coins: 100 },
     buildSeconds: 10,
@@ -25,6 +25,7 @@ const catalog = testCatalog([
   testItem('slow', 2, 2, { cost: { coins: 1 }, buildSeconds: 3600 }),
   testItem('rare', 1, 1, { cost: { gems: 11 } }),
 ]);
+const { catalog } = data;
 
 const SECOND = 1000;
 let time = 0;
@@ -32,7 +33,7 @@ let game: Game;
 
 beforeEach(() => {
   time = 1_000_000;
-  game = new Game(catalog, () => time);
+  game = new Game(data, () => time);
   // Rua ao longo da linha 2; construções nas linhas 0-1 ficam encostadas nela.
   game.addRoads(Array.from({ length: 12 }, (_, col) => ({ col, row: 2 })));
 });

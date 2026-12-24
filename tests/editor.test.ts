@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Editor } from '../src/core/editor';
 import { Game } from '../src/core/game';
-import { testCatalog, testItem } from './helpers';
+import { testData, testItem } from './helpers';
 
-const catalog = testCatalog([testItem('small', 2, 2), testItem('big', 4, 4)]);
+const data = testData([testItem('small', 2, 2), testItem('big', 4, 4)]);
 let game: Game;
 let editor: Editor;
 
 beforeEach(() => {
-  game = new Game(catalog, () => 0);
+  game = new Game(data, () => 0);
   editor = new Editor(game, () => undefined);
 });
 

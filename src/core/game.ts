@@ -11,15 +11,37 @@ import {
   speedUpBuilding,
   type PurchaseProblem,
 } from '../game/actions';
-import { getBuildingDef, type Catalog } from '../game/catalog';
+import { getBuildingDef, type BuildingDef, type Catalog } from '../game/catalog';
 import type { City } from '../game/city';
+import {
+  claimDaily,
+  dailyGems,
+  dayNumber,
+  gainXp,
+  levelReward,
+  xpForNextLevel,
+  type Reward,
+} from '../game/progression';
 import { createGameState, currentCity, type GameState } from '../game/state';
 import type { Tile } from '../iso/coords';
+import type { GameData } from './data';
 import { parseSave, serializeState, type LoadedSave } from './save';
 
 /** Acontecimentos que a tela e o som mostram ao jogador. */
 export type GameEvent =
-  | { readonly type: 'collected'; readonly buildingId: number; readonly coins: number }
+  | {
+      readonly type: 'collected';
+      readonly buildingId: number;
+      readonly coins: number;
+      readonly xp: number;
+    }
+  | {
+      readonly type: 'level-up';
+      readonly level: number;
+      readonly reward: Reward;
+      readonly unlocked: readonly BuildingDef[];
+    }
+  | { readonly type: 'daily'; readonly gems: number }
   | { readonly type: 'placed'; readonly buildingId: number }
   | { readonly type: 'finished'; readonly buildingId: number }
   | { readonly type: 'road' }
@@ -30,18 +52,20 @@ type Listener = (event: GameEvent | null) => void;
 
 /** Guarda o estado, aplica as ações no horário atual e avisa quem estiver ouvindo. */
 export class Game {
+  readonly catalog: Catalog;
   private readonly listeners: Listener[] = [];
   private current: GameState;
   private lastSeen: number;
 
   constructor(
-    readonly catalog: Catalog,
+    readonly data: GameData,
     private readonly clock: () => number,
     save: LoadedSave | null = null,
   ) {
+    this.catalog = data.catalog;
     this.current = save?.state ?? createGameState();
     this.lastSeen = save?.savedAt ?? clock();
-    this.act(null, (state, now) => advanceState(state, catalog, now));
+    this.act(null, (state, now) => advanceState(state, this.catalog, now));
   }
 
   get state(): GameState {
@@ -87,7 +111,7 @@ export class Game {
 
   buy(defId: string, tile: Tile): boolean {
     return this.act({ type: 'placed', buildingId: this.city.nextId }, (state, now) =>
-      buyBuilding(state, this.catalog, defId, tile, now),
+      buyBuilding(state, this.data, defId, tile, now),
     );
   }
 
@@ -111,9 +135,28 @@ export class Game {
 
   collect(id: number): boolean {
     const now = this.now();
-    const result = collectIncome(this.current, this.catalog, id, now);
+    const result = collectIncome(this.current, this.data, id, now);
     if (!result) return false;
-    return this.act({ type: 'collected', buildingId: id, coins: result.coins }, () => result.state);
+    const { state, coins, xp } = result;
+    return this.act({ type: 'collected', buildingId: id, coins, xp }, () => state);
+  }
+
+  /** Gemas da recompensa diária ainda não recebida; 0 se já foi. */
+  get dailyGems(): number {
+    return dailyGems(this.current, dayNumber(new Date(this.now())));
+  }
+
+  claimDaily(): boolean {
+    return this.act({ type: 'daily', gems: this.dailyGems }, (state, now) =>
+      claimDaily(state, dayNumber(new Date(now))),
+    );
+  }
+
+  /** Sobe um nível de graça. Só para depuração. */
+  skipLevel(): void {
+    this.act(null, (state) =>
+      gainXp(state, this.data.levels, xpForNextLevel(state.level) - state.xp),
+    );
   }
 
   speedUp(id: number): boolean {
@@ -162,7 +205,7 @@ export class Game {
   }
 
   reset(): void {
-    this.act(null, createGameState);
+    this.act(null, () => createGameState());
   }
 
   /**
@@ -176,9 +219,28 @@ export class Game {
     const now = this.now();
     const next = action(this.current, now);
     if (!next || next === this.current) return false;
+    const { level } = this.current;
     this.current = next;
     this.emit(event);
+    if (next.level > level) this.emitLevelUp(level, next.level);
     return true;
+  }
+
+  /** Junta em um aviso só os níveis ganhos de uma vez. */
+  private emitLevelUp(from: number, to: number): void {
+    let coins = 0;
+    let gems = 0;
+    for (let level = from + 1; level <= to; level++) {
+      const reward = levelReward(level, this.data.levels);
+      coins += reward.coins;
+      gems += reward.gems;
+    }
+    this.emit({
+      type: 'level-up',
+      level: to,
+      reward: { coins, gems },
+      unlocked: this.catalog.items.filter((def) => def.level > from && def.level <= to),
+    });
   }
 
   private emit(event: GameEvent | null): void {

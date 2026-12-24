@@ -25,6 +25,12 @@ export function createDebugPanel(root: HTMLElement, game: Game): DebugPanel {
       },
     ],
     [
+      '+1 nível',
+      () => {
+        game.skipLevel();
+      },
+    ],
+    [
       '+1min',
       () => {
         game.skipTime(HOUR / 60);

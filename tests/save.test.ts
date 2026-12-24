@@ -3,12 +3,13 @@ import { SAVE_KEY } from '../src/core/config';
 import { Game } from '../src/core/game';
 import { parseSave, SaveError } from '../src/core/save';
 import { loadFrom, saveTo } from '../src/core/storage';
-import { testCatalog, testItem } from './helpers';
+import { testCatalog, testData, testItem } from './helpers';
 
-const catalog = testCatalog([testItem('house', 2, 2, { cost: { coins: 100 }, buildSeconds: 9 })]);
+const data = testData([testItem('house', 2, 2, { cost: { coins: 100 }, buildSeconds: 9 })]);
+const { catalog } = data;
 
 function sampleGame(): Game {
-  const game = new Game(catalog, () => 5000);
+  const game = new Game(data, () => 5000);
   game.addRoads([
     { col: 3, row: 3 },
     { col: 4, row: 3 },

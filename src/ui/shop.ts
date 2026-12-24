@@ -5,7 +5,7 @@ import { ROAD_COST, type PurchaseProblem } from '../game/actions';
 import type { BuildingDef } from '../game/catalog';
 import type { Tile } from '../iso/coords';
 import { closeAction, openDialog, type OpenDialog } from './dialogs';
-import { amount, el } from './dom';
+import { amount, el, iconImage } from './dom';
 import { formatDuration, formatNumber, plural } from './format';
 
 type TabId = 'house' | 'business' | 'road';
@@ -18,6 +18,8 @@ const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
 
 export function problemText(problem: PurchaseProblem): string {
   switch (problem.kind) {
+    case 'level':
+      return `libera no nível ${problem.level}`;
     case 'coins':
       return `faltam ${plural(problem.missing, 'moeda', 'moedas')}`;
     case 'gems':
@@ -67,10 +69,15 @@ export function createShop(
         el('small', '', `+${plural(def.population, 'habitante', 'habitantes')}`),
       def.populationRequired > 0 &&
         el('small', '', `Precisa de ${plural(def.populationRequired, 'habitante', 'habitantes')}`),
-      problem && el('small', 'card-problem', problemText(problem)),
+      problem?.kind === 'level'
+        ? el('small', 'card-lock', iconImage('lock'), `Nível ${problem.level}`)
+        : problem && el('small', 'card-problem', problemText(problem)),
     );
     card.type = 'button';
-    card.classList.toggle('is-unavailable', problem !== null);
+    const isLocked = problem?.kind === 'level';
+    card.disabled = isLocked;
+    card.classList.toggle('is-locked', isLocked);
+    card.classList.toggle('is-unavailable', problem !== null && !isLocked);
     card.addEventListener('click', () => {
       editor.startPlacing(def.id, centerTile());
     });
@@ -104,7 +111,10 @@ export function createShop(
       const cards =
         id === 'road'
           ? [roadCard()]
-          : game.catalog.items.filter((def) => def.type === id).map(itemCard);
+          : game.catalog.items
+              .filter((def) => def.type === id)
+              .sort((a, b) => a.level - b.level)
+              .map(itemCard);
       list.replaceChildren(...cards);
       list.scrollTop = 0;
     };

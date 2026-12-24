@@ -3,12 +3,15 @@ import type { City, PlacedBuilding } from '../game/city';
 import type { GameState } from '../game/state';
 
 /** Versão do formato do save. Ao mudar o formato, some 1 e acrescente uma migração. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 type RawObject = Record<string, unknown>;
 
 /** `MIGRATIONS[n]` leva um save da versão n para a n + 1. */
-const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {};
+const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {
+  // 2: níveis, XP e recompensa diária.
+  1: (save) => ({ ...save, level: 1, xp: 0, built: {}, daily: { lastDay: null, streak: 0 } }),
+};
 
 export class SaveError extends Error {
   override readonly name = 'SaveError';
@@ -72,6 +75,15 @@ function asTileKeys(value: unknown, path: string): ReadonlySet<string> {
   );
 }
 
+function asCounters(value: unknown, path: string): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(asObject(value, path)).map(([key, count]) => [
+      key,
+      asNumber(count, `${path}.${key}`, 0),
+    ]),
+  );
+}
+
 function readBuilding(value: unknown, path: string): PlacedBuilding {
   const raw = asObject(value, path);
   const tile = asObject(raw['tile'], `${path}.tile`);
@@ -130,11 +142,19 @@ export function parseSave(text: string, catalog: Catalog): LoadedSave {
   const activeCity = asInteger(raw['activeCity'], 'activeCity', 0);
   if (activeCity >= cities.length) fail('activeCity', 'uma ilha existente');
   const settings = asObject(raw['settings'], 'settings');
+  const daily = asObject(raw['daily'], 'daily');
   return {
     savedAt: asNumber(raw['savedAt'], 'savedAt', 0),
     state: {
       coins: asNumber(raw['coins'], 'coins', 0),
       gems: asNumber(raw['gems'], 'gems', 0),
+      level: asInteger(raw['level'], 'level', 1),
+      xp: asNumber(raw['xp'], 'xp', 0),
+      built: asCounters(raw['built'], 'built'),
+      daily: {
+        lastDay: daily['lastDay'] === null ? null : asInteger(daily['lastDay'], 'daily.lastDay'),
+        streak: asInteger(daily['streak'], 'daily.streak', 0),
+      },
       cities,
       activeCity,
       settings: { isMuted: asBoolean(settings['isMuted'], 'settings.isMuted') },

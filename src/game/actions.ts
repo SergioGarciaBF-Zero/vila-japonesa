@@ -13,7 +13,14 @@ import {
   type PlacedBuilding,
 } from './city';
 import { advanceCity, cityPopulation, cycleMs, cycleProgressMs, shiftCityTime } from './production';
+import { buildXp, collectXp, gainXp, type LevelRewards } from './progression';
 import { currentCity, withCity, type GameState } from './state';
+
+/** Dados do jogo de que as regras precisam. */
+export interface Rules {
+  readonly catalog: Catalog;
+  readonly levels: LevelRewards;
+}
 
 export const ROAD_COST = 10;
 /** Parte do custo devolvida ao vender. */
@@ -23,6 +30,7 @@ export const SPEED_UP_MS_PER_GEM = 5 * 60 * 1000;
 
 /** Motivo pelo qual uma compra não pode ser feita. */
 export type PurchaseProblem =
+  | { readonly kind: 'level'; readonly level: number }
   | { readonly kind: 'coins'; readonly missing: number }
   | { readonly kind: 'gems'; readonly missing: number }
   | { readonly kind: 'people'; readonly missing: number };
@@ -42,6 +50,7 @@ export function purchaseProblem(
   catalog: Catalog,
   def: BuildingDef,
 ): PurchaseProblem | null {
+  if (state.level < def.level) return { kind: 'level', level: def.level };
   if (state.coins < def.cost.coins) {
     return { kind: 'coins', missing: def.cost.coins - state.coins };
   }
@@ -54,10 +63,10 @@ export function purchaseProblem(
   return null;
 }
 
-/** Compra e começa a obra. Devolve `null` se o lugar ou a compra for inválida. */
+/** Compra, começa a obra e ganha o XP. Devolve `null` se o lugar ou a compra for inválida. */
 export function buyBuilding(
   state: GameState,
-  catalog: Catalog,
+  { catalog, levels }: Rules,
   defId: string,
   tile: Tile,
   now: number,
@@ -72,8 +81,12 @@ export function buyBuilding(
     coins: state.coins - def.cost.coins,
     gems: state.gems - def.cost.gems,
   };
-  const placed = withCity(paid, placeBuilding(city, catalog, defId, tile, buildEndsAt));
-  return advanceState(placed, catalog, now);
+  const alreadyBuilt = state.built[defId] ?? 0;
+  const placed = withCity(
+    { ...paid, built: { ...state.built, [defId]: alreadyBuilt + 1 } },
+    placeBuilding(city, catalog, defId, tile, buildEndsAt),
+  );
+  return advanceState(gainXp(placed, levels, buildXp(def, alreadyBuilt)), catalog, now);
 }
 
 export function relocateBuilding(
@@ -144,12 +157,13 @@ export function incomeOf(_building: PlacedBuilding, def: BuildingDef): number {
 export interface Collection {
   readonly state: GameState;
   readonly coins: number;
+  readonly xp: number;
 }
 
-/** Recolhe o ciclo pendente e começa o próximo. */
+/** Recolhe o ciclo pendente, ganha XP e começa o próximo. */
 export function collectIncome(
   state: GameState,
-  catalog: Catalog,
+  { catalog, levels }: Rules,
   id: number,
   now: number,
 ): Collection | null {
@@ -163,7 +177,9 @@ export function collectIncome(
     progressMs: 0,
     runningSince: building.runningSince === null ? null : now,
   });
-  return { state: withCity({ ...state, coins: state.coins + coins }, restarted), coins };
+  const xp = collectXp(def);
+  const paid = withCity({ ...state, coins: state.coins + coins }, restarted);
+  return { state: gainXp(paid, levels, xp), coins, xp };
 }
 
 /** Gemas para terminar a obra agora: 1 a cada 5 minutos restantes, arredondando para cima. */
