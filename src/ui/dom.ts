@@ -1,0 +1,61 @@
+import { ICONS, type IconName } from '../art/icons';
+import { toCanvas } from '../art/sprites';
+
+type Child = Node | string | null | false;
+
+export function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = '',
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.append(...children.filter((child) => child !== null && child !== false));
+  return element;
+}
+
+export type ButtonStyle = 'primary' | 'danger' | 'plain';
+
+export interface Action {
+  readonly label: string;
+  readonly style?: ButtonStyle;
+  readonly icon?: IconName;
+  readonly isDisabled?: boolean;
+  readonly run: () => void;
+}
+
+export function button({
+  label,
+  style = 'plain',
+  icon,
+  isDisabled,
+  run,
+}: Action): HTMLButtonElement {
+  const element = el('button', `button ${style}`, icon ? iconImage(icon) : null, label);
+  element.type = 'button';
+  element.disabled = isDisabled ?? false;
+  element.addEventListener('click', run);
+  return element;
+}
+
+const iconUrls = new Map<IconName, string>();
+
+/** Ícone do jogo como imagem, ampliado em múltiplos inteiros para não borrar. */
+export function iconImage(name: IconName, scale = 2): HTMLImageElement {
+  const source = ICONS[name];
+  const url = iconUrls.get(name) ?? toCanvas(source).toDataURL();
+  iconUrls.set(name, url);
+  const image = el('img', 'icon');
+  image.src = url;
+  image.alt = '';
+  image.width = source.width * scale;
+  image.height = source.height * scale;
+  return image;
+}
+
+/** Ícone seguido de texto, como em "moeda 120". */
+export function amount(icon: IconName, text: string, label: string): HTMLSpanElement {
+  const element = el('span', 'amount', iconImage(icon), text);
+  element.title = label;
+  return element;
+}

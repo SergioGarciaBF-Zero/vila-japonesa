@@ -139,6 +139,16 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
     if (event.pointerType === 'mouse') handlers.onHover(null);
   });
 
+  // Sem isto, o navegador também lê o arrasto como rolagem com inércia, e o próximo toque em
+  // um botão serve só para "parar" essa rolagem, sem gerar o clique.
+  canvas.addEventListener(
+    'touchstart',
+    (event) => {
+      event.preventDefault();
+    },
+    { passive: false },
+  );
+
   // O botão direito move o mapa; o menu do navegador atrapalharia.
   canvas.addEventListener('contextmenu', (event) => {
     event.preventDefault();

@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Editor } from '../src/core/editor';
-import { createCity } from '../src/game/city';
+import { Game } from '../src/core/game';
 import { testCatalog, testItem } from './helpers';
 
 const catalog = testCatalog([testItem('small', 2, 2), testItem('big', 4, 4)]);
+let game: Game;
 let editor: Editor;
 
 beforeEach(() => {
-  editor = new Editor(catalog, createCity(2), () => undefined);
+  game = new Game(catalog, () => 0);
+  editor = new Editor(game, () => undefined);
 });
 
 function build(defId: string, col: number, row: number): void {
@@ -21,9 +23,9 @@ describe('Editor', () => {
     editor.chooseTool('build');
     editor.startPlacing('big', { col: 6, row: 6 });
     expect(editor.preview?.area).toEqual({ col: 5, row: 5, cols: 4, rows: 4 });
-    expect(editor.city.buildings).toHaveLength(0);
+    expect(game.city.buildings).toHaveLength(0);
     editor.confirm();
-    expect(editor.city.buildings).toHaveLength(1);
+    expect(game.city.buildings).toHaveLength(1);
     expect(editor.mode).toEqual({ kind: 'idle', selectedId: null });
   });
 
@@ -32,7 +34,7 @@ describe('Editor', () => {
     editor.startPlacing('small', { col: 5, row: 5 });
     expect(editor.preview?.check).toBe('occupied');
     editor.confirm();
-    expect(editor.city.buildings).toHaveLength(1);
+    expect(game.city.buildings).toHaveLength(1);
     expect(editor.mode.kind).toBe('placing');
   });
 
@@ -41,48 +43,69 @@ describe('Editor', () => {
     editor.startMoving(1);
     editor.tap({ col: 8, row: 8 }, null);
     editor.cancel();
-    expect(editor.city.buildings[0]?.tile).toEqual({ col: 2, row: 2 });
+    expect(game.city.buildings[0]?.tile).toEqual({ col: 2, row: 2 });
   });
 
   it('pede confirmação para remover construção, mas não para rua', () => {
     build('small', 2, 2);
-    editor.chooseTool('road');
+    editor.startRoad();
     editor.tap({ col: 6, row: 6 }, null);
-    editor.chooseTool('remove');
+    editor.chooseTool('sell');
     editor.tap({ col: 6, row: 6 }, null);
-    expect(editor.city.roads.size).toBe(0);
+    expect(game.city.roads.size).toBe(0);
     editor.tap({ col: 2, row: 2 }, 1);
-    expect(editor.city.buildings).toHaveLength(1);
+    expect(game.city.buildings).toHaveLength(1);
     editor.cancel();
-    expect(editor.mode).toEqual({ kind: 'remove', pendingId: null });
+    expect(editor.mode).toEqual({ kind: 'sell', pendingId: null });
     editor.tap({ col: 2, row: 2 }, 1);
     editor.confirm();
-    expect(editor.city.buildings).toHaveLength(0);
+    expect(game.city.buildings).toHaveLength(0);
   });
 
   it('traça ruas contínuas mesmo com o ponteiro saltando tiles', () => {
-    editor.chooseTool('road');
+    editor.startRoad();
     editor.beginRoadStroke({ col: 1, row: 1 });
     editor.extendRoadStroke({ col: 5, row: 3 });
     editor.endRoadStroke(false);
-    expect(editor.city.roads.size).toBe(7);
+    expect(game.city.roads.size).toBe(7);
   });
 
   it('desfaz o traço curto quando o gesto vira pinça, e preserva o longo', () => {
-    editor.chooseTool('road');
+    editor.startRoad();
     editor.beginRoadStroke({ col: 1, row: 1 });
     editor.endRoadStroke(true);
-    expect(editor.city.roads.size).toBe(0);
+    expect(game.city.roads.size).toBe(0);
     editor.beginRoadStroke({ col: 1, row: 1 });
     editor.extendRoadStroke({ col: 8, row: 1 });
     editor.endRoadStroke(true);
-    expect(editor.city.roads.size).toBe(8);
+    expect(game.city.roads.size).toBe(8);
+  });
+
+  it('devolve o dinheiro do traço desfeito', () => {
+    editor.startRoad();
+    editor.beginRoadStroke({ col: 1, row: 1 });
+    expect(game.state.coins).toBe(990);
+    editor.endRoadStroke(true);
+    expect(game.state.coins).toBe(1000);
+  });
+
+  it('confirmar um movimento sem sair do lugar só fecha a ferramenta', () => {
+    build('small', 2, 2);
+    editor.startMoving(1);
+    editor.confirm();
+    expect(editor.mode.kind).toBe('idle');
+  });
+
+  it('com a rua ativa, Construir abre a loja', () => {
+    editor.startRoad();
+    editor.chooseTool('build');
+    expect(editor.mode.kind).toBe('shop');
   });
 
   it('escolher a ferramenta ativa a desliga', () => {
-    editor.chooseTool('road');
-    expect(editor.activeTool).toBe('road');
-    editor.chooseTool('road');
+    editor.chooseTool('sell');
+    expect(editor.activeTool).toBe('sell');
+    editor.chooseTool('sell');
     expect(editor.activeTool).toBeNull();
   });
 });

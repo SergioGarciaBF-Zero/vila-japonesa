@@ -1,8 +1,9 @@
-import { PALETTE, type ColorName } from '../art/palette';
-import { colorIndex } from '../art/raster';
+import { ICONS } from '../art/icons';
+import { PALETTE } from '../art/palette';
 import { toCanvas, type BuildingSprite, type SpriteStore } from '../art/sprites';
 import { checkerTile, outlineTile } from '../art/terrain';
 import type { City } from '../game/city';
+import type { BuildingStatus } from '../game/production';
 import { visibleWorld, worldOrigin, type Camera, type ViewSize } from '../iso/camera';
 import {
   gridToWorld,
@@ -14,24 +15,15 @@ import {
 } from '../iso/coords';
 import { createGroundLayer } from './ground';
 
-const WARNING_ICON = [
-  '..eeeee..',
-  '.efffffe.',
-  'effftfffe',
-  'effftfffe',
-  'effftfffe',
-  'efffffffe',
-  'effftfffe',
-  '.efffffe.',
-  '..eeeee..',
-];
-const WARNING_COLORS: Readonly<Record<string, ColorName>> = { e: 'ink', f: 'red', t: 'white' };
-
 export interface SceneBuilding {
   readonly id: number;
   readonly defId: string;
   readonly area: Area;
   readonly hasRoad: boolean;
+  /** Muda com o tempo; atualizado sem reordenar a lista. */
+  status: BuildingStatus;
+  /** Andamento da obra, de 0 a 1. */
+  buildProgress: number;
 }
 
 export interface WorldScene {
@@ -53,24 +45,10 @@ export interface WorldRenderer {
   draw(context: CanvasRenderingContext2D, scene: WorldScene): void;
   /** Construção cujo desenho cobre o ponto do mundo; a da frente tem prioridade. */
   pickBuilding(buildings: readonly SceneBuilding[], world: Point): number | null;
+  /** Construção cujo balão de moeda está a até `margin` pixels lógicos do ponto. */
+  pickBubble(buildings: readonly SceneBuilding[], world: Point, margin: number): number | null;
   /** Diz se o ponto do mundo cai sobre o desenho de uma construção na área dada. */
   isOverBuilding(defId: string, area: Area, world: Point): boolean;
-}
-
-/** Converte um desenho em texto para imagem; pontos são transparentes. */
-function iconFromRows(
-  rows: readonly string[],
-  colors: Readonly<Record<string, ColorName>>,
-): HTMLCanvasElement {
-  const width = rows[0]?.length ?? 0;
-  const data = new Uint8Array(width * rows.length);
-  rows.forEach((row, y) => {
-    [...row].forEach((symbol, x) => {
-      const color = colors[symbol];
-      if (color) data[y * width + x] = colorIndex(color);
-    });
-  });
-  return toCanvas({ width, height: rows.length, data });
 }
 
 /** Canto superior esquerdo do sprite, em pixels do mundo. */
@@ -84,10 +62,21 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
   const hoverSprite = toCanvas(outlineTile('white'));
   const validTile = toCanvas(checkerTile('greenDark'));
   const invalidTile = toCanvas(checkerTile('red'));
-  const warning = iconFromRows(WARNING_ICON, WARNING_COLORS);
+  const noRoadIcon = toCanvas(ICONS.noRoad);
+  const noPeopleIcon = toCanvas(ICONS.noPeople);
+  const bubble = toCanvas(ICONS.coinBubble);
 
-  const isOverBuilding = (defId: string, area: Area, world: Point): boolean => {
-    const sprite = sprites.get(defId);
+  const spriteOf = ({ defId, area, status }: SceneBuilding): BuildingSprite =>
+    status === 'building' ? sprites.construction(area.cols, area.rows) : sprites.get(defId);
+
+  const bubblePosition = (building: SceneBuilding): Point => {
+    const { area } = building;
+    const center = gridToWorld(area.col + area.cols / 2, area.row + area.rows / 2);
+    const top = spritePosition(spriteOf(building), area).y;
+    return { x: center.x - Math.ceil(bubble.width / 2), y: top - bubble.height + 4 };
+  };
+
+  const isOverSprite = (sprite: BuildingSprite, area: Area, world: Point): boolean => {
     const { x, y } = spritePosition(sprite, area);
     return sprite.isOpaque(Math.floor(world.x - x), Math.floor(world.y - y));
   };
@@ -95,14 +84,29 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
   const pickBuilding = (buildings: readonly SceneBuilding[], world: Point): number | null => {
     for (let i = buildings.length - 1; i >= 0; i--) {
       const building = buildings[i];
-      if (building && isOverBuilding(building.defId, building.area, world)) return building.id;
+      if (building && isOverSprite(spriteOf(building), building.area, world)) return building.id;
     }
     return null;
   };
 
   return {
-    isOverBuilding,
     pickBuilding,
+    isOverBuilding: (defId, area, world) => isOverSprite(sprites.get(defId), area, world),
+
+    pickBubble(buildings, world, margin) {
+      for (let i = buildings.length - 1; i >= 0; i--) {
+        const building = buildings[i];
+        if (building?.status !== 'ready') continue;
+        const { x, y } = bubblePosition(building);
+        const isInside =
+          world.x >= x - margin &&
+          world.y >= y - margin &&
+          world.x < x + bubble.width + margin &&
+          world.y < y + bubble.height + margin;
+        if (isInside) return building.id;
+      }
+      return null;
+    },
 
     draw(context, { camera, view, city, buildings, hoverTile, selectedId, preview }) {
       const { zoom } = camera;
@@ -121,6 +125,18 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
         drawImage(image, top.x - TILE_WIDTH / 2, top.y);
       };
 
+      const fillWorld = (x: number, y: number, width: number, height: number): void => {
+        context.fillRect(origin.x + x * zoom, origin.y + y * zoom, width * zoom, height * zoom);
+      };
+      const drawProgress = (centerX: number, y: number, progress: number): void => {
+        context.fillStyle = PALETTE.ink;
+        fillWorld(centerX - 12, y - 3, 24, 6);
+        context.fillStyle = PALETTE.slate;
+        fillWorld(centerX - 11, y - 2, 22, 4);
+        context.fillStyle = PALETTE.yellow;
+        fillWorld(centerX - 11, y - 2, Math.round(22 * progress), 4);
+      };
+
       // Redimensionar o canvas restaura o padrão, então isto é definido a cada quadro.
       context.imageSmoothingEnabled = false;
       context.fillStyle = PALETTE.teal;
@@ -137,24 +153,32 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
         drawImage(image, position.x, position.y);
       if (hoverTile) drawTile(hoverSprite, hoverTile.col, hoverTile.row);
 
-      for (const { id, defId, area } of buildings) {
-        const sprite = sprites.get(defId);
+      for (const building of buildings) {
+        const { id, area } = building;
+        const sprite = spriteOf(building);
         const { x, y } = spritePosition(sprite, area);
         drawImage(sprite.image, x, y);
         if (id === selectedId) drawImage(sprite.outline, x, y);
       }
 
-      for (const { id, area, hasRoad } of buildings) {
-        if (hasRoad) continue;
+      for (const building of buildings) {
+        const { id, area, status } = building;
+        if (status === 'ready') {
+          const { x, y } = bubblePosition(building);
+          drawImage(bubble, x, y);
+          continue;
+        }
+        if (status !== 'no-road' && status !== 'no-people' && status !== 'building') continue;
         const center = gridToWorld(area.col + area.cols / 2, area.row + area.rows / 2);
         const iconY = center.y - TILE_HEIGHT / 2;
         // Escondido atrás de outro prédio, o aviso pareceria ser do prédio da frente.
         if (pickBuilding(buildings, { x: center.x, y: iconY }) !== id) continue;
-        drawImage(
-          warning,
-          center.x - Math.ceil(warning.width / 2),
-          iconY - Math.ceil(warning.height / 2),
-        );
+        if (status === 'building') {
+          drawProgress(center.x, iconY, building.buildProgress);
+        } else {
+          const icon = status === 'no-road' ? noRoadIcon : noPeopleIcon;
+          drawImage(icon, center.x - Math.ceil(icon.width / 2), iconY - Math.ceil(icon.height / 2));
+        }
       }
 
       if (preview) {

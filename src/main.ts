@@ -1,9 +1,13 @@
 import { createSpriteStore, readArt } from './art/sprites';
-import { GAME_NAME } from './core/config';
+import { GAME_NAME, SAVE_KEY } from './core/config';
 import { Editor } from './core/editor';
+import { Game } from './core/game';
+import type { LoadedSave } from './core/save';
+import { loadFrom, saveTo } from './core/storage';
 import rawBuildings from './data/buildings.json';
-import { parseCatalog } from './game/catalog';
-import { buildingArea, createCity, isLand, landBounds, touchesRoad } from './game/city';
+import { getBuildingDef, parseCatalog, type Catalog } from './game/catalog';
+import { buildingArea, isLand, landBounds, touchesRoad } from './game/city';
+import { buildingStatus } from './game/production';
 import { attachKeyboard } from './input/keyboard';
 import { attachPointer } from './input/pointer';
 import {
@@ -19,12 +23,25 @@ import { worldToGrid, worldToGridExact, type Point, type Tile } from './iso/coor
 import { sortBackToFront } from './iso/sorting';
 import { watchViewport } from './render/viewport';
 import { createWorldRenderer, type SceneBuilding } from './render/world';
-import { createToolbar, showFatalError } from './ui/toolbar';
+import { createDebugPanel } from './ui/debug';
+import { openDialog, showFatalError } from './ui/dialogs';
+import { createHud } from './ui/hud';
+import { createToolbar } from './ui/panel';
+import { downloadText, openSettings, saveFileName } from './ui/settings';
+import { createShop } from './ui/shop';
+import { createToasts } from './ui/toasts';
 
 /** Velocidade do teclado, em pixels CSS por segundo. */
 const KEYBOARD_SPEED = 600;
 /** Limite de tempo por quadro, para a câmera não saltar depois de uma pausa. */
 const MAX_FRAME_SECONDS = 0.05;
+/** Intervalo para concluir obras e ciclos e atualizar os tempos na tela. */
+const TICK_MS = 500;
+const AUTOSAVE_MS = 30_000;
+/** Lado mínimo da área de toque dos balões, em pixels CSS. */
+const TOUCH_TARGET = 44;
+/** Tamanho aproximado do balão, em pixels lógicos. */
+const BUBBLE_SIZE = 15;
 
 function requireElement<T extends HTMLElement>(selector: string, type: new () => T): T {
   const element = document.querySelector(selector);
@@ -40,49 +57,97 @@ function requireContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return context;
 }
 
-function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
+function startGame(canvas: HTMLCanvasElement, catalog: Catalog, save: LoadedSave | null): void {
   const context = requireContext(canvas);
-  const catalog = parseCatalog(rawBuildings, readArt);
+  const ui = requireElement('#ui', HTMLElement);
+  const controls = requireElement('#controls', HTMLElement);
+  const isDebugging = new URLSearchParams(location.search).get('debug') === '1';
+
+  const game = new Game(catalog, Date.now, save);
+  const editor = new Editor(game, onChange);
   const sprites = createSpriteStore(catalog, invalidate);
   const renderer = createWorldRenderer(sprites);
-  const editor = new Editor(catalog, createCity(), onEditorChange);
-  let bounds = landBounds(editor.city);
+  let bounds = landBounds(game.city);
 
   let view: ViewSize = { width: canvas.width, height: canvas.height };
   let camera: Camera | null = null;
   /** Posição do mouse; o tile destacado sob ele é recalculado a cada quadro. */
   let hover: Point | null = null;
   let pinchStartZoom = 1;
+  /** O que o arrasto atual faz, quando não move o mapa. */
+  let toolGesture: 'road' | 'collect' | 'preview' | null = null;
   /** Distância, em tiles, entre o ponteiro e o canto da prévia que está sendo arrastada. */
-  let previewGrip: Tile | null = null;
+  let previewGrip: Tile = { col: 0, row: 0 };
 
   let frameRequest = 0;
   let lastFrameTime: number | null = null;
 
   let sceneBuildings: readonly SceneBuilding[] = [];
-  let sceneCity = editor.city;
+  let sceneBuildingsSource: unknown = null;
+  let sceneRoads: unknown = null;
   let sceneHiddenId: number | null = null;
 
   /** Reordena as construções só quando a cidade muda ou uma delas entra em movimento. */
   function refreshBuildings(): void {
-    const { city, mode } = editor;
+    const { city } = game;
+    const { mode } = editor;
     const hiddenId = mode.kind === 'moving' ? mode.buildingId : null;
-    if (city === sceneCity && hiddenId === sceneHiddenId) return;
-    sceneCity = city;
+    if (
+      city.buildings === sceneBuildingsSource &&
+      city.roads === sceneRoads &&
+      hiddenId === sceneHiddenId
+    ) {
+      return;
+    }
+    sceneBuildingsSource = city.buildings;
+    sceneRoads = city.roads;
     sceneHiddenId = hiddenId;
     const visible = city.buildings
       .filter((building) => building.id !== hiddenId)
-      .map((building) => {
+      .map((building): SceneBuilding => {
         const area = buildingArea(catalog, building);
-        return { id: building.id, defId: building.defId, area, hasRoad: touchesRoad(city, area) };
+        return {
+          id: building.id,
+          defId: building.defId,
+          area,
+          hasRoad: touchesRoad(city, area),
+          status: 'idle',
+          buildProgress: 0,
+        };
       });
     sceneBuildings = sortBackToFront(visible, (building) => building.area);
   }
 
-  function onEditorChange(): void {
-    bounds = landBounds(editor.city);
+  /** Atualiza o que muda com o tempo. Devolve se algo visível mudou. */
+  function refreshStatuses(): boolean {
+    const now = game.now();
+    let hasChanged = false;
+    const sources = new Map(game.city.buildings.map((building) => [building.id, building]));
+    for (const item of sceneBuildings) {
+      const building = sources.get(item.id);
+      if (!building) continue;
+      const def = getBuildingDef(catalog, building.defId);
+      const status = buildingStatus(building, def, item.hasRoad, now);
+      const { buildEndsAt } = building;
+      const progress =
+        buildEndsAt === null ? 1 : 1 - (buildEndsAt - now) / (def.buildSeconds * 1000);
+      // Passos do tamanho de um pixel da barra: menos que isso não aparece.
+      const buildProgress = Math.floor(Math.min(1, Math.max(0, progress)) * 22) / 22;
+      if (status === item.status && buildProgress === item.buildProgress) continue;
+      item.status = status;
+      item.buildProgress = buildProgress;
+      hasChanged = true;
+    }
+    return hasChanged;
+  }
+
+  function onChange(): void {
+    bounds = landBounds(game.city);
     refreshBuildings();
+    refreshStatuses();
+    hud.update();
     toolbar.update();
+    shop.update();
     invalidate();
   }
 
@@ -93,11 +158,19 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
   function tileAt(current: Camera, position: Point): Tile | null {
     const world = worldAt(current, position);
     const tile = worldToGrid(world.x, world.y);
-    return isLand(editor.city, tile) ? tile : null;
+    return isLand(game.city, tile) ? tile : null;
   }
 
   function hoverTile(current: Camera): Tile | null {
     return hover && !editor.preview ? tileAt(current, hover) : null;
+  }
+
+  function bubbleAt(current: Camera, position: Point): number | null {
+    // Com zoom pequeno o balão é menor que um dedo; a margem completa a área de toque.
+    const cssSize = (BUBBLE_SIZE * current.zoom) / window.devicePixelRatio;
+    const margin = Math.max(0, (TOUCH_TARGET - cssSize) / 2);
+    const marginInWorld = (margin * window.devicePixelRatio) / current.zoom;
+    return renderer.pickBubble(sceneBuildings, worldAt(current, position), marginInWorld);
   }
 
   /** Pede um redesenho. Várias chamadas no mesmo quadro geram um desenho só. */
@@ -115,22 +188,23 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
 
   function draw(): void {
     if (!camera) return;
-    const { mode, preview, city } = editor;
+    const { mode, preview } = editor;
     const selectedId =
-      mode.kind === 'idle' ? mode.selectedId : mode.kind === 'remove' ? mode.pendingId : null;
+      mode.kind === 'idle' ? mode.selectedId : mode.kind === 'sell' ? mode.pendingId : null;
     renderer.draw(context, {
       camera,
       view,
-      city,
+      city: game.city,
       buildings: sceneBuildings,
       hoverTile: hoverTile(camera),
       selectedId,
       preview: preview && {
         defId: preview.defId,
         area: preview.area,
-        isValid: preview.check === 'ok',
+        isValid: preview.check === 'ok' && preview.problem === null,
       },
     });
+    debug?.countFrame();
   }
 
   function onFrame(time: number): void {
@@ -151,11 +225,26 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
     draw();
   }
 
-  const toolbar = createToolbar(ui, editor, catalog, {
-    onPickItem(defId) {
-      const center = camera ? worldToGrid(camera.x, camera.y) : { col: 0, row: 0 };
-      editor.startPlacing(defId, center);
+  const showToast = createToasts(ui);
+  const hud = createHud(requireElement('#hud', HTMLElement), game);
+  const shop = createShop(ui, game, editor, sprites, () =>
+    camera ? worldToGrid(camera.x, camera.y) : { col: 0, row: 0 },
+  );
+  const toolbar = createToolbar(controls, game, editor, [
+    {
+      label: 'Ajustes',
+      run: () => {
+        openSettings(ui, game, showToast);
+      },
     },
+  ]);
+  const debug = isDebugging ? createDebugPanel(ui, game) : null;
+  if (isDebugging)
+    Object.assign(window, { debugGame: { game, editor, scene: () => sceneBuildings } });
+
+  game.subscribe((event) => {
+    onChange();
+    if (event?.type === 'denied') showToast('Gemas insuficientes.');
   });
 
   const keyboard = attachKeyboard({
@@ -179,49 +268,69 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
       updateCamera((current) => dragCamera(current, deltaX, deltaY, bounds));
     },
     onToolStart(position) {
+      toolGesture = null;
       if (!camera) return false;
-      if (editor.mode.kind === 'road') {
+      const { mode, preview } = editor;
+      if (mode.kind === 'road') {
         const tile = tileAt(camera, position);
-        if (tile) editor.beginRoadStroke(tile);
-        return tile !== null;
+        if (!tile) return false;
+        toolGesture = 'road';
+        editor.beginRoadStroke(tile);
+        return true;
       }
-      const { preview } = editor;
+      if (mode.kind === 'idle') {
+        // Arrastar a partir de um balão coleta; de qualquer outro lugar, move o mapa.
+        const id = bubbleAt(camera, position);
+        if (id === null) return false;
+        toolGesture = 'collect';
+        game.collect(id);
+        return true;
+      }
       if (!preview) return false;
       const world = worldAt(camera, position);
       if (!renderer.isOverBuilding(preview.defId, preview.area, world)) return false;
       const grabbed = worldToGridExact(world.x, world.y);
-      previewGrip = {
-        col: preview.area.col - grabbed.col,
-        row: preview.area.row - grabbed.row,
-      };
+      previewGrip = { col: preview.area.col - grabbed.col, row: preview.area.row - grabbed.row };
+      toolGesture = 'preview';
       return true;
     },
     onToolDrag(position) {
       if (!camera) return;
       const world = worldAt(camera, position);
-      if (previewGrip) {
+      if (toolGesture === 'collect') {
+        const id = bubbleAt(camera, position);
+        if (id !== null) game.collect(id);
+      } else if (toolGesture === 'road') {
+        editor.extendRoadStroke(worldToGrid(world.x, world.y));
+      } else if (toolGesture === 'preview') {
         const pointer = worldToGridExact(world.x, world.y);
         editor.movePreviewTo({
           col: Math.round(pointer.col + previewGrip.col),
           row: Math.round(pointer.row + previewGrip.row),
         });
-      } else {
-        editor.extendRoadStroke(worldToGrid(world.x, world.y));
       }
     },
     onToolEnd(interrupted) {
-      previewGrip = null;
-      editor.endRoadStroke(interrupted);
+      if (toolGesture === 'road') editor.endRoadStroke(interrupted);
+      toolGesture = null;
     },
     onTap(position) {
       if (!camera) return;
+      if (editor.mode.kind === 'idle') {
+        const bubbleId = bubbleAt(camera, position);
+        if (bubbleId !== null && game.collect(bubbleId)) return;
+      }
       const world = worldAt(camera, position);
       const buildingId = renderer.pickBuilding(sceneBuildings, world);
+      // Tocar no próprio prédio também coleta, se houver algo pronto.
+      if (editor.mode.kind === 'idle' && buildingId !== null && game.collect(buildingId)) return;
       const tile = tileAt(camera, position);
-      if (tile) editor.tap(tile, buildingId);
       // Prédios altos no fundo da ilha aparecem sobre a água; o toque neles também vale.
-      else if (buildingId !== null) editor.tap(worldToGrid(world.x, world.y), buildingId);
-      else if (editor.mode.kind === 'idle') editor.cancel();
+      if (tile || buildingId !== null) {
+        editor.tap(tile ?? worldToGrid(world.x, world.y), buildingId);
+      } else if (editor.mode.kind === 'idle') {
+        editor.cancel();
+      }
     },
     onHover(position) {
       const before = camera && hoverTile(camera);
@@ -244,6 +353,7 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
     },
   });
 
+  onChange();
   watchViewport(canvas, (nextView) => {
     view = nextView;
     camera ??= createCamera(view, bounds);
@@ -251,22 +361,113 @@ function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): void {
     draw();
   });
 
+  function update(): void {
+    game.tick();
+    if (refreshStatuses()) invalidate();
+    toolbar.update();
+  }
+  window.setInterval(() => {
+    if (!document.hidden) update();
+  }, TICK_MS);
+
+  startSaving(game, showToast);
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       cancelAnimationFrame(frameRequest);
       frameRequest = 0;
       lastFrameTime = null;
     } else {
+      update();
       invalidate();
     }
   });
 }
 
-document.title = GAME_NAME;
-const ui = requireElement('#ui', HTMLElement);
-try {
-  startGame(requireElement('#world', HTMLCanvasElement), ui);
-} catch (error) {
-  showFatalError(ui, error);
-  throw error;
+/** Salva depois de cada ação, a cada 30 s e ao esconder a aba. */
+function startSaving(game: Game, showToast: (text: string) => void): void {
+  let isPending = false;
+  let isActive = true;
+  let hasWarned = false;
+
+  const save = (): void => {
+    isPending = false;
+    if (!isActive) return;
+    if (saveTo(localStorage, game.serialize()) || hasWarned) return;
+    hasWarned = true;
+    showToast('Este navegador não está deixando salvar. Exporte a cidade em Ajustes.');
+  };
+  game.subscribe(() => {
+    // Junta as mudanças de um mesmo gesto em um salvamento só.
+    if (isPending) return;
+    isPending = true;
+    window.setTimeout(save, 200);
+  });
+  window.setInterval(save, AUTOSAVE_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) save();
+  });
+  window.addEventListener('pagehide', save);
+  window.addEventListener('storage', (event) => {
+    if (event.key !== SAVE_KEY || !isActive) return;
+    // Duas abas salvando ao mesmo tempo apagariam o progresso uma da outra.
+    isActive = false;
+    openDialog(document.body, {
+      title: 'Jogo aberto em outra aba',
+      body: ['Esta aba parou de salvar para não apagar o seu progresso.'],
+      isDismissable: false,
+      actions: [
+        {
+          label: 'Continuar aqui',
+          style: 'primary',
+          run: () => {
+            location.reload();
+          },
+        },
+      ],
+    });
+  });
 }
+
+function boot(): void {
+  document.title = GAME_NAME;
+  const ui = requireElement('#ui', HTMLElement);
+  try {
+    const canvas = requireElement('#world', HTMLCanvasElement);
+    const catalog = parseCatalog(rawBuildings, readArt);
+    const loaded = loadFrom(localStorage, catalog, Date.now());
+    if (loaded.kind !== 'corrupt') {
+      startGame(canvas, catalog, loaded.kind === 'loaded' ? loaded.save : null);
+      return;
+    }
+    openDialog(ui, {
+      title: 'Não foi possível abrir a cidade salva',
+      body: [
+        `${loaded.reason} Uma cópia ficou guardada neste navegador. ` +
+          'Baixe o arquivo antes de recomeçar, se quiser tentar recuperar depois.',
+      ],
+      isDismissable: false,
+      actions: [
+        {
+          label: 'Baixar cópia e recomeçar',
+          style: 'primary',
+          run: () => {
+            downloadText(loaded.text, `copia-${saveFileName()}`);
+            startGame(canvas, catalog, null);
+          },
+        },
+        {
+          label: 'Só recomeçar',
+          run: () => {
+            startGame(canvas, catalog, null);
+          },
+        },
+      ],
+    });
+  } catch (error) {
+    showFatalError(ui, error);
+    throw error;
+  }
+}
+
+boot();

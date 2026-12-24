@@ -22,6 +22,8 @@ export interface BuildingSprite {
 
 export interface SpriteStore {
   get(defId: string): BuildingSprite;
+  /** Canteiro de obra para uma área desse tamanho. */
+  construction(cols: number, rows: number): BuildingSprite;
 }
 
 /** Validação da receita, no formato que o catálogo espera. */
@@ -123,6 +125,7 @@ function createSprite(image: HTMLCanvasElement, anchorX: number): BuildingSprite
  */
 export function createSpriteStore(catalog: Catalog, onChange: () => void): SpriteStore {
   const cache = new Map<string, BuildingSprite>();
+  const constructionSites = new Map<string, BuildingSprite>();
 
   const loadReplacements = async (): Promise<void> => {
     const base = `${import.meta.env.BASE_URL}sprites/`;
@@ -159,6 +162,31 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
   });
 
   return {
+    construction(cols, rows) {
+      const key = `${cols}x${rows}`;
+      const cached = constructionSites.get(key);
+      if (cached) return cached;
+      const art = readArt(
+        {
+          ground: 'soil',
+          at: [5, 5],
+          size: [cols * 16 - 10, rows * 16 - 10],
+          height: 8,
+          wall: 'cream',
+          texture: 'bricks',
+          roofType: 'none',
+          details: [{ type: 'scaffold', size: 12 + (cols + rows) * 2 }],
+        },
+        [cols, rows],
+        (field, expected) => {
+          throw new Error(`Receita da obra: "${field}" deve ser ${expected}.`);
+        },
+      );
+      const sprite = createSprite(toCanvas(generateBuilding(art, [cols, rows])), cols * 16);
+      constructionSites.set(key, sprite);
+      return sprite;
+    },
+
     get(defId) {
       const cached = cache.get(defId);
       if (cached) return cached;

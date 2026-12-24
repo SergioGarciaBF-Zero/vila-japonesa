@@ -68,6 +68,22 @@ const DETAILS = {
       [a + width - 1, b + depth - 1],
     ].map(([pa = 0, pb = 0]) => stem(pa, pb, 1, size, 1, color ?? 'wood'));
   }),
+  /** Andaime de obra: postes e travessas em volta do corpo principal. */
+  scaffold: ground(({ main, size }) => {
+    if (!main) return [];
+    const [a0, b0] = main.at;
+    const [a1, b1] = [a0 + main.size[0], b0 + main.size[1]];
+    const beam = (min: Vec, max: Vec): Part => block(min, max, 'wood');
+    return [
+      ...[a0, a1].flatMap((a) => [b0, b1].map((b) => stem(a, b, 1, size, 1, 'wood'))),
+      ...[size * 0.55, size - 1].flatMap((z) => [
+        beam([a0, b1, z], [a1, b1 + 1, z + 1.5]),
+        beam([a1, b0, z], [a1 + 1, b1, z + 1.5]),
+        beam([a0, b0 - 1, z], [a1, b0, z + 1.5]),
+        beam([a0 - 1, b0, z], [a0, b1, z + 1.5]),
+      ]),
+    ];
+  }),
   chimney: roof(({ a, b, z, color }) => [
     block([a - 2, b - 2, z - 10], [a + 2, b + 2, z + 2], color ?? 'red'),
     block([a - 3, b - 3, z + 2], [a + 3, b + 3, z + 4], 'gray'),

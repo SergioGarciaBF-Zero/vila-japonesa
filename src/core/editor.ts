@@ -1,24 +1,15 @@
-import type { Catalog } from '../game/catalog';
-import {
-  addRoads,
-  areaFor,
-  checkPlacement,
-  findBuilding,
-  moveBuilding,
-  placeBuilding,
-  removeBuilding,
-  removeRoad,
-  type City,
-  type PlacementCheck,
-} from '../game/city';
+import type { PurchaseProblem } from '../game/actions';
+import { areaFor, checkPlacement, findBuilding, type PlacementCheck } from '../game/city';
+import type { GameState } from '../game/state';
 import { tileLine, type Area, type Tile } from '../iso/coords';
+import type { Game } from './game';
 
-export type Tool = 'build' | 'road' | 'move' | 'remove';
+export type Tool = 'build' | 'move' | 'sell';
 
 /** O que o jogador está fazendo agora. */
 export type Mode =
   | { readonly kind: 'idle'; readonly selectedId: number | null }
-  | { readonly kind: 'catalog' }
+  | { readonly kind: 'shop' }
   | { readonly kind: 'placing'; readonly defId: string; readonly tile: Tile }
   | { readonly kind: 'pick-move' }
   | {
@@ -28,27 +19,32 @@ export type Mode =
       readonly tile: Tile;
     }
   | { readonly kind: 'road' }
-  | { readonly kind: 'remove'; readonly pendingId: number | null };
+  | { readonly kind: 'sell'; readonly pendingId: number | null };
 
 export interface Preview {
   readonly defId: string;
   readonly area: Area;
   readonly check: PlacementCheck;
+  /** O que falta para comprar; sempre `null` ao mover. */
+  readonly problem: PurchaseProblem | null;
 }
 
 /** Traço com até este número de tiles é desfeito se virar um gesto de dois dedos. */
 const ACCIDENTAL_STROKE_TILES = 3;
+
+function isSameTile(a: Tile | undefined, b: Tile): boolean {
+  return a?.col === b.col && a.row === b.row;
+}
 
 const IDLE: Mode = { kind: 'idle', selectedId: null };
 
 /** Controla as ferramentas de construção. Não conhece a tela nem o DOM. */
 export class Editor {
   mode: Mode = IDLE;
-  private stroke: { last: Tile; before: City; tiles: number } | null = null;
+  private stroke: { last: Tile; before: GameState; tiles: number } | null = null;
 
   constructor(
-    private readonly catalog: Catalog,
-    public city: City,
+    private readonly game: Game,
     private readonly onChange: () => void,
   ) {}
 
@@ -56,26 +52,26 @@ export class Editor {
   get preview(): Preview | null {
     const { mode } = this;
     if (mode.kind !== 'placing' && mode.kind !== 'moving') return null;
-    const area = areaFor(this.catalog, mode.defId, mode.tile);
+    const area = areaFor(this.game.catalog, mode.defId, mode.tile);
     const ignoreId = mode.kind === 'moving' ? mode.buildingId : null;
     return {
       defId: mode.defId,
       area,
-      check: checkPlacement(this.city, this.catalog, area, ignoreId),
+      check: checkPlacement(this.game.city, this.game.catalog, area, ignoreId),
+      problem: mode.kind === 'placing' ? this.game.problemWith(mode.defId) : null,
     };
   }
 
-  /** Ativa a ferramenta; se já estiver ativa, desliga. */
+  /** Ativa a ferramenta. Escolher de novo desliga; "Construir" sempre abre a loja. */
   chooseTool(tool: Tool): void {
-    if (this.activeTool === tool) {
+    if (this.activeTool === tool && tool !== 'build') {
       this.setMode(IDLE);
       return;
     }
     const modes: Record<Tool, Mode> = {
-      build: { kind: 'catalog' },
-      road: { kind: 'road' },
+      build: { kind: 'shop' },
       move: { kind: 'pick-move' },
-      remove: { kind: 'remove', pendingId: null },
+      sell: { kind: 'sell', pendingId: null },
     };
     this.setMode(modes[tool]);
   }
@@ -84,16 +80,20 @@ export class Editor {
     switch (this.mode.kind) {
       case 'idle':
         return null;
-      case 'catalog':
+      case 'shop':
       case 'placing':
+      case 'road':
         return 'build';
       case 'pick-move':
       case 'moving':
         return 'move';
-      case 'road':
-      case 'remove':
-        return this.mode.kind;
+      case 'sell':
+        return 'sell';
     }
+  }
+
+  startRoad(): void {
+    this.setMode({ kind: 'road' });
   }
 
   /** Começa a colocar uma construção, com a prévia centralizada em `center`. */
@@ -102,7 +102,7 @@ export class Editor {
   }
 
   startMoving(id: number): void {
-    const building = findBuilding(this.city, id);
+    const building = findBuilding(this.game.city, id);
     if (!building) return;
     this.setMode({
       kind: 'moving',
@@ -112,14 +112,14 @@ export class Editor {
     });
   }
 
-  askRemoval(id: number): void {
-    if (findBuilding(this.city, id)) this.setMode({ kind: 'remove', pendingId: id });
+  askSale(id: number): void {
+    if (findBuilding(this.game.city, id)) this.setMode({ kind: 'sell', pendingId: id });
   }
 
   movePreviewTo(tile: Tile): void {
     const { mode } = this;
     if (mode.kind !== 'placing' && mode.kind !== 'moving') return;
-    if (mode.tile.col === tile.col && mode.tile.row === tile.row) return;
+    if (isSameTile(mode.tile, tile)) return;
     this.setMode({ ...mode, tile });
   }
 
@@ -128,7 +128,7 @@ export class Editor {
     const { mode } = this;
     switch (mode.kind) {
       case 'idle':
-      case 'catalog':
+      case 'shop':
         this.setMode({ kind: 'idle', selectedId: buildingId });
         break;
       case 'placing':
@@ -139,12 +139,12 @@ export class Editor {
         if (buildingId !== null) this.startMoving(buildingId);
         break;
       case 'road':
-        this.setCity(addRoads(this.city, this.catalog, [tile]));
+        this.game.addRoads([tile]);
         break;
-      case 'remove':
-        if (buildingId !== null) this.askRemoval(buildingId);
-        else if (mode.pendingId !== null) this.setMode({ kind: 'remove', pendingId: null });
-        else this.setCity(removeRoad(this.city, tile));
+      case 'sell':
+        if (buildingId !== null) this.askSale(buildingId);
+        else if (mode.pendingId !== null) this.setMode({ kind: 'sell', pendingId: null });
+        else this.game.removeRoad(tile);
         break;
     }
   }
@@ -153,35 +153,35 @@ export class Editor {
   confirm(): void {
     const { mode } = this;
     if (mode.kind === 'placing' || mode.kind === 'moving') {
-      if (this.preview?.check !== 'ok') return;
-      this.city =
+      const isDone =
         mode.kind === 'placing'
-          ? placeBuilding(this.city, this.catalog, mode.defId, mode.tile)
-          : moveBuilding(this.city, this.catalog, mode.buildingId, mode.tile);
-      this.setMode(IDLE);
-    } else if (mode.kind === 'remove' && mode.pendingId !== null) {
-      this.city = removeBuilding(this.city, mode.pendingId);
-      this.setMode({ kind: 'remove', pendingId: null });
+          ? this.game.buy(mode.defId, mode.tile)
+          : isSameTile(findBuilding(this.game.city, mode.buildingId)?.tile, mode.tile) ||
+            this.game.move(mode.buildingId, mode.tile);
+      if (isDone) this.setMode(IDLE);
+    } else if (mode.kind === 'sell' && mode.pendingId !== null) {
+      this.game.sell(mode.pendingId);
+      this.setMode({ kind: 'sell', pendingId: null });
     }
   }
 
   /** Volta um passo: da confirmação para a ferramenta, ou da ferramenta para o mapa. */
   cancel(): void {
-    const isPending = this.mode.kind === 'remove' && this.mode.pendingId !== null;
-    this.setMode(isPending ? { kind: 'remove', pendingId: null } : IDLE);
+    const isPending = this.mode.kind === 'sell' && this.mode.pendingId !== null;
+    this.setMode(isPending ? { kind: 'sell', pendingId: null } : IDLE);
   }
 
   beginRoadStroke(tile: Tile): void {
-    this.stroke = { last: tile, before: this.city, tiles: 1 };
-    this.setCity(addRoads(this.city, this.catalog, [tile]));
+    this.stroke = { last: tile, before: this.game.state, tiles: 1 };
+    this.game.addRoads([tile]);
   }
 
   extendRoadStroke(tile: Tile): void {
     const { stroke } = this;
-    if (!stroke || (stroke.last.col === tile.col && stroke.last.row === tile.row)) return;
+    if (!stroke || isSameTile(stroke.last, tile)) return;
     const line = tileLine(stroke.last, tile);
     this.stroke = { ...stroke, last: tile, tiles: stroke.tiles + line.length - 1 };
-    this.setCity(addRoads(this.city, this.catalog, line));
+    this.game.addRoads(line);
   }
 
   /** `interrupted` indica que o gesto virou pinça: um traço curto foi sem querer. */
@@ -189,12 +189,12 @@ export class Editor {
     const { stroke } = this;
     this.stroke = null;
     if (stroke && interrupted && stroke.tiles <= ACCIDENTAL_STROKE_TILES) {
-      this.setCity(stroke.before);
+      this.game.restore(stroke.before);
     }
   }
 
   private centered(defId: string, center: Tile): Tile {
-    const { cols, rows } = areaFor(this.catalog, defId, center);
+    const { cols, rows } = areaFor(this.game.catalog, defId, center);
     return {
       col: center.col - Math.floor((cols - 1) / 2),
       row: center.row - Math.floor((rows - 1) / 2),
@@ -203,12 +203,6 @@ export class Editor {
 
   private setMode(mode: Mode): void {
     this.mode = mode;
-    this.onChange();
-  }
-
-  private setCity(city: City): void {
-    if (city === this.city) return;
-    this.city = city;
     this.onChange();
   }
 }

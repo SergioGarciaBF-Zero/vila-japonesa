@@ -6,7 +6,12 @@ export function testCatalog(raw: unknown): Catalog {
 }
 
 /** Item mínimo válido de catálogo, para testes que só dependem da área. */
-export function testItem(id: string, cols: number, rows: number): Record<string, unknown> {
+export function testItem(
+  id: string,
+  cols: number,
+  rows: number,
+  changes: Record<string, unknown> = {},
+): Record<string, unknown> {
   return {
     id,
     type: 'house',
@@ -20,6 +25,7 @@ export function testItem(id: string, cols: number, rows: number): Record<string,
     population: 1,
     xp: 1,
     art: {},
+    ...changes,
   };
 }
 

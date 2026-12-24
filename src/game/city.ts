@@ -14,6 +14,12 @@ export interface PlacedBuilding {
   readonly defId: string;
   /** Canto de trás da área ocupada. */
   readonly tile: Tile;
+  /** Momento em que a obra termina, ou `null` quando já está pronta. */
+  readonly buildEndsAt: number | null;
+  /** Parte do ciclo já cumprida antes de `runningSince`, em milissegundos. */
+  readonly progressMs: number;
+  /** Desde quando o ciclo está correndo, ou `null` se estiver parado. */
+  readonly runningSince: number | null;
 }
 
 /** Estado da cidade. É imutável: cada ação devolve uma cidade nova. */
@@ -100,12 +106,24 @@ export function checkPlacement(
   return hitsBuilding ? 'occupied' : 'ok';
 }
 
-/** Coloca uma construção. Se o lugar for inválido, devolve a mesma cidade. */
-export function placeBuilding(city: City, catalog: Catalog, defId: string, tile: Tile): City {
+/**
+ * Coloca uma construção, com a obra terminando em `buildEndsAt`.
+ * Se o lugar for inválido, devolve a mesma cidade.
+ */
+export function placeBuilding(
+  city: City,
+  catalog: Catalog,
+  defId: string,
+  tile: Tile,
+  buildEndsAt: number | null = null,
+): City {
   if (checkPlacement(city, catalog, areaFor(catalog, defId, tile)) !== 'ok') return city;
   return {
     ...city,
-    buildings: [...city.buildings, { id: city.nextId, defId, tile }],
+    buildings: [
+      ...city.buildings,
+      { id: city.nextId, defId, tile, buildEndsAt, progressMs: 0, runningSince: null },
+    ],
     nextId: city.nextId + 1,
   };
 }
@@ -122,15 +140,33 @@ export function moveBuilding(city: City, catalog: Catalog, id: number, tile: Til
   };
 }
 
+/** Troca os dados de uma construção; a posição e o tipo continuam os mesmos. */
+export function updateBuilding(
+  city: City,
+  id: number,
+  changes: Partial<Omit<PlacedBuilding, 'id' | 'defId' | 'tile'>>,
+): City {
+  return {
+    ...city,
+    buildings: city.buildings.map((other) => (other.id === id ? { ...other, ...changes } : other)),
+  };
+}
+
 export function removeBuilding(city: City, id: number): City {
   if (!findBuilding(city, id)) return city;
   return { ...city, buildings: city.buildings.filter((building) => building.id !== id) };
 }
 
-/** Abre rua nos tiles livres da lista e ignora os demais. */
-export function addRoads(city: City, catalog: Catalog, tiles: readonly Tile[]): City {
+/** Abre rua nos tiles livres da lista, até `limit` tiles novos, e ignora os demais. */
+export function addRoads(
+  city: City,
+  catalog: Catalog,
+  tiles: readonly Tile[],
+  limit = Infinity,
+): City {
   const roads = new Set(city.roads);
   for (const tile of tiles) {
+    if (roads.size - city.roads.size >= limit) break;
     if (isLand(city, tile) && !buildingAt(city, catalog, tile)) {
       roads.add(tileKey(tile.col, tile.row));
     }

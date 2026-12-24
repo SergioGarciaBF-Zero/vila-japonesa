@@ -122,9 +122,13 @@ Início: 1.000 moedas, 10 gemas, nível 1.
 - Toque coleta; arrastar sobre vários balões coleta em sequência.
 - Tempo calculado por `timestamp` salvo, então funciona com o jogo fechado.
 - Se o relógio voltar no tempo, tratar o tempo decorrido como zero.
+- Sem rua ou sem habitantes, o ciclo pausa e guarda o tempo já cumprido; continua de onde parou.
+- Arrastar a partir de um balão coleta; de qualquer outro lugar, move o mapa.
 
 ### População
 - Casas fornecem habitantes. Empreendimentos exigem habitantes livres (tabela abaixo).
+- Casa em obra ainda não fornece habitantes; empreendimento em obra já os reserva.
+- Se faltarem habitantes (casa vendida), param os empreendimentos mais novos.
 
 ### Ruas e decoração
 - Construções precisam estar encostadas em uma rua para render. Ruas custam 10 moedas por tile.
@@ -228,7 +232,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 - [x] **F1 Mundo**: grade isométrica, câmera, zoom inteiro. Nítido no celular e no computador; testes das conversões.
 - [x] **F2 Construção**: colocar, mover e remover em tiles válidos; ruas; ordenação correta.
 - [x] **F3 Arte**: paleta, gerador, `sprites.html`, 3 casas e 3 comércios. **Parar para aprovação do visual.**
-- [ ] **F4 Economia**: obras, ciclos, coleta, moedas, gemas, população, salvamento.
+- [x] **F4 Economia**: obras, ciclos, coleta, moedas, gemas, população, salvamento.
 - [ ] **F5 Progressão**: XP, níveis, loja com bloqueios, recompensa diária.
 - [ ] **F6 Catálogo**: 16 casas e 16 empreendimentos com arte própria; simulador de balanceamento.
 - [ ] **F7 Conteúdo**: missões, decorações, expansões, melhorias, ilhas.

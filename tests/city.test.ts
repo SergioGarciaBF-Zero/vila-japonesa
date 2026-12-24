@@ -75,7 +75,7 @@ describe('mover e remover', () => {
 
   it('aceita destino que inclui a posição atual', () => {
     const moved = moveBuilding(city, catalog, 1, { col: 3, row: 3 });
-    expect(moved.buildings[0]).toEqual({ id: 1, defId: 'small', tile: { col: 3, row: 3 } });
+    expect(moved.buildings[0]).toMatchObject({ id: 1, tile: { col: 3, row: 3 } });
   });
 
   it('recusa destino ocupado ou fora do mapa', () => {
