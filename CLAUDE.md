@@ -223,7 +223,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 
 ## 15. Roteiro (critério de aceite em cada fase)
 - [x] **F0 Base**: projeto Vite + TS, scripts, lint, testes. `npm run check` passa.
-- [ ] **F1 Mundo**: grade isométrica, câmera, zoom inteiro. Nítido no celular e no computador; testes das conversões.
+- [x] **F1 Mundo**: grade isométrica, câmera, zoom inteiro. Nítido no celular e no computador; testes das conversões.
 - [ ] **F2 Construção**: colocar, mover e remover em tiles válidos; ruas; ordenação correta.
 - [ ] **F3 Arte**: paleta, gerador, `sprites.html`, 3 casas e 3 comércios. **Parar para aprovação do visual.**
 - [ ] **F4 Economia**: obras, ciclos, coleta, moedas, gemas, população, salvamento.

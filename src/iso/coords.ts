@@ -1,0 +1,43 @@
+/** Largura e altura do losango de um tile, em pixels lógicos (proporção 2:1). */
+export const TILE_WIDTH = 32;
+export const TILE_HEIGHT = 16;
+
+const HALF_WIDTH = TILE_WIDTH / 2;
+const HALF_HEIGHT = TILE_HEIGHT / 2;
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface Tile {
+  readonly col: number;
+  readonly row: number;
+}
+
+export interface GridSize {
+  readonly cols: number;
+  readonly rows: number;
+}
+
+/** Grade → mundo: devolve o vértice superior do tile. Aceita posições fracionárias. */
+export function gridToWorld(col: number, row: number): Point {
+  return { x: (col - row) * HALF_WIDTH, y: (col + row) * HALF_HEIGHT };
+}
+
+/** Mundo → grade, sem arredondar. A parte inteira é o tile; a fração, a posição dentro dele. */
+export function worldToGridExact(x: number, y: number): Tile {
+  const across = x / HALF_WIDTH;
+  const down = y / HALF_HEIGHT;
+  return { col: (across + down) / 2, row: (down - across) / 2 };
+}
+
+/** Mundo → grade: devolve o tile que contém o ponto. */
+export function worldToGrid(x: number, y: number): Tile {
+  const exact = worldToGridExact(x, y);
+  return { col: Math.floor(exact.col), row: Math.floor(exact.row) };
+}
+
+export function isInsideGrid(tile: Tile, grid: GridSize): boolean {
+  return tile.col >= 0 && tile.row >= 0 && tile.col < grid.cols && tile.row < grid.rows;
+}
