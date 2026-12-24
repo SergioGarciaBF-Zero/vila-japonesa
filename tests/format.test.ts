@@ -6,16 +6,13 @@ describe('formatNumber', () => {
     [0, '0'],
     [999, '999'],
     [999.9, '999'],
-    [1000, '1 mil'],
-    [1290, '1,2 mil'],
-    [12_345, '12,3 mil'],
-    [999_999, '999,9 mil'],
-    [1_000_000, '1 mi'],
-    [3_400_000, '3,4 mi'],
-    [1e9, '1 bi'],
-    [2.5e12, '2,5 tri'],
-    [1e36, '1000000 non'],
-    [-1500, '-1,5 mil'],
+    [1000, '1.000'],
+    [12_345, '12.345'],
+    [999_999.9, '999.999'],
+    [3_400_000, '3.400.000'],
+    [2.5e12, '2.500.000.000.000'],
+    [2 ** 70, '1.180.591.620.717.411.303.424'],
+    [-1500, '-1.500'],
   ])('%d vira "%s"', (value, text) => {
     expect(formatNumber(value)).toBe(text);
   });
@@ -37,5 +34,5 @@ describe('formatDuration', () => {
 
 it('plural', () => {
   expect(plural(1, 'moeda', 'moedas')).toBe('1 moeda');
-  expect(plural(2000, 'moeda', 'moedas')).toBe('2 mil moedas');
+  expect(plural(2000, 'moeda', 'moedas')).toBe('2.000 moedas');
 });

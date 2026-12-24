@@ -113,6 +113,7 @@ Regra: `game/` e `iso/` são funções puras, testáveis, sem acesso ao DOM. `re
 - Animações de 2 a 4 quadros: fumaça, água, bandeiras, moedas, poeira de obra
 - Vida na cidade: pessoas e carrinhos pequenos andando pelas ruas
 - A animação de fundo roda a 10 quadros por segundo e para com a aba oculta ou com "menos movimento" ligado no aparelho
+- Moradores olham para onde andam (quatro direções) e dão meia-volta no fim da rua
 - Moradores e carrinhos usam só a metade da frente da rua, para nunca cobrir o que está atrás
 
 ### Como produzir os assets
@@ -261,7 +262,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Loja com abas Casas, Empreendimentos, Ruas, Decoração
 - Ao posicionar: prévia fantasma, verde se válido e vermelho se não, com confirmar e cancelar
 - Toque em construção: nome, rendimento, tempo restante, acelerar, mover, melhorar, vender (devolve 50%, com confirmação)
-- Números grandes abreviados (1,2 mil; 3,4 mi)
+- Números sempre completos, com pontos (1.234.567), sem abreviação
 - Tutorial curto: construir casa, abrir rua, coletar, construir comércio. O passo é deduzido do estado da cidade, dá para pular, e quem já tem cidade não o vê
 - O jogo pode ser instalado e abre sem internet: o build gera um `sw.js` que guarda todos os arquivos e troca tudo a cada versão nova
 - Teclado: setas/WASD movem, +/- zoom, Esc cancela

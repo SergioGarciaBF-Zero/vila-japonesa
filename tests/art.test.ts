@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildingVents, generateBuilding, isAnimated } from '../src/art/generator';
-import { cartImage, residentImage } from '../src/art/critters';
+import { cartImage, headingOf, residentImage } from '../src/art/critters';
 import { pixelText } from '../src/art/pixel-font';
 import { MATERIALS, PALETTE } from '../src/art/palette';
 import { colorIndex, type PixelImage } from '../src/art/raster';
@@ -125,7 +125,7 @@ describe('figuras pequenas', () => {
   it('texto, moradores e carrinhos usam só a paleta e têm contorno', () => {
     const ink = colorIndex('ink');
     const images = [
-      pixelText('+1,2 mil', 'yellowLight'),
+      pixelText('+1.200', 'yellowLight'),
       residentImage(2, 0),
       residentImage(5, 1),
       cartImage(1, 'a'),
@@ -144,6 +144,34 @@ describe('terreno', () => {
     const tiles = [grassTile(0), waterTile(1), sandTile(0), roadTile(15), roadTile(3)];
     for (const tile of tiles) {
       expect(tile.data.filter((value) => value > 0)).toHaveLength(256);
+    }
+  });
+});
+
+describe('moradores', () => {
+  const here = { col: 5, row: 5 };
+  const rowsOf = ({ width, height, data }: PixelImage): number[][] =>
+    Array.from({ length: height }, (_, y) => [...data.slice(y * width, (y + 1) * width)]);
+
+  it.each([
+    ['direita e frente', { col: 6, row: 5 }, { isLeft: false, isBack: false }],
+    ['esquerda e frente', { col: 5, row: 6 }, { isLeft: true, isBack: false }],
+    ['esquerda e fundo', { col: 4, row: 5 }, { isLeft: true, isBack: true }],
+    ['direita e fundo', { col: 5, row: 4 }, { isLeft: false, isBack: true }],
+  ])('olham para onde andam: %s', (_, to, heading) => {
+    expect(headingOf(here, to)).toEqual(heading);
+  });
+
+  it('dão meia-volta no fim da rua em vez de andar de ré', () => {
+    const end = { col: 6, row: 5 };
+    const going = headingOf(here, end);
+    const returning = headingOf(end, here);
+    expect(returning).toEqual({ isLeft: !going.isLeft, isBack: !going.isBack });
+    for (const isBack of [false, true]) {
+      const right = residentImage(1, 0, { isLeft: false, isBack });
+      const left = residentImage(1, 0, { isLeft: true, isBack });
+      expect(rowsOf(left)).toEqual(rowsOf(right).map((row) => row.reverse()));
+      expect(left.data).not.toEqual(right.data);
     }
   });
 });

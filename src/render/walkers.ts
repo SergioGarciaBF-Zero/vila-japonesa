@@ -1,4 +1,4 @@
-import { CART_KINDS, cartImage, RESIDENT_KINDS, residentImage } from '../art/critters';
+import { CART_KINDS, cartImage, headingOf, RESIDENT_KINDS, residentImage } from '../art/critters';
 import { toCanvas } from '../art/sprites';
 import type { City } from '../game/city';
 import { gridToWorld, parseTileKey, tileKey, type Point, type Tile } from '../iso/coords';
@@ -62,7 +62,14 @@ export function createWalkers(): {
   draw(drawImage: (image: HTMLCanvasElement, x: number, y: number) => void, frame: number): void;
 } {
   let walkers: Walker[] = [];
-  const residents = lazy((key) => toCanvas(residentImage(key >> 1, (key & 1) as 0 | 1)));
+  const residents = lazy((key) =>
+    toCanvas(
+      residentImage(key >> 3, (key & 1) as 0 | 1, {
+        isLeft: (key & 2) !== 0,
+        isBack: (key & 4) !== 0,
+      }),
+    ),
+  );
   const carts = lazy((key) => {
     const image = cartImage(key >> 1, key & 1 ? 'b' : 'a');
     return { canvas: toCanvas(image), originY: image.originY };
@@ -155,7 +162,8 @@ export function createWalkers(): {
           drawImage(canvas, x - canvas.width / 2, y - 8 - originY);
         } else {
           const stride = Math.floor(frame / 2 + walker.kind) % 2;
-          const image = residents(walker.kind * 2 + stride);
+          const { isLeft, isBack } = headingOf(walker.from, walker.to);
+          const image = residents(walker.kind * 8 + (isBack ? 4 : 0) + (isLeft ? 2 : 0) + stride);
           drawImage(image, x - 3, y - image.height);
         }
       }

@@ -1,3 +1,4 @@
+import { gridToWorld, type Tile } from '../iso/coords';
 import { block } from './detail-kit';
 import type { ColorName, MaterialName } from './palette';
 import { colorIndex, rasterize, type Part, type PixelImage, type Raster } from './raster';
@@ -14,13 +15,34 @@ const OUTFITS: readonly (readonly [hair: ColorName, shirt: ColorName, legs: Colo
 ];
 export const RESIDENT_KINDS = OUTFITS.length;
 
+/** Cabeças viradas para a direita; para a esquerda, o desenho todo é espelhado. */
+const FRONT_HEAD = ['.hhh.', '.hss.', '.kkk.'];
+const BACK_HEAD = ['.hhh.', '.hhs.', '.hhk.'];
 const STEPS = [
-  ['.hhh.', '.hss.', '.kkk.', 'kcccs', '.ccc.', '.l.l.', '.l.l.'],
-  ['.hhh.', '.hss.', '.kkk.', 'scccs', '.ccc.', '.lll.', '..l..'],
+  ['kcccs', '.ccc.', '.l.l.', '.l.l.'],
+  ['scccs', '.ccc.', '.lll.', '..l..'],
 ] as const;
 
-/** Morador visto de longe, em dois passos. */
-export function residentImage(kind: number, step: 0 | 1): PixelImage {
+/** Para onde alguém está virado na tela. */
+export interface Heading {
+  readonly isLeft: boolean;
+  /** Indo para o fundo do mapa, de costas para quem joga. */
+  readonly isBack: boolean;
+}
+
+/** Direção na tela de quem vai do tile `from` para o vizinho `to`. */
+export function headingOf(from: Tile, to: Tile): Heading {
+  const start = gridToWorld(from.col, from.row);
+  const end = gridToWorld(to.col, to.row);
+  return { isLeft: end.x < start.x, isBack: end.y < start.y };
+}
+
+/** Morador visto de longe, em dois passos e quatro direções. */
+export function residentImage(
+  kind: number,
+  step: 0 | 1,
+  { isLeft, isBack }: Heading = { isLeft: false, isBack: false },
+): PixelImage {
   const [hair, shirt, legs] = OUTFITS[kind % OUTFITS.length] ?? ['ink', 'red', 'slate'];
   const colors: Record<string, ColorName> = {
     h: hair,
@@ -29,9 +51,11 @@ export function residentImage(kind: number, step: 0 | 1): PixelImage {
     c: shirt,
     l: legs,
   };
-  const rows = STEPS[step];
+  const rows = [...(isBack ? BACK_HEAD : FRONT_HEAD), ...STEPS[step]].map((row) =>
+    isLeft ? [...row].reverse().join('') : row,
+  );
   // Uma margem de um pixel, para o contorno escuro.
-  const width = rows[0].length + 2;
+  const width = STEPS[0][0].length + 2;
   const height = rows.length + 1;
   const data = new Uint8Array(width * height);
   const ink = colorIndex('ink');

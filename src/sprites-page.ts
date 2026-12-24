@@ -1,3 +1,4 @@
+import { RESIDENT_KINDS, residentImage } from './art/critters';
 import { FRAMES } from './art/frames';
 import { ICONS } from './art/icons';
 import { PALETTE } from './art/palette';
@@ -57,6 +58,17 @@ function render(): void {
 
   const icons = addSection('Ícones');
   for (const [name, icon] of Object.entries(ICONS)) addFigure(icons, enlarge(toCanvas(icon)), name);
+
+  const residents = addSection('Moradores');
+  for (let kind = 0; kind < RESIDENT_KINDS; kind++) {
+    for (const isBack of [false, true]) {
+      for (const isLeft of [false, true]) {
+        const image = toCanvas(residentImage(kind, 0, { isLeft, isBack }));
+        const caption = `${isBack ? 'costas' : 'frente'}, ${isLeft ? 'esquerda' : 'direita'}`;
+        addFigure(residents, enlarge(image), caption);
+      }
+    }
+  }
 
   const frames = addSection('Molduras da interface');
   for (const [name, frame] of Object.entries(FRAMES)) {

@@ -1,12 +1,9 @@
-const SUFFIXES = ['', ' mil', ' mi', ' bi', ' tri', ' qua', ' qui', ' sex', ' set', ' oct', ' non'];
-
-/** Número abreviado com uma casa, sem arredondar para cima: 1.290 vira "1,2 mil". */
+/** Número inteiro completo, com pontos: 1234567 vira "1.234.567". Nunca arredonda para cima. */
 export function formatNumber(value: number): string {
   if (value < 0) return `-${formatNumber(-value)}`;
-  if (value < 1000) return String(Math.floor(value));
-  const group = Math.min(SUFFIXES.length - 1, Math.floor(Math.log10(value) / 3 + 1e-9));
-  const scaled = Math.floor((value / 1000 ** group) * 10 + 1e-6) / 10;
-  return `${String(scaled).replace('.', ',')}${SUFFIXES[group] ?? ''}`;
+  // BigInt mostra todos os algarismos também acima de 1e21, onde o texto comum vira "1e+21".
+  const digits = Number.isFinite(value) ? BigInt(Math.floor(value)).toString() : '0';
+  return digits.replace(/\B(?=(\d{3})+$)/g, '.');
 }
 
 /** Duração curta: "45s", "5min 10s", "1h 30min". Arredonda para cima. */
