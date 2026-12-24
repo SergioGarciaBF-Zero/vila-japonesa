@@ -30,16 +30,16 @@ Passos feitos uma única vez, por uma pessoa. O Claude só deve ajudar neles se 
 - Não adicione dependências de runtime sem perguntar.
 
 ## 2. Requisitos obrigatórios
-- [ ] Construir casas e empreendimentos
-- [ ] Níveis que liberam novas construções
-- [ ] Duas moedas: Moedas (fácil) e Gemas (difícil)
-- [ ] Visão isométrica
-- [ ] Pixel art cartoon, não realista, adaptável a qualquer tela
-- [ ] No mínimo 15 casas e 15 empreendimentos (este documento define 16 de cada)
-- [ ] Casas e empreendimentos rendem dinheiro por tempo
-- [ ] Infinito e expansível por dados
-- [ ] Somente assets 2D, nada de 3D
-- [ ] Muito leve, roda no navegador (celular e computador)
+- [x] Construir casas e empreendimentos
+- [x] Níveis que liberam novas construções
+- [x] Duas moedas: Moedas (fácil) e Gemas (difícil)
+- [x] Visão isométrica
+- [x] Pixel art cartoon, não realista, adaptável a qualquer tela
+- [x] No mínimo 15 casas e 15 empreendimentos (este documento define 16 de cada)
+- [x] Casas e empreendimentos rendem dinheiro por tempo
+- [x] Infinito e expansível por dados
+- [x] Somente assets 2D, nada de 3D
+- [x] Muito leve, roda no navegador (celular e computador)
 
 ## 3. Tecnologia
 - TypeScript (modo strict) + Vite
@@ -57,6 +57,17 @@ Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run
 - 60 fps em celular intermediário com 500 construções
 - Redesenhar só quando algo mudar ou houver animação visível
 - Desenhar apenas o que está na tela; pausar quando a aba estiver oculta
+
+Medições da F9 (Chrome sem placa de vídeo, build de produção, 500 construções; celular simulado com CPU 4x mais lenta):
+
+| Meta | Medido |
+|------|--------|
+| Menos de 500 KB compactado | 53 KB no total |
+| Menos de 2 s em 4G | 0,7 s com cidade nova; 1,3 s com 500 construções, mesmo em 4G lento |
+| 60 fps (até 16,7 ms de trabalho por quadro) | 95% dos quadros em até 5 ms no computador e 11 ms no celular |
+| Aba oculta | nenhum quadro desenhado |
+
+Ainda não foi medido em um celular de verdade.
 
 ## 4. Estrutura de pastas
 ```
@@ -276,7 +287,7 @@ Coletas em sequência sobem de tom. Não há música.
 - [x] **F6 Catálogo**: 16 casas e 16 empreendimentos com arte própria; simulador de balanceamento.
 - [x] **F7 Conteúdo**: missões, decorações, expansões, melhorias, ilhas.
 - [x] **F8 Acabamento**: animações, moradores, som, tutorial, PWA offline.
-- [ ] **F9 Publicação**: build otimizado e verificação das metas da seção 3.
+- [x] **F9 Publicação**: build otimizado e verificação das metas da seção 3.
 
 ## 16. Fora do escopo por enquanto
 Multijogador, contas, servidor, compras reais, anúncios e 3D.

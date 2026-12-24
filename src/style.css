@@ -20,6 +20,11 @@
   --green-dark: #3a8a47;
 }
 
+/* Em telas muito altas (4K sem escala do sistema), a interface cresce junto com o mapa. */
+html {
+  font-size: max(100%, 1.2vmin);
+}
+
 *,
 *::before,
 *::after {

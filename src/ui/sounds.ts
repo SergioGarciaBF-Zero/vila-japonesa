@@ -46,6 +46,8 @@ const REPEAT_SECONDS = 0.03;
 /** Intervalo em que coletas seguidas sobem de tom. */
 const COMBO_SECONDS = 1.2;
 const MAX_COMBO = 12;
+/** Espera para abrir o áudio, o bastante para o quadro da primeira ação sair antes. */
+const OPEN_DELAY_MS = 50;
 
 /**
  * Toca os efeitos. O navegador só libera áudio depois de um gesto do jogador, então o
@@ -54,6 +56,7 @@ const MAX_COMBO = 12;
 export function createSounds(isMuted: () => boolean): { play(name: SoundName): void } {
   let context: AudioContext | null = null;
   let hasGesture = false;
+  let isOpening = false;
   const lastPlayed = new Map<SoundName, number>();
   let lastCoin = -Infinity;
   let combo = 0;
@@ -68,38 +71,50 @@ export function createSounds(isMuted: () => boolean): { play(name: SoundName): v
     );
   }
 
-  return {
-    play(name) {
-      if (isMuted() || document.hidden || !hasGesture) return;
+  /** Abrir o áudio pode levar décimos de segundo; por isso não acontece durante a ação. */
+  const open = (name: SoundName): void => {
+    if (isOpening) return;
+    isOpening = true;
+    window.setTimeout(() => {
       try {
-        context ??= new AudioContext();
+        context = new AudioContext();
+        play(name);
       } catch {
-        // Sem áudio neste aparelho: o jogo segue mudo.
-        return;
+        // Sem áudio neste aparelho: o jogo segue mudo e não tenta de novo.
       }
-      if (context.state === 'suspended') void context.resume();
-      const now = context.currentTime;
-      if (now - (lastPlayed.get(name) ?? -Infinity) < REPEAT_SECONDS) return;
-      lastPlayed.set(name, now);
-      let factor = 1;
-      if (name === 'coin') {
-        combo = now - lastCoin < COMBO_SECONDS ? Math.min(MAX_COMBO, combo + 1) : 0;
-        lastCoin = now;
-        factor = 2 ** (combo / 12);
-      }
-      for (const { pitch, slideTo, at, length, wave, volume } of SOUNDS[name]) {
-        const start = now + at;
-        const oscillator = new OscillatorNode(context, { type: wave, frequency: pitch * factor });
-        if (slideTo !== undefined) {
-          oscillator.frequency.exponentialRampToValueAtTime(slideTo * factor, start + length);
-        }
-        const gain = new GainNode(context, { gain: 0 });
-        gain.gain.setValueAtTime(volume, start);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + length);
-        oscillator.connect(gain).connect(context.destination);
-        oscillator.start(start);
-        oscillator.stop(start + length);
-      }
-    },
+    }, OPEN_DELAY_MS);
   };
+
+  const play = (name: SoundName): void => {
+    if (isMuted() || document.hidden || !hasGesture) return;
+    if (!context) {
+      open(name);
+      return;
+    }
+    if (context.state === 'suspended') void context.resume();
+    const now = context.currentTime;
+    if (now - (lastPlayed.get(name) ?? -Infinity) < REPEAT_SECONDS) return;
+    lastPlayed.set(name, now);
+    let factor = 1;
+    if (name === 'coin') {
+      combo = now - lastCoin < COMBO_SECONDS ? Math.min(MAX_COMBO, combo + 1) : 0;
+      lastCoin = now;
+      factor = 2 ** (combo / 12);
+    }
+    for (const { pitch, slideTo, at, length, wave, volume } of SOUNDS[name]) {
+      const start = now + at;
+      const oscillator = new OscillatorNode(context, { type: wave, frequency: pitch * factor });
+      if (slideTo !== undefined) {
+        oscillator.frequency.exponentialRampToValueAtTime(slideTo * factor, start + length);
+      }
+      const gain = new GainNode(context, { gain: 0 });
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + length);
+      oscillator.connect(gain).connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + length);
+    }
+  };
+
+  return { play };
 }
