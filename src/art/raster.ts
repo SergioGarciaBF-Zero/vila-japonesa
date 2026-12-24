@@ -28,6 +28,8 @@ export interface Paint {
   readonly tone?: Tone;
   /** Cor exata; ignora material e tom. */
   readonly color?: ColorName;
+  /** Cor deste ponto quando a luz está acesa. */
+  readonly glow?: ColorName;
 }
 
 /** Decide a cor de um ponto da superfície. `null` deixa um furo. */
@@ -64,6 +66,8 @@ export function lighter(tone: Tone): Tone {
 export interface Raster extends PixelImage {
   /** Linha do sprite que corresponde a y = 0, o vértice de trás da área. */
   readonly originY: number;
+  /** Só os pontos que brilham com a luz acesa, do mesmo tamanho da imagem. */
+  readonly lights: Uint8Array;
 }
 
 /**
@@ -79,6 +83,7 @@ export function rasterize(parts: readonly Part[], widthA: number, widthB: number
   const originY = -top;
   const height = originY + (widthA + widthB) / 2;
   const data = new Uint8Array(width * height);
+  const lights = new Uint8Array(width * height);
   const depth = new Float32Array(width * height).fill(-Infinity);
   const owner = new Int16Array(width * height).fill(-1);
 
@@ -103,14 +108,15 @@ export function rasterize(parts: readonly Part[], widthA: number, widthB: number
         if (!paint) continue;
         const ramp = MATERIALS[paint.material ?? part.material];
         data[i] = colorIndex(paint.color ?? ramp[paint.tone ?? tone]);
+        lights[i] = paint.glow ? colorIndex(paint.glow) : 0;
         depth[i] = span.exit;
         owner[i] = partIndex;
       }
     }
   });
 
-  addOutline(data, depth, owner, parts, width, height);
-  return cropTop({ width, height, data, originY });
+  addOutline(data, lights, depth, owner, parts, width, height);
+  return cropTop({ width, height, data, lights, originY });
 }
 
 function isShaded(point: Vec, parts: readonly Part[]): boolean {
@@ -123,6 +129,7 @@ function isShaded(point: Vec, parts: readonly Part[]): boolean {
 
 function addOutline(
   data: Uint8Array,
+  lights: Uint8Array,
   depth: Float32Array,
   owner: Int16Array,
   parts: readonly Part[],
@@ -151,11 +158,14 @@ function addOutline(
       if (isEdge) marks.push(i);
     }
   }
-  for (const i of marks) data[i] = ink;
+  for (const i of marks) {
+    data[i] = ink;
+    lights[i] = 0;
+  }
 }
 
 function cropTop(raster: Raster): Raster {
-  const { width, height, data, originY } = raster;
+  const { width, height, data, lights, originY } = raster;
   let firstRow = 0;
   while (
     firstRow < height - 1 &&
@@ -167,6 +177,7 @@ function cropTop(raster: Raster): Raster {
     width,
     height: height - firstRow,
     data: data.slice(firstRow * width),
+    lights: lights.slice(firstRow * width),
     originY: originY - firstRow,
   };
 }

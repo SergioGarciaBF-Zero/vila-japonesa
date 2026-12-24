@@ -111,10 +111,24 @@ Regra: `game/` e `iso/` são funções puras, testáveis, sem acesso ao DOM. `re
 - Paleta fixa de 32 cores em `art/palette.ts`; nenhuma cor fora dela
 - Cada construção deve ser reconhecível pela silhueta e por um detalhe marcante
 - Animações de 2 a 4 quadros: fumaça, água, bandeiras, moedas, poeira de obra
-- Vida na cidade: pessoas e carrinhos pequenos andando pelas ruas
+- Vida na cidade: pessoas e carros pequenos andando pelas ruas
 - A animação de fundo roda a 10 quadros por segundo e para com a aba oculta ou com "menos movimento" ligado no aparelho
 - Moradores olham para onde andam (quatro direções) e dão meia-volta no fim da rua
-- Moradores e carrinhos usam só a metade da frente da rua, para nunca cobrir o que está atrás
+- Moradores andam só na calçada, contornando os quarteirões; nunca pisam no asfalto nem atravessam a rua
+- Carros têm frente e traseira em quatro direções e ficam sempre no asfalto. Na tela, no máximo o cabelo de um morador na calçada da frente passa sobre a lateral do carro (um teste mede isso)
+
+### Ruas e trânsito
+As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela). É só enfeite: não muda a economia nem entra no save.
+- Rua sozinha é simples e estreita, sem linhas. Os carros usam os dois sentidos, mas um sentido de cada vez em cada trecho; rua sem saída recebe um carro por vez.
+- **Duas ruas lado a lado, por pelo menos 2 tiles, viram uma rua de mão dupla**: trânsito pela direita, linha amarela no meio e calçada só por fora. Com 3 ou mais, há várias faixas por sentido, separadas por tracejado claro. Isso vale também para ruas já feitas e se desfaz ao vender uma delas.
+- Cruzamentos não têm linhas. No fim da rua dupla, o carro volta pela outra faixa.
+- Cada carro reserva o tile para onde vai, então dois nunca se tocam. Se um ficar preso por 6 s, some e outro aparece em outro lugar.
+
+### Luz do dia
+- A cor da luz (`art/daylight.ts`) multiplica o mapa inteiro e muda aos poucos, conforme a hora da cidade. É a única exceção à paleta: os sprites não mudam.
+- Interface, balões, avisos e prévia não são tingidos, para continuarem legíveis.
+- À noite, janelas e postes acendem. Cada construção acende e apaga em um horário próprio; os postes ficam acesos até o amanhecer.
+- Uma receita marca o que brilha com `glow` na pintura; construções com PNG próprio não têm luzes.
 
 ### Como produzir os assets
 1. `art/generator.ts` desenha cada sprite pixel a pixel em um canvas fora da tela, a partir de uma receita em dados (área, altura, tipo de telhado, cores, janelas, enfeites).
@@ -129,6 +143,12 @@ Regra: `game/` e `iso/` são funções puras, testáveis, sem acesso ao DOM. `re
 - Sem compras com dinheiro real.
 
 Início: 1.000 moedas, 10 gemas, nível 1.
+
+### Dia da cidade
+- Um dia dura **15 minutos reais** e tem 24 horas. Uma cidade nova começa às 7:00 do dia 1.
+- Fases: madrugada (0h às 5h), manhã (5h às 11h), meio-dia (11h às 14h), tarde (14h às 18h) e noite (18h à meia-noite).
+- O tempo passa também com o jogo fechado, igual aos ciclos. A hora é a mesma em todas as ilhas.
+- É só visual: não muda rendimento, obras, missões nem a recompensa diária, que segue o calendário do aparelho.
 
 ### Regras de rendimento
 - Cada construção pronta inicia um ciclo. Ao terminar, surge um balão de moeda.
@@ -257,7 +277,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 ```
 
 ## 12. Interface e controles
-- Topo: nível e barra de XP, moedas, gemas, população livre/total
+- Topo: nível e barra de XP, moedas, gemas, população livre/total, relógio da cidade com ícone e nome da fase (de 10 em 10 minutos; o número do dia aparece ao parar o mouse em cima)
 - Base: Construir, Mover, Vender, Missões, Ajustes
 - Loja com abas Casas, Empreendimentos, Ruas, Decoração
 - Ao posicionar: prévia fantasma, verde se válido e vermelho se não, com confirmar e cancelar
@@ -278,7 +298,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 Coletas em sequência sobem de tom. Não há música.
 
 ## 14. Salvamento
-- Estado com `version` e funções de migração
+- Estado com `version` e funções de migração (versão atual: 5)
 - Salvar a cada ação relevante, a cada 30 s e ao ocultar a aba
 - Exportar e importar o save como arquivo
 - Save corrompido: guardar cópia e avisar antes de começar outro

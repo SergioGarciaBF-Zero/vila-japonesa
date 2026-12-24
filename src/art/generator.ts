@@ -1,6 +1,6 @@
 import { createDetail, detailVent, isAnimatedDetail } from './details';
 import { noise } from './noise';
-import { darker, rasterize, type Painter, type Part, type Raster } from './raster';
+import { darker, rasterize, type Paint, type Painter, type Part, type Raster } from './raster';
 import type { BuildingArt, Ground, Texture, VolumeArt } from './recipe';
 import { PLAIN_LOOK, recolor, starParts, type Look } from './looks';
 import type { MaterialName } from './palette';
@@ -143,6 +143,17 @@ function hasTextureLine(texture: Texture, u: number, v: number): boolean {
   }
 }
 
+/** Luz de uma janela à noite. Algumas ficam apagadas, sempre as mesmas. */
+function windowGlow(
+  col: number,
+  floor: number,
+  isShine: boolean,
+  isBright: boolean,
+): Pick<Paint, 'glow'> {
+  if (noise(col, floor, 23) > 0.72) return {};
+  return { glow: isShine === isBright ? 'yellowLight' : isBright ? 'yellow' : 'amber' };
+}
+
 function wallPainter(
   volume: VolumeArt,
   min: Vec,
@@ -172,7 +183,11 @@ function wallPainter(
     if (texture === 'glass') {
       if (u % 6 < 1 || v % 7 < 1) return { color: isLit ? 'mist' : 'steel' };
       const shine = (u + v) % 18 < 5;
-      return { color: isLit ? (shine ? 'white' : 'skyLight') : shine ? 'skyLight' : 'blue' };
+      const glow = windowGlow(Math.floor(u / 6), Math.floor(v / 7), shine, isLit);
+      return {
+        color: isLit ? (shine ? 'white' : 'skyLight') : shine ? 'skyLight' : 'blue',
+        ...glow,
+      };
     }
 
     if (windows) {
@@ -194,7 +209,16 @@ function wallPainter(
           return { color: isLit ? 'white' : 'mist' };
         }
         const isShine = du + dv > (width + tall) / 2 - 1;
-        return { color: isLit ? (isShine ? 'skyLight' : 'blue') : isShine ? 'blue' : 'blueDark' };
+        const glow = windowGlow(
+          Math.floor(u / cellWidth),
+          Math.floor(v / cellHeight),
+          isShine,
+          isLit,
+        );
+        return {
+          color: isLit ? (isShine ? 'skyLight' : 'blue') : isShine ? 'blue' : 'blueDark',
+          ...glow,
+        };
       }
     }
 
@@ -265,7 +289,7 @@ function roofPart(
       // Janelinha redonda no sótão, quando há espaço.
       const attic = Math.hypot(p[across] - middle, rise - roofHeight * 0.36);
       if (half > 7 && roofHeight > 9 && attic < 3.2)
-        return { color: attic < 2.2 ? 'blue' : 'white' };
+        return attic < 2.2 ? { color: 'blue', glow: 'yellowLight' } : { color: 'white' };
       return { material: wall, tone };
     }
     if (roofType === 'flat') {

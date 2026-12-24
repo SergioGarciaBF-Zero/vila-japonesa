@@ -1,8 +1,17 @@
-import { grassTile, roadTile, sandTile, SIDE, TERRAIN_VARIANTS, waterTile } from '../art/terrain';
+import {
+  CORNER,
+  grassTile,
+  roadTile,
+  sandTile,
+  SIDE,
+  TERRAIN_VARIANTS,
+  waterTile,
+} from '../art/terrain';
 import { noise } from '../art/noise';
 import { toCanvas } from '../art/sprites';
 import { CHUNK_SIZE } from '../core/config';
 import { isLand, landBounds, type City } from '../game/city';
+import { buildRoadNetwork, laneLines, type LaneLine, type RoadNetwork } from '../game/roads';
 import { gridToWorld, TILE_HEIGHT, TILE_WIDTH, tileKey, type Point } from '../iso/coords';
 
 interface GroundChunk {
@@ -56,9 +65,18 @@ function createWater(): HTMLCanvasElement {
 export function createGroundLayer(): GroundLayer {
   const grass = lazyTiles((variant) => toCanvas(grassTile(variant)));
   const sand = lazyTiles((mask) => toCanvas(sandTile(mask)));
-  const road = lazyTiles((mask) => toCanvas(roadTile(mask)));
+  const road = lazyTiles((key) =>
+    toCanvas(
+      roadTile({
+        sides: key & 15,
+        corners: (key >> 4) & 15,
+        lines: [0, 2, 4, 6].map((shift) => ((key >> (8 + shift)) & 3) as LaneLine),
+      }),
+    ),
+  );
   const cache = new Map<string, GroundChunk>();
   let lastCity: City | null = null;
+  let network: RoadNetwork = new Map();
   let current: readonly GroundChunk[] = [];
 
   const tileImage = (city: City, col: number, row: number): readonly [string, number] | null => {
@@ -75,8 +93,21 @@ export function createGroundLayer(): GroundLayer {
       }
       return false;
     };
-    if (city.roads.has(tileKey(col, row))) {
-      return ['road', sides((c, r) => city.roads.has(tileKey(c, r)))];
+    const road = network.get(tileKey(col, row));
+    if (road) {
+      const isRoad = (c: number, r: number): boolean => network.has(tileKey(c, r));
+      const corner = (dc: number, dr: number, bit: number): number =>
+        isRoad(col + dc, row) && isRoad(col, row + dr) && !isRoad(col + dc, row + dr) ? bit : 0;
+      const corners =
+        corner(-1, -1, CORNER.backAbackB) |
+        corner(1, -1, CORNER.frontAbackB) |
+        corner(-1, 1, CORNER.backAfrontB) |
+        corner(1, 1, CORNER.frontAfrontB);
+      const lines = laneLines(network, road).reduce<number>(
+        (bits, line, i) => bits | (line << (8 + i * 2)),
+        0,
+      );
+      return ['road', sides(isRoad) | (corners << 4) | lines];
     }
     if (land(col, row)) return ['grass', Math.floor(noise(col, row) * TERRAIN_VARIANTS)];
     if (isSand(col, row)) return ['sand', sides((c, r) => land(c, r) || isSand(c, r))];
@@ -121,6 +152,7 @@ export function createGroundLayer(): GroundLayer {
     water: createWater(),
     chunks(city) {
       if (lastCity?.roads === city.roads && lastCity.chunks === city.chunks) return current;
+      if (lastCity?.roads !== city.roads) network = buildRoadNetwork(city.roads);
       lastCity = city;
       const bounds = landBounds(city);
       const result: GroundChunk[] = [];

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { Step } from '../src/game/roads';
 import { buildingVents, generateBuilding, isAnimated } from '../src/art/generator';
-import { cartImage, headingOf, residentImage } from '../src/art/critters';
+import { carImage, headingOf, residentImage } from '../src/art/critters';
 import { pixelText } from '../src/art/pixel-font';
 import { MATERIALS, PALETTE } from '../src/art/palette';
 import { colorIndex, type PixelImage } from '../src/art/raster';
@@ -73,6 +74,17 @@ describe('construções', () => {
     expect(pixel(image, cols * 16, image.height - (cols + rows) * 4)).toBeGreaterThan(0);
   });
 
+  it('à noite, casas e comércios com janelas têm luzes, sempre sobre o desenho', () => {
+    const lit = catalog.items.filter((def) => {
+      const { data, lights } = generateBuilding(def.art, def.footprint);
+      expect(lights).toHaveLength(data.length);
+      expect(lights.every((light, i) => light === 0 || (data[i] ?? 0) > 0)).toBe(true);
+      return lights.some(Boolean);
+    });
+    expect(lit.filter(({ type }) => type !== 'decoration').length).toBeGreaterThan(24);
+    expect(lit.map(({ id }) => id)).toContain('street_lamp');
+  });
+
   it('gera sempre a mesma imagem', () => {
     for (const def of catalog.items) {
       const first = generateBuilding(def.art, def.footprint);
@@ -122,14 +134,14 @@ describe('construções', () => {
 });
 
 describe('figuras pequenas', () => {
-  it('texto, moradores e carrinhos usam só a paleta e têm contorno', () => {
+  it('texto, moradores e carros usam só a paleta e têm contorno', () => {
     const ink = colorIndex('ink');
     const images = [
       pixelText('+1.200', 'yellowLight'),
       residentImage(2, 0),
       residentImage(5, 1),
-      cartImage(1, 'a'),
-      cartImage(3, 'b'),
+      carImage(1, { col: 1, row: 0 }),
+      carImage(3, { col: 0, row: -1 }),
     ];
     for (const image of images) {
       expect(image.data).toHaveLength(image.width * image.height);
@@ -141,7 +153,8 @@ describe('figuras pequenas', () => {
 
 describe('terreno', () => {
   it('preenche o losango inteiro e nada fora dele', () => {
-    const tiles = [grassTile(0), waterTile(1), sandTile(0), roadTile(15), roadTile(3)];
+    const road = roadTile({ sides: 11, corners: 2, lines: [0, 2, 0, 1] });
+    const tiles = [grassTile(0), waterTile(1), sandTile(0), roadTile({}), road];
     for (const tile of tiles) {
       expect(tile.data.filter((value) => value > 0)).toHaveLength(256);
     }
@@ -149,24 +162,19 @@ describe('terreno', () => {
 });
 
 describe('moradores', () => {
-  const here = { col: 5, row: 5 };
   const rowsOf = ({ width, height, data }: PixelImage): number[][] =>
     Array.from({ length: height }, (_, y) => [...data.slice(y * width, (y + 1) * width)]);
 
   it.each([
-    ['direita e frente', { col: 6, row: 5 }, { isLeft: false, isBack: false }],
-    ['esquerda e frente', { col: 5, row: 6 }, { isLeft: true, isBack: false }],
-    ['esquerda e fundo', { col: 4, row: 5 }, { isLeft: true, isBack: true }],
-    ['direita e fundo', { col: 5, row: 4 }, { isLeft: false, isBack: true }],
-  ])('olham para onde andam: %s', (_, to, heading) => {
-    expect(headingOf(here, to)).toEqual(heading);
+    ['direita e frente', { col: 1, row: 0 }, { isLeft: false, isBack: false }],
+    ['esquerda e frente', { col: 0, row: 1 }, { isLeft: true, isBack: false }],
+    ['esquerda e fundo', { col: -1, row: 0 }, { isLeft: true, isBack: true }],
+    ['direita e fundo', { col: 0, row: -1 }, { isLeft: false, isBack: true }],
+  ])('olham para onde andam: %s', (_, step, heading) => {
+    expect(headingOf(step as Step)).toEqual(heading);
   });
 
-  it('dão meia-volta no fim da rua em vez de andar de ré', () => {
-    const end = { col: 6, row: 5 };
-    const going = headingOf(here, end);
-    const returning = headingOf(end, here);
-    expect(returning).toEqual({ isLeft: !going.isLeft, isBack: !going.isBack });
+  it('têm um desenho para cada lado, para nunca andar de ré', () => {
     for (const isBack of [false, true]) {
       const right = residentImage(1, 0, { isLeft: false, isBack });
       const left = residentImage(1, 0, { isLeft: true, isBack });

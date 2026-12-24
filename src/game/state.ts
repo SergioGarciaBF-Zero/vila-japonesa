@@ -1,5 +1,6 @@
 import { NO_CHEST, type ChestState } from './chest';
 import { createCity, type City } from './city';
+import { firstMidnight } from './daytime';
 import { NO_MISSIONS, type MissionState } from './missions';
 
 export interface Settings {
@@ -34,12 +35,14 @@ export interface GameState {
   readonly cities: readonly City[];
   readonly activeCity: number;
   readonly settings: Settings;
+  /** Meia-noite do primeiro dia da cidade; a hora do jogo é contada a partir daqui. */
+  readonly midnight: number;
 }
 
 export const START_COINS = 1000;
 export const START_GEMS = 10;
 
-export function createGameState(): GameState {
+export function createGameState(now = 0): GameState {
   return {
     coins: START_COINS,
     gems: START_GEMS,
@@ -53,6 +56,7 @@ export function createGameState(): GameState {
     cities: [createCity()],
     activeCity: 0,
     settings: { isMuted: false, isTutorialDone: false },
+    midnight: firstMidnight(now),
   };
 }
 

@@ -173,6 +173,7 @@ export const PROPS = {
     stem(a, b, z, z + 13 * size, 0.8, 'dark'),
     ball([a, b, z + 14.5 * size], 2.4, color ?? 'yellow', (_, __, tone) => ({
       tone: tone === 0 ? 0 : 1,
+      glow: tone === 0 ? 'white' : 'yellowLight',
     })),
     stem(a, b, z + 16.5 * size, z + 17.5 * size, 1.4, 'dark'),
   ]),

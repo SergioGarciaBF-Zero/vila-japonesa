@@ -5,9 +5,10 @@ import type { City, PlacedBuilding } from '../game/city';
 import type { Tile } from '../iso/coords';
 import { GOAL_KINDS, NO_MISSIONS, type ActiveMission, type MissionState } from '../game/missions';
 import type { GameState } from '../game/state';
+import { firstMidnight } from '../game/daytime';
 
 /** Versão do formato do save. Ao mudar o formato, some 1 e acrescente uma migração. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 type RawObject = Record<string, unknown>;
 
@@ -36,6 +37,8 @@ const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {
     ...save,
     settings: { ...asObject(save['settings'], 'settings'), isTutorialDone: true },
   }),
+  // 5: hora do dia. Cidades antigas continuam de manhã.
+  4: (save) => ({ ...save, midnight: firstMidnight(asNumber(save['savedAt'], 'savedAt', 0)) }),
 };
 
 export class SaveError extends Error {
@@ -237,6 +240,7 @@ export function parseSave(text: string, catalog: Catalog): LoadedSave {
         isMuted: asBoolean(settings['isMuted'], 'settings.isMuted'),
         isTutorialDone: asBoolean(settings['isTutorialDone'], 'settings.isTutorialDone'),
       },
+      midnight: asNumber(raw['midnight'], 'midnight'),
     },
   };
 }

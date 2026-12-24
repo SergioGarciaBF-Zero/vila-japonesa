@@ -1,5 +1,6 @@
 import type { IconName } from '../art/icons';
 import type { Game } from '../core/game';
+import { clockText } from '../game/daytime';
 import { cityPopulation } from '../game/production';
 import { xpForNextLevel } from '../game/progression';
 import { button, el, iconImage } from './dom';
@@ -40,9 +41,25 @@ export function createHud(
   const coins = createCounter('coin', 'Moedas');
   const gems = createCounter('gem', 'Gemas');
   const people = createCounter('person', 'Habitantes livres / total');
-  root.append(levelBox, coins.element, gems.element, people.element, island, gift);
+  const time = el('span', 'counter-value');
+  const clock = el('div', 'counter clock', iconImage(game.dayTime.phase.id), time);
+  let shownPhase = game.dayTime.phase;
+  root.append(levelBox, coins.element, gems.element, people.element, clock, island, gift);
+
+  const updateClock = (): void => {
+    const { day, hour, phase } = game.dayTime;
+    const text = `${clockText(hour)} ${phase.name}`;
+    if (time.textContent === text) return;
+    time.textContent = text;
+    clock.title = `Dia ${formatNumber(day)}`;
+    clock.setAttribute('aria-label', `${clock.title}, ${text}`);
+    if (phase === shownPhase) return;
+    shownPhase = phase;
+    clock.firstElementChild?.replaceWith(iconImage(phase.id));
+  };
 
   const update = (): void => {
+    updateClock();
     const { state, city, catalog } = game;
     const { total, used } = cityPopulation(city, catalog);
     const needed = xpForNextLevel(state.level);

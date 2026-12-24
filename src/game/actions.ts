@@ -49,6 +49,7 @@ export function shiftStateTime(state: GameState, deltaMs: number): GameState {
     ...state,
     cities: state.cities.map((city) => shiftCityTime(city, deltaMs)),
     chest: { ...state.chest, nextAt: state.chest.nextAt + deltaMs },
+    midnight: state.midnight + deltaMs,
   };
 }
 

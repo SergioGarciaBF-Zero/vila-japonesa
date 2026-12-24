@@ -1,8 +1,9 @@
-import { gridToWorld, type Tile } from '../iso/coords';
+import { CAR_LENGTH, CAR_WIDTH, signOf, type Step } from '../game/roads';
+import { gridToWorld } from '../iso/coords';
 import { block } from './detail-kit';
 import type { ColorName, MaterialName } from './palette';
 import { colorIndex, rasterize, type Part, type PixelImage, type Raster } from './raster';
-import { disc } from './solids';
+import type { Vec } from './solids';
 
 /** Cores de roupa e de cabelo dos moradores. */
 const OUTFITS: readonly (readonly [hair: ColorName, shirt: ColorName, legs: ColorName])[] = [
@@ -30,11 +31,10 @@ export interface Heading {
   readonly isBack: boolean;
 }
 
-/** Direção na tela de quem vai do tile `from` para o vizinho `to`. */
-export function headingOf(from: Tile, to: Tile): Heading {
-  const start = gridToWorld(from.col, from.row);
-  const end = gridToWorld(to.col, to.row);
-  return { isLeft: end.x < start.x, isBack: end.y < start.y };
+/** Direção na tela de quem anda para o tile vizinho `step`. */
+export function headingOf({ col, row }: Step): Heading {
+  const { x, y } = gridToWorld(col, row);
+  return { isLeft: x < 0, isBack: y < 0 };
 }
 
 /** Morador visto de longe, em dois passos e quatro direções. */
@@ -76,36 +76,45 @@ export function residentImage(
   return { width, height, data };
 }
 
-const CART_COLORS: readonly MaterialName[] = ['red', 'blue', 'yellow', 'green', 'purple'];
-export const CART_KINDS = CART_COLORS.length;
+const CAR_COLORS: readonly MaterialName[] = ['red', 'blue', 'yellow', 'green', 'purple'];
+export const CAR_KINDS = CAR_COLORS.length;
 
-/** Carrinho no centro de um tile, andando ao longo de `axis`. */
-export function cartImage(kind: number, axis: 'a' | 'b'): Raster {
-  const color = CART_COLORS[kind % CART_COLORS.length] ?? 'red';
-  const place = (u0: number, v0: number, u1: number, v1: number, z0: number, z1: number) =>
-    axis === 'a'
-      ? ([
-          [8 + u0, 8 + v0, z0],
-          [8 + u1, 8 + v1, z1],
-        ] as const)
-      : ([
-          [8 + v0, 8 + u0, z0],
-          [8 + v1, 8 + u1, z1],
-        ] as const);
-  const [bodyMin, bodyMax] = place(-5, -2.5, 5, 2.5, 1.2, 4);
-  const [topMin, topMax] = place(-3, -2, 3, 2, 4, 6.5);
+/** Carro no centro de um tile, virado para `heading`: faróis na frente e lanternas atrás. */
+export function carImage(kind: number, heading: Step): Raster {
+  const color = CAR_COLORS[kind % CAR_COLORS.length] ?? 'red';
+  const isAlongA = heading.col !== 0;
+  const sign = signOf(heading);
+  const half = { length: CAR_LENGTH * 8, width: CAR_WIDTH * 8 };
+  /** Ponto do tile: `u` cresce para a frente do carro e `v` para o lado. */
+  const at = (u: number, v: number, z: number): Vec =>
+    isAlongA ? [8 + u * sign, 8 + v, z] : [8 + v, 8 + u * sign, z];
+  const part = (
+    [u0, u1]: readonly [number, number],
+    v: number,
+    [z0, z1]: readonly [number, number],
+  ): readonly [Vec, Vec] => {
+    const [p, q] = [at(u0, -v, z0), at(u1, v, z1)];
+    return [
+      [Math.min(p[0], q[0]), Math.min(p[1], q[1]), z0],
+      [Math.max(p[0], q[0]), Math.max(p[1], q[1]), z1],
+    ];
+  };
+  const [bodyMin, bodyMax] = part([-half.length, half.length], half.width, [0.8, 2.8]);
+  const [cabMin, cabMax] = part(
+    [-half.length + 0.8, half.length - 2.4],
+    half.width - 0.3,
+    [2.8, 4.6],
+  );
+  const along = isAlongA ? 0 : 1;
   const parts: Part[] = [
-    block(bodyMin, bodyMax, color),
-    block(topMin, topMax, 'white', (p, normal, tone) =>
-      normal[2] < 0.5 && p[2] < 5.8 ? { color: tone < 2 ? 'skyLight' : 'blue' } : { tone },
+    block(bodyMin, bodyMax, color, (p, normal, tone) => {
+      if (p[2] < 1.6) return { material: 'dark', tone: 1 };
+      if (Math.abs(normal[along]) < 0.5 || p[2] > 2.5) return { tone };
+      return { color: normal[along] * sign > 0 ? 'yellowLight' : 'red' };
+    }),
+    block(cabMin, cabMax, color, (p, normal, tone) =>
+      normal[2] < 0.5 && p[2] < 4.3 ? { color: tone < 2 ? 'skyLight' : 'blue' } : { tone },
     ),
-    ...[-3, 3].map((u): Part => ({
-      solid:
-        axis === 'a'
-          ? disc([8 + u, 10.5, 1.6], 1.6, 1.2, 'b')
-          : disc([10.5, 8 + u, 1.6], 1.6, 1.2, 'a'),
-      material: 'dark',
-    })),
   ];
   return rasterize(parts, 16, 16);
 }

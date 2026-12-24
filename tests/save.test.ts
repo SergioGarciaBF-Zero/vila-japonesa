@@ -3,6 +3,7 @@ import { SAVE_KEY } from '../src/core/config';
 import { Game } from '../src/core/game';
 import { parseSave, SaveError } from '../src/core/save';
 import { loadFrom, saveTo } from '../src/core/storage';
+import { dayTime } from '../src/game/daytime';
 import { testCatalog, testData, testItem } from './helpers';
 
 const data = testData([testItem('house', 2, 2, { cost: { coins: 100 }, buildSeconds: 9 })]);
@@ -40,6 +41,15 @@ describe('save', () => {
     change(save);
     return JSON.stringify(save);
   };
+
+  it('cidades de antes das fases do dia continuam de manhã', () => {
+    const old = edit((save) => {
+      save['version'] = 4;
+      delete save['midnight'];
+    });
+    const { state, savedAt } = parseSave(old, catalog);
+    expect(dayTime(state.midnight, savedAt)).toMatchObject({ day: 1, phase: { id: 'morning' } });
+  });
 
   it.each([
     ['texto qualquer', 'oi'],

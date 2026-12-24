@@ -1,3 +1,4 @@
+import { tintAt } from '../art/daylight';
 import { ICONS } from '../art/icons';
 import { PALETTE, type ColorName } from '../art/palette';
 import { toCanvas, type BuildingSprite, type SpriteStore } from '../art/sprites';
@@ -17,6 +18,8 @@ import {
 } from '../iso/coords';
 import { puff } from './effects';
 import { createGroundLayer } from './ground';
+import { createNightLights } from './night';
+import type { WalkerSprite } from './walkers';
 
 export interface SceneBuilding {
   readonly id: number;
@@ -34,6 +37,14 @@ type DrawImage = (image: HTMLCanvasElement, worldX: number, worldY: number) => v
 
 /** Camada extra que sabe se desenhar no mundo. */
 export type Layer = (drawImage: DrawImage) => void;
+
+/** Diz se a construção fica na frente de quem está em um tile de rua, e não ao lado. */
+function isInFront({ col, row, cols, rows }: Area, tile: Tile): boolean {
+  if (col <= tile.col && row <= tile.row) return false;
+  // Faixa vertical da tela que a construção ocupa, com folga para a largura de um carro.
+  const across = tile.col - tile.row;
+  return across > col - row - rows - 1 && across < col + cols - row + 1;
+}
 
 export interface WorldScene {
   readonly camera: Camera;
@@ -56,8 +67,10 @@ export interface WorldScene {
   readonly selectedChunk: Tile | null;
   /** Quadro da animação ambiente; parado, nada se mexe. */
   readonly frame: number;
-  /** Moradores e carrinhos, sobre a rua e atrás das construções. */
-  readonly walkers: Layer;
+  /** Moradores e carros, de trás para frente. */
+  readonly walkers: readonly WalkerSprite[];
+  /** Hora na cidade, de 0 a 24: dá a cor da luz. */
+  readonly hour: number;
   /** Efeitos por cima de tudo. */
   readonly effects: Layer;
 }
@@ -99,7 +112,11 @@ function drawSmoke(
   }
 }
 
-export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
+export function createWorldRenderer(
+  sprites: SpriteStore,
+  /** Construções que ficam acesas a noite toda. */
+  isLamp: (defId: string) => boolean,
+): WorldRenderer {
   const ground = createGroundLayer();
   const hoverSprite = toCanvas(outlineTile('white'));
   const validTile = toCanvas(checkerTile('greenDark'));
@@ -114,6 +131,17 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
 
   const spriteOf = ({ defId, area, status, look }: SceneBuilding): BuildingSprite =>
     status === 'building' ? sprites.construction(area.cols, area.rows) : sprites.get(defId, look);
+
+  /** Moradores e carros por posição na lista de construções; -1 é depois de todas. */
+  let passersBy = new Map<number, WalkerSprite[]>();
+  let lastWalkers: readonly WalkerSprite[] | null = null;
+  let lastBuildings: readonly SceneBuilding[] | null = null;
+
+  const nightLights = createNightLights(
+    spriteOf,
+    (sprite, { area }) => spritePosition(sprite, area),
+    isLamp,
+  );
 
   const chestPosition = ({ col, row }: Tile): Point => {
     const center = gridToWorld(col + 0.5, row + 0.5);
@@ -238,9 +266,24 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
       }
       if (hoverTile) drawTile(hoverSprite, hoverTile.col, hoverTile.row);
 
-      scene.walkers(drawImage);
+      // Cada um é desenhado logo antes da primeira construção que está na frente dele.
+      if (scene.walkers !== lastWalkers || buildings !== lastBuildings) {
+        lastWalkers = scene.walkers;
+        lastBuildings = buildings;
+        passersBy = new Map();
+        for (const walker of scene.walkers) {
+          const next = buildings.findIndex(({ area }) => isInFront(area, walker.tile));
+          const list = passersBy.get(next);
+          if (list) list.push(walker);
+          else passersBy.set(next, [walker]);
+        }
+      }
+      const drawPassersBy = (next: number): void => {
+        for (const { image, x, y } of passersBy.get(next) ?? []) drawImage(image, x, y);
+      };
 
-      for (const building of buildings) {
+      buildings.forEach((building, index) => {
+        drawPassersBy(index);
         const { id, area } = building;
         const sprite = spriteOf(building);
         const { x, y } = spritePosition(sprite, area);
@@ -260,6 +303,17 @@ export function createWorldRenderer(sprites: SpriteStore): WorldRenderer {
           drawSmoke(drawImage, left.x + 10, left.y, scene.frame + id * 5, 'cream');
           drawSmoke(drawImage, right.x - 10, right.y, scene.frame + id * 5 + 9, 'cream');
         }
+      });
+      drawPassersBy(-1);
+
+      // A luz do dia tinge só o mapa: balões, avisos e a prévia continuam bem visíveis.
+      const tint = tintAt(scene.hour);
+      if (tint.some((part) => part < 255)) {
+        context.globalCompositeOperation = 'multiply';
+        context.fillStyle = `rgb(${tint.join(' ')})`;
+        context.fillRect(0, 0, view.width, view.height);
+        context.globalCompositeOperation = 'source-over';
+        nightLights.draw(drawImage, buildings, scene.hour, { min, max });
       }
 
       for (const building of buildings) {

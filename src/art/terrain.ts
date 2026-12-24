@@ -1,6 +1,7 @@
 import type { ColorName } from './palette';
 import { colorIndex, type PixelImage } from './raster';
 import { noise } from './noise';
+import { SIDEWALK, type LaneLine } from '../game/roads';
 import { TILE_HEIGHT, TILE_WIDTH, worldToGridExact } from '../iso/coords';
 
 /** Vizinhos de um tile, em bits: qual lado encosta em algo do mesmo tipo. */
@@ -58,18 +59,39 @@ export function waterTile(variant: number, frame = 0): PixelImage {
   });
 }
 
-/** Rua com calçada nos lados sem continuação. `mask` marca os lados com rua. */
-export function roadTile(mask: number): PixelImage {
-  const isStraightA = mask === (SIDE.backA | SIDE.frontA);
-  const isStraightB = mask === (SIDE.backB | SIDE.frontB);
+/** Esquinas de um tile, em bits: em quais há calçada entre duas ruas. */
+export const CORNER = { backAbackB: 1, frontAbackB: 2, backAfrontB: 4, frontAfrontB: 8 } as const;
+
+export interface RoadShape {
+  /** Lados que continuam em outra rua (`SIDE`). */
+  readonly sides: number;
+  /** Esquinas com calçada (`CORNER`). */
+  readonly corners: number;
+  /** Linha pintada nos lados [frontA, frontB, backA, backB]. */
+  readonly lines: readonly LaneLine[];
+}
+
+const NO_LINES: readonly LaneLine[] = [0, 0, 0, 0];
+
+/** Rua com calçada nos lados sem continuação e as linhas que separam as faixas. */
+export function roadTile({ sides, corners = 0, lines = NO_LINES }: Partial<RoadShape>): PixelImage {
+  const walk = SIDEWALK * 16;
   return paintTile((a, b) => {
-    // Nos cruzamentos, os cantos entre duas ruas também têm um pedaço de calçada.
-    const corner = Math.max(Math.min(a, 16 - a), Math.min(b, 16 - b));
-    const distance = Math.min(edgeDistance(a, b, mask), corner < 3 ? corner : 16);
-    if (distance < 3) return distance < 1 ? 'steel' : 'creamLight';
-    if (distance < 4) return 'steel';
-    if (isStraightA && Math.abs(b - 8) < 0.8 && a % 8 < 4) return 'yellowLight';
-    if (isStraightB && Math.abs(a - 8) < 0.8 && b % 8 < 4) return 'yellowLight';
+    let distance = edgeDistance(a, b, sides ?? 0);
+    const cornerAt = (bit: number, da: number, db: number): void => {
+      if (corners & bit) distance = Math.min(distance, Math.max(da, db));
+    };
+    cornerAt(CORNER.backAbackB, a, b);
+    cornerAt(CORNER.frontAbackB, 16 - a, b);
+    cornerAt(CORNER.backAfrontB, a, 16 - b);
+    cornerAt(CORNER.frontAfrontB, 16 - a, 16 - b);
+    if (distance < walk) return distance < 1 || distance > walk - 1 ? 'steel' : 'creamLight';
+    const gaps = [16 - a, 16 - b, a, b];
+    for (const [i, line] of lines.entries()) {
+      if (line === 0 || (gaps[i] ?? 16) >= 1) continue;
+      if (line === 2) return 'yellow';
+      if ((i % 2 === 0 ? b : a) % 8 < 4) return 'mist';
+    }
     return 'slate';
   });
 }

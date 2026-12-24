@@ -16,6 +16,7 @@ import {
 import { getBuildingDef, type BuildingDef, type Catalog } from '../game/catalog';
 import { openChest, updateChest } from '../game/chest';
 import type { City } from '../game/city';
+import { dayTime, type DayTime } from '../game/daytime';
 import { buyIsland, expandCity, visitIsland } from '../game/expansion';
 import { claimMission, fillMissions, isMissionDone, swapMission } from '../game/missions';
 import {
@@ -79,7 +80,7 @@ export class Game {
     save: LoadedSave | null = null,
   ) {
     this.catalog = data.catalog;
-    this.current = fillMissions(save?.state ?? createGameState(), data);
+    this.current = fillMissions(save?.state ?? createGameState(clock()), data);
     this.lastSeen = save?.savedAt ?? clock();
     this.act(null, (state, now) => this.advance(state, now));
   }
@@ -119,6 +120,12 @@ export class Game {
       );
       if (isDone) this.emit({ type: 'finished', buildingId: id });
     }
+  }
+
+  /** Dia, hora e fase do dia na cidade. */
+  get dayTime(): DayTime {
+    const now = this.now();
+    return dayTime(this.current.midnight, now);
   }
 
   problemWith(defId: string): PurchaseProblem | null {
@@ -274,7 +281,7 @@ export class Game {
   }
 
   reset(): void {
-    this.act({ type: 'island' }, () => createGameState());
+    this.act({ type: 'island' }, (_, now) => createGameState(now));
   }
 
   private advance(state: GameState, now: number): GameState {

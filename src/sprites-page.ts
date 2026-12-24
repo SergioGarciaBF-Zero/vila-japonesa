@@ -1,8 +1,9 @@
-import { RESIDENT_KINDS, residentImage } from './art/critters';
+import { CAR_KINDS, carImage, RESIDENT_KINDS, residentImage } from './art/critters';
 import { FRAMES } from './art/frames';
 import { ICONS } from './art/icons';
 import { PALETTE } from './art/palette';
 import { createSpriteStore, toCanvas } from './art/sprites';
+import { STEPS } from './game/roads';
 import { grassTile, roadTile, sandTile, TERRAIN_VARIANTS, waterTile } from './art/terrain';
 import { loadGameData } from './core/data';
 
@@ -56,6 +57,12 @@ function render(): void {
     }
   }
 
+  const nights = addSection('Luzes da noite');
+  for (const def of catalog.items) {
+    const { lights } = sprites.get(def.id);
+    if (lights) addFigure(nights, enlarge(lights), def.name);
+  }
+
   const icons = addSection('Ícones');
   for (const [name, icon] of Object.entries(ICONS)) addFigure(icons, enlarge(toCanvas(icon)), name);
 
@@ -70,6 +77,14 @@ function render(): void {
     }
   }
 
+  const cars = addSection('Carros');
+  const directions = ['direita', 'esquerda', 'esquerda, de costas', 'direita, de costas'];
+  for (let kind = 0; kind < CAR_KINDS; kind++) {
+    STEPS.forEach((step, i) => {
+      addFigure(cars, enlarge(toCanvas(carImage(kind, step))), directions[i] ?? '');
+    });
+  }
+
   const frames = addSection('Molduras da interface');
   for (const [name, frame] of Object.entries(FRAMES)) {
     addFigure(frames, enlarge(toCanvas(frame)), name);
@@ -82,8 +97,13 @@ function render(): void {
   }
   for (const mask of [0, 3, 5, 12, 15]) {
     addFigure(terrain, enlarge(toCanvas(sandTile(mask))), `areia ${mask}`);
-    addFigure(terrain, enlarge(toCanvas(roadTile(mask))), `rua ${mask}`);
+    addFigure(terrain, enlarge(toCanvas(roadTile({ sides: mask }))), `rua ${mask}`);
   }
+  const lanes = { 'mão dupla': [0, 2, 0, 0], 'duas faixas': [0, 1, 0, 0] } as const;
+  for (const [name, lines] of Object.entries(lanes)) {
+    addFigure(terrain, enlarge(toCanvas(roadTile({ sides: 11, lines }))), name);
+  }
+  addFigure(terrain, enlarge(toCanvas(roadTile({ sides: 15, corners: 15 }))), 'cruzamento');
 
   const palette = addSection(`Paleta (${Object.keys(PALETTE).length} cores)`);
   for (const [name, hex] of Object.entries(PALETTE)) {

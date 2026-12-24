@@ -5,7 +5,7 @@ import { PHASES } from './detail-kit';
 import { buildingVents, generateBuilding, isAnimated } from './generator';
 import { PLAIN_LOOK, type Look } from './looks';
 import { PALETTE, type ColorName } from './palette';
-import { colorHex, type PixelImage } from './raster';
+import { colorHex, type PixelImage, type Raster } from './raster';
 import { parseArt, type BuildingArt } from './recipe';
 
 /** Sprite de construção. A base central encosta no vértice inferior da área ocupada. */
@@ -17,6 +17,8 @@ export interface BuildingSprite {
   readonly outline: HTMLCanvasElement;
   /** Versão quadriculada, para a prévia: deixa ver o que está atrás. */
   readonly ghost: HTMLCanvasElement;
+  /** Só as janelas e lâmpadas acesas, ou `null` se nada brilha. */
+  readonly lights: HTMLCanvasElement | null;
   readonly width: number;
   readonly height: number;
   /** Coluna do sprite que fica sobre o vértice inferior da área. */
@@ -92,7 +94,7 @@ function paintWhere(
 function createSprite(
   image: HTMLCanvasElement,
   anchorX: number,
-  extras: Partial<Pick<BuildingSprite, 'frames' | 'vents'>> = {},
+  extras: Partial<Pick<BuildingSprite, 'frames' | 'vents'>> & { readonly raster?: Raster } = {},
 ): BuildingSprite {
   const { width, height } = image;
   const context = image.getContext('2d');
@@ -105,6 +107,8 @@ function createSprite(
   let outline: HTMLCanvasElement | null = null;
   let ghost: HTMLCanvasElement | null = null;
   let url: string | null = null;
+  const { raster } = extras;
+  let lights: HTMLCanvasElement | null = null;
   return {
     image,
     width,
@@ -125,6 +129,10 @@ function createSprite(
           isOpaque(x, y) &&
           !(isOpaque(x - 1, y) && isOpaque(x + 1, y) && isOpaque(x, y - 1) && isOpaque(x, y + 1)),
       ));
+    },
+    get lights() {
+      if (!raster?.lights.some(Boolean)) return null;
+      return (lights ??= toCanvas({ width, height, data: raster.lights }));
     },
     get ghost() {
       if (ghost) return ghost;
@@ -237,7 +245,8 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
       const cached = cache.get(key);
       if (cached) return cached;
       const def = getBuildingDef(catalog, defId);
-      const first = toCanvas(generateBuilding(def.art, def.footprint, look));
+      const raster = generateBuilding(def.art, def.footprint, look);
+      const first = toCanvas(raster);
       const frames = [first];
       if (isAnimated(def.art)) {
         // Os outros quadros vêm depois; até lá a construção só fica parada.
@@ -250,7 +259,7 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
         }
       }
       const vents = buildingVents(def.art, def.footprint);
-      const sprite = createSprite(first, def.footprint[0] * 16, { frames, vents });
+      const sprite = createSprite(first, def.footprint[0] * 16, { frames, vents, raster });
       cache.set(key, sprite);
       return sprite;
     },

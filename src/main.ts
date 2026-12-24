@@ -1,3 +1,4 @@
+import { tintAt } from './art/daylight';
 import { PLAIN_LOOK, type Look } from './art/looks';
 import { createSpriteStore } from './art/sprites';
 import { GAME_NAME, SAVE_KEY } from './core/config';
@@ -99,7 +100,10 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   const game = new Game(data, Date.now, save);
   const editor = new Editor(game, onChange);
   const sprites = createSpriteStore(catalog, invalidate);
-  const renderer = createWorldRenderer(sprites);
+  const renderer = createWorldRenderer(
+    sprites,
+    (defId) => getBuildingDef(catalog, defId).type === 'decoration',
+  );
   let bounds = landBounds(game.city);
 
   let view: ViewSize = { width: canvas.width, height: canvas.height };
@@ -119,6 +123,8 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   const effects = createEffects();
   /** Quadro das animações ambiente; não anda se o jogador pediu menos movimento. */
   let ambientFrame = 0;
+  /** Cor da luz no último desenho, para redesenhar quando ela mudar mesmo sem animação. */
+  let lightDrawn = '';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let sceneBuildings: readonly SceneBuilding[] = [];
@@ -258,9 +264,8 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       hoverTile: hoverTile(camera),
       selectedId,
       frame: ambientFrame,
-      walkers: (drawImage) => {
-        walkers.draw(drawImage, ambientFrame);
-      },
+      walkers: walkers.sprites,
+      hour: game.dayTime.hour,
       effects: (drawImage) => {
         effects.draw(drawImage, performance.now());
       },
@@ -274,6 +279,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
         isValid: preview.check === 'ok' && preview.problem === null,
       },
     });
+    lightDrawn = tintAt(game.dayTime.hour).join();
     debug?.countFrame();
   }
 
@@ -522,7 +528,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
 
   function update(): void {
     game.tick();
-    if (refreshStatuses()) invalidate();
+    if (refreshStatuses() || tintAt(game.dayTime.hour).join() !== lightDrawn) invalidate();
     toolbar.update();
     hud.update();
   }
@@ -533,7 +539,12 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   window.setInterval(() => {
     if (document.hidden || reducedMotion.matches) return;
     ambientFrame++;
-    walkers.step(game.city, cityPopulation(game.city, catalog).total, AMBIENT_MS / 1000);
+    walkers.step(
+      game.city.roads,
+      cityPopulation(game.city, catalog).total,
+      AMBIENT_MS / 1000,
+      ambientFrame,
+    );
     invalidate();
   }, AMBIENT_MS);
 
