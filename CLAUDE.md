@@ -49,7 +49,7 @@ Passos feitos uma única vez, por uma pessoa. O Claude só deve ajudar neles se 
 - Salvamento em localStorage; sem servidor
 - Zero dependências de runtime
 
-Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run check` (tipos + lint + testes), `npm run simulate` (balanceamento), `npm run icons` (refaz os ícones do aplicativo a partir dos sprites).
+Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run check` (tipos + lint + testes), `npm run simulate` (balanceamento), `npm run icons` (refaz os ícones do aplicativo a partir dos sprites), `npm run font` (refaz a fonte da interface).
 
 ### Metas de desempenho
 - Build final abaixo de 500 KB compactado
@@ -62,9 +62,9 @@ Medições da F9 (Chrome sem placa de vídeo, build de produção, 500 construç
 
 | Meta | Medido |
 |------|--------|
-| Menos de 500 KB compactado | 53 KB no total |
-| Menos de 2 s em 4G | 0,7 s com cidade nova; 1,3 s com 500 construções, mesmo em 4G lento |
-| 60 fps (até 16,7 ms de trabalho por quadro) | 95% dos quadros em até 5 ms no computador e 11 ms no celular |
+| Menos de 500 KB compactado | 59 KB no total |
+| Menos de 2 s em 4G | 1,0 a 1,4 s com cidade nova; 1,6 a 1,9 s com 500 construções, com o computador de teste ocupado |
+| 60 fps (até 16,7 ms de trabalho por quadro) | 95% dos quadros em até 5 ms no computador e 11 ms no celular. Com o computador de teste ocupado, o celular no zoom mais distante passou do limite (cerca de 30 ms) |
 | Aba oculta | nenhum quadro desenhado |
 
 Ainda não foi medido em um celular de verdade.
@@ -265,6 +265,12 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Tutorial curto: construir casa, abrir rua, coletar, construir comércio. O passo é deduzido do estado da cidade, dá para pular, e quem já tem cidade não o vê
 - O jogo pode ser instalado e abre sem internet: o build gera um `sw.js` que guarda todos os arquivos e troca tudo a cada versão nova
 - Teclado: setas/WASD movem, +/- zoom, Esc cancela
+
+### Aparência da interface
+- Toda a interface é pixel art: fonte, molduras, botões, barras e ícones.
+- A medida básica é `--px`, um pixel desenhado. `ui/skin.ts` escolhe quantos pixels do aparelho ela ocupa, sempre um número inteiro. No CSS, usar `calc(N * var(--px))` para tamanhos e espaços.
+- **Fonte**: as letras ficam em `art/ui-font.ts`; depois de mudar, rodar `npm run font`. Um teste acusa letra que faltar. Só há um tamanho de texto e o dobro dele nos títulos.
+- **Molduras**: `art/frames.ts`, só com cores da paleta. Os ícones ficam em `art/icons.ts`.
 
 ## 13. Áudio
 Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar salvo, em Ajustes.

@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "node scripts/test.mjs",
     "icons": "node scripts/icons.mjs",
+    "font": "node scripts/font.mjs",
     "simulate": "node scripts/simulate.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",

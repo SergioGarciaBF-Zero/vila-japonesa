@@ -10,6 +10,11 @@ const SYMBOLS: Readonly<Record<string, ColorName>> = {
   S: 'slate',
   c: 'creamLight',
   C: 'cream',
+  t: 'tan',
+  p: 'pinkLight',
+  P: 'pink',
+  v: 'purpleLight',
+  V: 'purple',
   o: 'woodLight',
   O: 'wood',
   D: 'woodDark',
@@ -27,7 +32,8 @@ const SYMBOLS: Readonly<Record<string, ColorName>> = {
   M: 'greenDark',
 };
 
-function draw(...rows: string[]): PixelImage {
+/** Desenho escrito em texto, um símbolo por pixel. */
+export function drawSymbols(...rows: string[]): PixelImage {
   const width = rows[0]?.length ?? 0;
   const data = new Uint8Array(width * rows.length);
   rows.forEach((row, y) => {
@@ -38,6 +44,8 @@ function draw(...rows: string[]): PixelImage {
   });
   return { width, height: rows.length, data };
 }
+
+const draw = drawSymbols;
 
 /** Copia `top` sobre `base`, com o canto em (x, y). */
 function stack(base: PixelImage, top: PixelImage, x: number, y: number): PixelImage {
@@ -188,6 +196,83 @@ export const ICONS = {
     person,
     2,
     2,
+  ),
+  gift: draw(
+    '..kkk.kkk..',
+    '.kyykkkyyk.',
+    '.kkyykyykk.',
+    'kkkkkkkkkkk',
+    'kddryYarrRk',
+    'kkkkkkkkkkk',
+    '.kdryYarRk.',
+    '.kdryYarRk.',
+    '.kdryYarRk.',
+    '.kkkkkkkkk.',
+  ),
+  build: draw(
+    '..kkkkkkkk.',
+    '.kmmsssssSk',
+    'kmmssssssSk',
+    'kssSSSSSSSk',
+    '.kkkkoOkkk.',
+    '....koOk...',
+    '....koOk...',
+    '....koOk...',
+    '....koOk...',
+    '....kODk...',
+    '.....kk....',
+  ),
+  move: draw(
+    '.....k.....',
+    '....kgk....',
+    '...kgbbk...',
+    '..kkkbkkk..',
+    '.kgkkbkkbk.',
+    'kgbbbbbbbBk',
+    '.kbkkbkkBk.',
+    '..kkkbkkk..',
+    '...kbBBk...',
+    '....kBk....',
+    '.....k.....',
+  ),
+  sell: draw(
+    '...kkkkk...',
+    '...koOOk...',
+    '....kkk....',
+    '...koOOk...',
+    '..kooOOOk..',
+    '.kooyyYOOk.',
+    '.kooyyYOOk.',
+    '.kooyyYODk.',
+    '.koOOOOODk.',
+    '..kOOODDk..',
+    '...kkkkk...',
+  ),
+  missions: draw(
+    '.kkkkkkkkk.',
+    '.kwwwwwwmk.',
+    '.kwNwSSSmk.',
+    '.kwwwwwwmk.',
+    '.kwNwSSSmk.',
+    '.kwwwwwwmk.',
+    '.kwrwSSSmk.',
+    '.kwwwwwwmk.',
+    '.kwwwwwwmk.',
+    '.kmmmmmmsk.',
+    '.kkkkkkkkk.',
+  ),
+  settings: draw(
+    '....kkk....',
+    '.kkkkmkkkk.',
+    '.kmmmmmssk.',
+    '.kmmkkkssk.',
+    'kkmk...kskk',
+    'kmmk...ksSk',
+    'kkmk...kskk',
+    '.kmskkkSSk.',
+    '.kssssSSSk.',
+    '.kkkkSkkkk.',
+    '....kkk....',
   ),
   coinBubble: stack(bubble, coin, 3, 2),
 } as const;

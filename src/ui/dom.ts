@@ -1,5 +1,6 @@
 import { ICONS, type IconName } from '../art/icons';
-import { toCanvas } from '../art/sprites';
+import { toCanvas, type BuildingSprite } from '../art/sprites';
+import { fitScale } from './skin';
 
 type Child = Node | string | null | false;
 
@@ -42,17 +43,31 @@ export function button({
 
 const iconUrls = new Map<IconName, string>();
 
-/** Ícone do jogo como imagem, ampliado em múltiplos inteiros para não borrar. */
-export function iconImage(name: IconName, scale = 2): HTMLImageElement {
+/** Ícone do jogo como imagem. `scale` é inteiro, em pixels da interface, para não borrar. */
+export function iconImage(name: IconName, scale = 1): HTMLImageElement {
   const source = ICONS[name];
   const url = iconUrls.get(name) ?? toCanvas(source).toDataURL();
   iconUrls.set(name, url);
   const image = el('img', 'icon');
   image.src = url;
   image.alt = '';
-  image.width = source.width * scale;
-  image.height = source.height * scale;
+  image.style.width = `calc(${source.width * scale} * var(--px))`;
+  image.style.height = `calc(${source.height * scale} * var(--px))`;
   return image;
+}
+
+/** Maior espaço para o desenho de uma construção, em pixels da interface. */
+const PICTURE_WIDTH = 86;
+const PICTURE_HEIGHT = 100;
+
+/** Desenho de uma construção, sempre em ampliação inteira. */
+export function buildingPicture({ image, url }: BuildingSprite): HTMLImageElement {
+  const picture = el('img', 'card-picture');
+  picture.src = url;
+  picture.alt = '';
+  const scale = fitScale(image, PICTURE_WIDTH, PICTURE_HEIGHT);
+  picture.style.width = `${(image.width * scale) / window.devicePixelRatio}px`;
+  return picture;
 }
 
 /** Ícone seguido de texto, como em "moeda 120". */

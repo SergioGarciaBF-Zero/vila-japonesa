@@ -1,3 +1,4 @@
+import type { IconName } from '../art/icons';
 import type { Editor, Mode, Tool } from '../core/editor';
 import type { Game } from '../core/game';
 import { canUpgrade, ROAD_COST, speedUpCost } from '../game/actions';
@@ -29,10 +30,10 @@ interface Panel {
   readonly actions: readonly Action[];
 }
 
-const TOOLS: readonly { readonly tool: Tool; readonly label: string }[] = [
-  { tool: 'build', label: 'Construir' },
-  { tool: 'move', label: 'Mover' },
-  { tool: 'sell', label: 'Vender' },
+const TOOLS: readonly { readonly tool: Tool; readonly label: string; readonly icon: IconName }[] = [
+  { tool: 'build', label: 'Construir', icon: 'build' },
+  { tool: 'move', label: 'Mover', icon: 'move' },
+  { tool: 'sell', label: 'Vender', icon: 'sell' },
 ];
 
 const PLACEMENT_TEXT: Readonly<Record<PlacementCheck, string>> = {
@@ -57,9 +58,10 @@ export function createToolbar(
   const tools = el('div', 'tools');
   tools.setAttribute('role', 'toolbar');
   tools.setAttribute('aria-label', 'Ferramentas');
-  const toolButtons = TOOLS.map(({ tool, label }) => {
+  const toolButtons = TOOLS.map(({ tool, label, icon }) => {
     const element = button({
       label,
+      icon,
       run: () => {
         editor.chooseTool(tool);
       },

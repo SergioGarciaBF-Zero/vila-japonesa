@@ -21,6 +21,7 @@ Abra o endereço que aparecer no terminal. Com `?debug=1` no fim do endereço, s
 | `npm run preview`  | Abre a versão final, para testar antes de publicar          |
 | `npm run simulate` | Simula semanas de jogo, para conferir o balanceamento       |
 | `npm run icons`    | Refaz os ícones do aplicativo a partir dos desenhos do jogo |
+| `npm run font`     | Refaz a fonte da interface, depois de mudar as letras       |
 
 Em desenvolvimento, `/sprites.html` mostra todos os desenhos ampliados.
 

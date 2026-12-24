@@ -37,6 +37,7 @@ import { createToolbar } from './ui/panel';
 import { downloadText, openSettings, saveFileName } from './ui/settings';
 import { openDailyReward, showLevelUp } from './ui/rewards';
 import { createShop } from './ui/shop';
+import { installSkin } from './ui/skin';
 import { createSounds, type SoundName } from './ui/sounds';
 import { createToasts } from './ui/toasts';
 import { createTutorial } from './ui/tutorial';
@@ -344,6 +345,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   const toolbar = createToolbar(controls, game, editor, [
     {
       label: 'Missões',
+      icon: 'missions',
       badge: () => game.readyMissions,
       run: () => {
         missions.open();
@@ -351,6 +353,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     },
     {
       label: 'Ajustes',
+      icon: 'settings',
       run: () => {
         openSettings(ui, game, showToast);
       },
@@ -599,6 +602,7 @@ function startSaving(game: Game, showToast: (text: string) => void): void {
 function boot(): void {
   document.title = GAME_NAME;
   const ui = requireElement('#ui', HTMLElement);
+  installSkin();
   try {
     const canvas = requireElement('#world', HTMLCanvasElement);
     const data = loadGameData();

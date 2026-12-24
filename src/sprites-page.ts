@@ -1,3 +1,4 @@
+import { FRAMES } from './art/frames';
 import { ICONS } from './art/icons';
 import { PALETTE } from './art/palette';
 import { createSpriteStore, toCanvas } from './art/sprites';
@@ -56,6 +57,11 @@ function render(): void {
 
   const icons = addSection('Ícones');
   for (const [name, icon] of Object.entries(ICONS)) addFigure(icons, enlarge(toCanvas(icon)), name);
+
+  const frames = addSection('Molduras da interface');
+  for (const [name, frame] of Object.entries(FRAMES)) {
+    addFigure(frames, enlarge(toCanvas(frame)), name);
+  }
 
   const terrain = addSection('Terreno');
   for (let i = 0; i < TERRAIN_VARIANTS; i++) {

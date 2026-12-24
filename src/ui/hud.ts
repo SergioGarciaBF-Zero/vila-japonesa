@@ -33,7 +33,7 @@ export function createHud(
   const level = el('span', 'counter-value');
   const xpBar = el('progress', 'xp-bar');
   const levelBox = el('div', 'counter', iconImage('star'), level, xpBar);
-  const gift = button({ label: 'Presente', icon: 'gem', style: 'primary', run: openDaily });
+  const gift = button({ label: 'Presente', icon: 'gift', style: 'primary', run: openDaily });
   gift.classList.add('gift');
   const island = button({ label: 'Ilha 1', run: openIslands });
   island.classList.add('gift');

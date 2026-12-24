@@ -2,7 +2,7 @@ import type { SpriteStore } from '../art/sprites';
 import type { Game, GameEvent } from '../core/game';
 import { MAX_DAILY_GEMS, type FeatureLevels } from '../game/progression';
 import { openDialog } from './dialogs';
-import { amount, el, iconImage } from './dom';
+import { amount, buildingPicture, el, iconImage } from './dom';
 import { formatNumber, plural } from './format';
 
 const FEATURE_TEXT: Readonly<Record<keyof FeatureLevels, string>> = {
@@ -20,16 +20,14 @@ export function showLevelUp(
   { level, reward, unlocked, features }: LevelUp,
 ): void {
   const pictures = unlocked.map((def) => {
-    const picture = el('img', 'card-picture');
-    picture.src = sprites.get(def.id).url;
-    picture.alt = '';
+    const picture = buildingPicture(sprites.get(def.id));
     return el('figure', 'unlocked', picture, el('figcaption', '', def.name));
   });
   openDialog(root, {
     title: `Nível ${level}!`,
     className: 'celebration',
     body: [
-      el('div', 'big-icon', iconImage('star', 8)),
+      el('div', 'big-icon', iconImage('star', 4)),
       el(
         'p',
         'reward',

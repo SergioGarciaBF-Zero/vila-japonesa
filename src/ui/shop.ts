@@ -8,7 +8,7 @@ import { canPay, expansionCost } from '../game/expansion';
 import { tutorialStep } from '../game/tutorial';
 import type { Tile } from '../iso/coords';
 import { closeAction, openDialog, type OpenDialog } from './dialogs';
-import { amount, el, iconImage } from './dom';
+import { amount, buildingPicture, el, iconImage } from './dom';
 import { formatDuration, formatNumber, plural } from './format';
 
 type TabId = 'house' | 'business' | 'decoration' | 'land';
@@ -54,13 +54,10 @@ export function createShop(
 
   const itemCard = (def: BuildingDef): HTMLElement => {
     const problem = game.problemWith(def.id);
-    const picture = el('img', 'card-picture');
-    picture.src = sprites.get(def.id).url;
-    picture.alt = '';
     const card = el(
       'button',
       'card',
-      picture,
+      buildingPicture(sprites.get(def.id)),
       el('strong', '', def.name),
       el('span', 'card-price', ...priceNodes(def.cost)),
       def.income > 0 &&
