@@ -76,14 +76,15 @@ const VERGE = 3.2;
 function softColor(art: RoadArt, a: number, b: number, distance: number): ColorName | null {
   const wave = noise(Math.floor(a / 3), Math.floor(b / 3), 34) * 2.4 - 1.2;
   const inside = distance + wave + noise(a, b, 35) * 1.2 - 0.6 - VERGE;
-  if (inside < 0) {
+  // Só o piso batido é comido pelo chão; nos outros, a beira irregular fica por fora da pista.
+  const isWorn = art.surface === 'worn';
+  if (inside < 0 && (isWorn || distance < SIDEWALK * 16)) {
     // Alguns respingos da pista por cima do chão, mais raros longe dela.
     return noise(a, b, 36) < (inside > -1.2 ? 0.3 : 0.04) ? art.base : null;
   }
-  // As marcas das rodas são mais largas que nas ruas com calçada: são elas que mostram o caminho.
+  if (!isWorn) return surfaceColor(art, a, b, distance);
   const track = distance + wave * 0.4;
-  const isTrack = art.surface === 'tracks' && track >= 4.4 && track < 6.8;
-  if (isTrack && noise(a, b, 31) > 0.12) return art.detail;
+  if (track >= 4.4 && track < 6.8 && noise(a, b, 31) > 0.12) return art.detail;
   const color = surfaceColor(art, a, b, distance);
   return color === art.base && noise(Math.floor(a - b), Math.floor((a + b) / 4), 37) < 0.4
     ? art.walk
@@ -96,6 +97,7 @@ function surfaceColor(art: RoadArt, a: number, b: number, distance: number): Col
     case 'smooth':
       return art.base;
     case 'tracks':
+    case 'worn':
       // As marcas das rodas acompanham a calçada, então também fazem as curvas.
       if (distance >= 5.5 && distance < 7 && noise(a, b, 31) > 0.12) return art.detail;
       return noise(a / 2, b / 2, 32) > 0.94 ? art.detail : art.base;

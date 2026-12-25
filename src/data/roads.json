@@ -19,10 +19,22 @@
     "level": 1,
     "cost": 5,
     "art": {
-      "surface": "tracks",
+      "surface": "worn",
       "base": "woodLight",
       "detail": "wood",
       "walk": "tan"
+    }
+  },
+  {
+    "id": "sand",
+    "name": "Rua de areia",
+    "level": 1,
+    "cost": 6,
+    "art": {
+      "surface": "worn",
+      "base": "creamLight",
+      "detail": "tan",
+      "walk": "cream"
     }
   },
   {
@@ -32,9 +44,9 @@
     "cost": 8,
     "art": {
       "surface": "tracks",
-      "base": "greenLight",
+      "base": "green",
       "detail": "tan",
-      "walk": "green"
+      "walk": "greenLight"
     }
   },
   {

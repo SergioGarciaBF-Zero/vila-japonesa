@@ -186,7 +186,7 @@ describe('terreno', () => {
 
   it('sem borda, a rua deixa o chão aparecer nas beiras e cobre o meio', () => {
     const soft = roadTypes.filter(({ art }) => !art.border);
-    expect(soft.map(({ id }) => id)).toEqual(['dirt', 'grass']);
+    expect(soft.map(({ id }) => id)).toEqual(['dirt', 'sand', 'grass']);
     for (const { art } of soft) {
       const place = { col: 1, row: 0, isOnDeck: false };
       const holes = (sides: number): number =>
