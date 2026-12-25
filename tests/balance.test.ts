@@ -27,7 +27,7 @@ describe('catálogo', () => {
     expect(rows.map(([, , id]) => id)).toEqual(priced.map(({ id }) => id));
     for (const row of rows) {
       const [, , id = '', name, level, area, cost, build = '', cycle = '', ...rest] = row;
-      const [income = '', people = '', xp = ''] = rest;
+      const [income = '', people = '', xp = '', era] = rest;
       const def = data.catalog.byId.get(id);
       expect(
         {
@@ -40,6 +40,7 @@ describe('catálogo', () => {
           income: def?.income,
           people: (def?.population ?? 0) + (def?.populationRequired ?? 0),
           xp: def?.xp,
+          era: def?.era?.name,
         },
         id,
       ).toEqual({
@@ -52,8 +53,44 @@ describe('catálogo', () => {
         income: integer(income),
         people: integer(people),
         xp: integer(xp),
+        era,
       });
     }
+  });
+
+  it('tem as construções de gemas do CLAUDE.md', () => {
+    const start = document.indexOf('### Construções exclusivas de gemas');
+    const rows = document
+      .slice(start, document.indexOf('### Decorações'))
+      .split('\n')
+      .filter((line) => /^\| (?!id )[a-z_]+ \|/.test(line))
+      .map((line) => line.split('|').map((cell) => cell.trim()));
+    const written = rows.map((row) => {
+      const [, id, name, type, level, area, gems, build = '', cycle = '', ...rest] = row;
+      const [income = '', people, xp] = rest;
+      const times = [seconds(build), seconds(cycle), income.replaceAll('.', '')];
+      return [id, name, type, level, area, gems, ...times, people, xp].join(' | ');
+    });
+    const real = data.catalog.items
+      .filter(({ cost }) => cost.gems > 0)
+      .map((def) => {
+        const isHouse = def.type === 'house';
+        return [
+          def.id,
+          def.name,
+          isHouse ? 'casa' : 'empreendimento',
+          def.level,
+          def.footprint.join('x'),
+          def.cost.gems,
+          def.buildSeconds,
+          def.cycleSeconds,
+          def.income,
+          isHouse ? `fornece ${def.population}` : `exige ${def.populationRequired}`,
+          def.xp,
+        ].join(' | ');
+      });
+    expect(real.length).toBeGreaterThan(0);
+    expect(written).toEqual(real);
   });
 
   it('tem as decorações do CLAUDE.md', () => {
@@ -62,7 +99,7 @@ describe('catálogo', () => {
       .split('\n')
       .filter((line) => /^\| (?!id )[a-z_]+ \|/.test(line))
       .map((line) => line.split('|').map((cell) => cell.trim()));
-    const written = rows.map(([, id, name, level, area, cost, bonus, radius, xp]) =>
+    const written = rows.map(([, id, name, level, area, cost, bonus, radius, xp, era]) =>
       [
         id,
         name,
@@ -72,11 +109,12 @@ describe('catálogo', () => {
         bonus,
         radius,
         xp?.replaceAll('.', ''),
+        era,
       ].join(' | '),
     );
     const real = data.catalog.items
       .filter((def) => def.type === 'decoration')
-      .map(({ id, name, level, footprint, cost, bonus, xp }) =>
+      .map(({ id, name, level, footprint, cost, bonus, xp, era }) =>
         [
           id,
           name,
@@ -86,6 +124,7 @@ describe('catálogo', () => {
           `+${bonus?.percent}%`,
           bonus?.radius,
           xp,
+          era?.name,
         ].join(' | '),
       );
     expect(written).toEqual(real);

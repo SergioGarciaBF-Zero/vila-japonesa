@@ -24,7 +24,7 @@ try {
           {
             nível: def.level,
             custo: def.cost.coins,
-            'moedas/min': Math.round((def.income * 60 * 10) / def.cycleSeconds) / 10,
+            'dinheiro/min': Math.round((def.income * 60 * 10) / def.cycleSeconds) / 10,
             ciclos: Math.round((def.cost.coins / def.income) * 10) / 10,
             ...Object.fromEntries(
               PROFILES.map((p) => [p.name, `${Math.round(dailyReturn(def, p) * 100) / 100}x`]),
@@ -55,7 +55,7 @@ try {
   );
   for (const { profile, final, expansions, longestWait } of results) {
     console.log(
-      `${profile.name}: nível ${final.level}, ${final.coins} moedas, ` +
+      `${profile.name}: nível ${final.level}, ${final.coins} de dinheiro, ` +
         `${final.cities[0].buildings.length} prédios, ${expansions} terrenos comprados, maior espera ${Math.round(longestWait)} min`,
     );
   }

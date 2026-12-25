@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CURSORS, MAX_CURSOR_SIZE, type Cursor } from '../src/art/cursors';
 import { FRAMES } from '../src/art/frames';
-import { ICONS } from '../src/art/icons';
+import { drawSymbols, ICONS } from '../src/art/icons';
 import { FONT_ASCENT, FONT_DESCENT, UI_GLYPHS } from '../src/art/ui-font';
 import { pixelScale } from '../src/ui/skin';
 
@@ -51,6 +51,8 @@ describe('aparência', () => {
     for (const [name, { width, height, data }] of Object.entries({ ...FRAMES, ...ICONS })) {
       expect(data.length, name).toBe(width * height);
     }
+    expect(() => drawSymbols('kk', 'kkk')).toThrow('linha 2');
+    expect(() => drawSymbols('kk', 'k')).toThrow('linha 2');
   });
 
   it.each([

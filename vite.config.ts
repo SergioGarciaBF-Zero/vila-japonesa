@@ -15,6 +15,9 @@ export default defineConfig({
     // A lógica do jogo não usa DOM, então os testes rodam direto no Node.
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // Os testes de desenho passam por centenas de imagens: com o computador ocupado, o limite
+    // padrão de 5 segundos reprovaria código certo.
+    testTimeout: 30_000,
     // Mantém o texto do CSS, para o teste que confere as cores.
     css: true,
   },

@@ -1,11 +1,18 @@
 import { drawSymbols } from '../art/icons';
-import { groundAt, type GroundSpot, type SurfaceName } from '../art/ground-art';
+import { groundAt, type GroundSpot } from '../art/ground-art';
 import { noise } from '../art/noise';
 import { toCanvas } from '../art/sprites';
-import { PIER_FRONT, pierTile, wildAt, wildImage, type TerrainArt } from '../art/wilds';
+import {
+  PIER_FRONT,
+  pierTile,
+  wildAt,
+  wildImage,
+  type TerrainArt,
+  type WildObject,
+} from '../art/wilds';
 import { CHUNK_SIZE } from '../core/config';
 import type { City } from '../game/city';
-import type { Terrains } from '../game/terrains';
+import { terrainAt, type Terrains } from '../game/terrains';
 import { gridToWorld, parseTileKey, TILE_WIDTH, tileKey, type Area } from '../iso/coords';
 import { surfaceMap } from './ground';
 import type { WalkerSprite } from './walkers';
@@ -41,21 +48,18 @@ export function createWilds(terrains: Terrains): {
   /** Imagem de uma marola em um quadro da animação, ou `null` quando ela não aparece. */
   ripple(frame: number, phase: number): HTMLCanvasElement | null;
 } {
-  const images = new Map<string, { canvas: HTMLCanvasElement; originY: number }>();
+  const images = new Map<WildObject, { canvas: HTMLCanvasElement; originY: number }>();
   const piers = new Map<number, HTMLCanvasElement>();
   const ripples = RIPPLES.map(toCanvas);
-  const terrainOf = (surface: SurfaceName): TerrainArt | undefined =>
-    terrains.find(({ art }) => art.surface === surface)?.art;
 
   const imageOf = (terrain: TerrainArt, index: number) => {
-    const key = `${terrain.surface}${index}`;
-    const cached = images.get(key);
-    if (cached) return cached;
     const object = terrain.objects[index];
     if (!object) throw new Error('Objeto de terreno desconhecido.');
+    const cached = images.get(object);
+    if (cached) return cached;
     const raster = wildImage(object, terrain.surface);
     const created = { canvas: toCanvas(raster), originY: raster.originY };
-    images.set(key, created);
+    images.set(object, created);
     return created;
   };
   const pierImage = (sides: number, isRoad: boolean): HTMLCanvasElement => {
@@ -87,7 +91,7 @@ export function createWilds(terrains: Terrains): {
         const col = chunk.col * CHUNK_SIZE + (i % CHUNK_SIZE);
         const row = chunk.row * CHUNK_SIZE + Math.floor(i / CHUNK_SIZE);
         const { x, y } = gridToWorld(col, row);
-        const wild = wildAt(map, terrainOf, col, row);
+        const wild = wildAt(map, (tile) => terrainAt(city, terrains, tile)?.art, col, row);
         if (wild) {
           const { canvas, originY } = imageOf(wild.terrain, wild.index);
           objects.push({

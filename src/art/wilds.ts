@@ -1,5 +1,5 @@
 import { CHUNK_SIZE } from '../core/config';
-import { TILE_HEIGHT, TILE_WIDTH } from '../iso/coords';
+import { TILE_HEIGHT, TILE_WIDTH, type Tile } from '../iso/coords';
 import { createDetail, DETAIL_TYPES } from './details';
 import {
   groundAt,
@@ -123,12 +123,12 @@ function pick(terrain: TerrainArt, isWet: boolean, chance: number): number {
 }
 
 /**
- * Objeto de um tile livre, se houver. É sempre o mesmo para o mesmo lugar e o mesmo chão, então
+ * Objeto de um tile livre, se houver. É sempre o mesmo para o mesmo lugar e o mesmo terreno, então
  * volta a aparecer quando a construção que o cobria sai dali.
  */
 export function wildAt(
   map: SurfaceMap,
-  terrainOf: (surface: SurfaceName) => TerrainArt | undefined,
+  terrainOf: (tile: Tile) => TerrainArt | undefined,
   col: number,
   row: number,
 ): WildSpot | null {
@@ -138,7 +138,7 @@ export function wildAt(
   const { kind, isWet } = groundAt(map, col, row);
   // Cada objeto fica no seu bloco, mesmo onde o chão do vizinho entra um pouco.
   if (kind === 'sea' || kind !== ownSurface(map, col, row)) return null;
-  const terrain = terrainOf(kind);
+  const terrain = terrainOf({ col, row });
   if (!terrain || chance >= terrain.density) return null;
   // Na água rasa não nasce nada.
   if (kind === 'water' && !isWet) return null;

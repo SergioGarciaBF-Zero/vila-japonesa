@@ -63,7 +63,7 @@ function collectionsPerDay(def: BuildingDef, profile: PlayerProfile): number {
   return profile.sessionsPerDay * (inSession + atReturn);
 }
 
-/** Moedas por dia para cada moeda investida. */
+/** Quanto rende por dia cada unidade de dinheiro investida. */
 export function dailyReturn(def: BuildingDef, profile: PlayerProfile): number {
   return (def.income * collectionsPerDay(def, profile)) / Math.max(1, def.cost.coins);
 }

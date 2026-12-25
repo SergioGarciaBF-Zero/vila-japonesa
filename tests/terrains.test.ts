@@ -22,15 +22,19 @@ import {
 } from '../src/art/wilds';
 import { CHUNK_SIZE, START_TERRAIN } from '../src/core/config';
 import rawTerrains from '../src/data/terrains.json';
-import { getTerrain, parseTerrains } from '../src/game/terrains';
+import { createCity, withChunk } from '../src/game/city';
+import { getTerrain, parseTerrains, terrainAt } from '../src/game/terrains';
+import type { Tile } from '../src/iso/coords';
+import { surfaceMap } from '../src/render/ground';
 
 const parse = (raw: unknown) => parseTerrains(raw, readTerrainArt);
 const terrains = parse(rawTerrains);
 const [first] = rawTerrains;
 const CHUNK = CHUNK_SIZE * 16;
 const colorCount = Object.keys(PALETTE).length;
-const terrainOf = (surface: SurfaceName) =>
-  terrains.find(({ art }) => art.surface === surface)?.art;
+/** Terreno de cada tile em um mapa feito só de chãos, com o primeiro de cada tipo. */
+const terrainsOn = (map: SurfaceMap) => (tile: Tile) =>
+  terrains.find(({ art }) => art.surface === ownSurface(map, tile.col, tile.row))?.art;
 
 /** Dois chãos lado a lado, sem mar por perto. */
 const pair =
@@ -160,14 +164,14 @@ describe('chão', () => {
 
 describe('o que nasce nos terrenos', () => {
   it('cada objeto tem um desenho próprio, que cabe na largura de um tile', () => {
-    const images = terrains.flatMap(({ art }) =>
-      art.objects.map((object) => wildImage(object, art.surface)),
-    );
-    for (const image of images) {
-      expect(image.width).toBe(32);
-      expect(filled(image)).toBeGreaterThan(40);
+    for (const { id, art } of terrains) {
+      const images = art.objects.map((object) => wildImage(object, art.surface));
+      for (const image of images) {
+        expect(image.width, id).toBe(32);
+        expect(filled(image), id).toBeGreaterThan(40);
+      }
+      expect(new Set(images.map(({ data }) => data.join())).size, id).toBe(images.length);
     }
-    expect(new Set(images.map(({ data }) => data.join())).size).toBe(images.length);
   });
 
   it.each(SURFACES)('%s tem objetos na medida, no seco ou na água', (surface) => {
@@ -175,13 +179,13 @@ describe('o que nasce nos terrenos', () => {
     let count = 0;
     for (let i = 0; i < 1600; i++) {
       const [col, row] = [i % 40, Math.floor(i / 40)];
-      const wild = wildAt(map, terrainOf, col, row);
+      const wild = wildAt(map, terrainsOn(map), col, row);
       if (!wild) continue;
       count++;
       expect(wild.terrain.objects[wild.index]?.isInWater).toBe(groundAt(map, col, row).isWet);
-      expect(wildAt(map, terrainOf, col, row)).toEqual(wild);
+      expect(wildAt(map, terrainsOn(map), col, row)).toEqual(wild);
     }
-    const density = terrainOf(surface)?.density ?? 0;
+    const density = terrains.find(({ art }) => art.surface === surface)?.art.density ?? 0;
     expect(count / 1600).toBeGreaterThan(density * 0.7);
     expect(count / 1600).toBeLessThan(density * 1.3);
   });
@@ -190,9 +194,32 @@ describe('o que nasce nos terrenos', () => {
     const map: SurfaceMap = (col, row) => SURFACES[(col + row * 2) % SURFACES.length] ?? null;
     for (let i = 0; i < 1600; i++) {
       const [col, row] = [i % 40, Math.floor(i / 40)];
-      const wild = wildAt(map, terrainOf, col, row);
+      const wild = wildAt(map, terrainsOn(map), col, row);
       if (wild) expect(wild.terrain.surface).toBe(ownSurface(map, col, row));
     }
+  });
+
+  it('dois terrenos com o mesmo chão têm cada um os seus objetos', () => {
+    const [plain] = rawTerrains;
+    const objects = [{ type: 'cactus', weight: 1 }];
+    const list = parse([plain, { ...plain, id: 'cactus_field', art: { ...plain?.art, objects } }]);
+    const city = withChunk(createCity(), { col: 3, row: 0 }, 'cactus_field');
+    const found = { own: 0, other: 0 };
+    for (let i = 0; i < 32 * CHUNK_SIZE; i++) {
+      const [col, row] = [i % 32, Math.floor(i / 32)];
+      const wild = wildAt(
+        surfaceMap(city, list),
+        (tile) => terrainAt(city, list, tile)?.art,
+        col,
+        row,
+      );
+      if (!wild) continue;
+      const isNew = col >= 3 * CHUNK_SIZE;
+      expect(wild.terrain).toBe(list[isNew ? 1 : 0]?.art);
+      found[isNew ? 'own' : 'other']++;
+    }
+    expect(found.own).toBeGreaterThan(0);
+    expect(found.other).toBeGreaterThan(0);
   });
 
   it('nada nasce no mar nem na praia', () => {
@@ -200,7 +227,7 @@ describe('o que nasce nos terrenos', () => {
     for (let i = 0; i < 400; i++) {
       const [col, row] = [(i % 20) - 6, Math.floor(i / 20) - 6];
       const isInland = col >= 0 && row >= 0 && col < CHUNK_SIZE && row < CHUNK_SIZE;
-      if (!isInland) expect(wildAt(map, terrainOf, col, row)).toBeNull();
+      if (!isInland) expect(wildAt(map, terrainsOn(map), col, row)).toBeNull();
     }
   });
 });

@@ -123,6 +123,12 @@ describe('terrenos', () => {
     expect(game.state.stats.expand).toBe(1);
   });
 
+  it('o primeiro custa 5.000 de dinheiro e a segunda ilha, 2 milhões', () => {
+    const { game } = newGame();
+    expect(expansionCost(game.city)).toEqual({ coins: 5000, gems: 0 });
+    expect(islandCost(game.state)).toEqual({ coins: 2_000_000, gems: 0 });
+  });
+
   it('têm temas com preços próprios', () => {
     const { game } = newGame();
     const [plain, ...themed] = data.terrains;

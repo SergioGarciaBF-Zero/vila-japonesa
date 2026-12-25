@@ -243,7 +243,7 @@ export class Game {
     return isDone;
   }
 
-  /** Dá moedas ou gemas de graça. Só para depuração. */
+  /** Dá dinheiro ou gemas de graça. Só para depuração. */
   grant({ coins = 0, gems = 0 }: { coins?: number; gems?: number }): void {
     this.act(null, (state) => ({
       ...state,

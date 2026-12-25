@@ -37,6 +37,9 @@ export function drawSymbols(...rows: string[]): PixelImage {
   const width = rows[0]?.length ?? 0;
   const data = new Uint8Array(width * rows.length);
   rows.forEach((row, y) => {
+    if (row.length !== width) {
+      throw new Error(`Desenho torto: a linha ${y + 1} ("${row}") deveria ter ${width} letras.`);
+    }
     [...row].forEach((symbol, x) => {
       const color = SYMBOLS[symbol];
       if (color) data[y * width + x] = colorIndex(color);

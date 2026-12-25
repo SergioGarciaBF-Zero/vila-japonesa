@@ -156,7 +156,7 @@ Ficam em `data/terrains.json`: Campo (o de toda ilha nova), Floresta, Deserto, N
 - **Objetos** (`art/flora.ts` e `art/wilds.ts`): árvores, cactos, pedras, bonecos de neve, vitórias-régias. Nascem sozinhos nos tiles livres, sempre os mesmos no mesmo lugar, somem embaixo de ruas e construções e na visão das ruas. São só enfeite: não dão bônus nem respondem ao toque.
 - **Água**: construções e ruas ganham um deck com estacas; a lagoa tem marolas.
 - Um bloco novo leva alguns milissegundos para ser desenhado: aparece antes em uma cor só, e os que estão na tela ficam prontos primeiro, com limite de tempo por quadro.
-- Criar um terreno com um chão que já existe (`surface`) é só acrescentar um item no JSON, com preço, densidade e objetos. Um chão novo precisa de pintura em `art/ground-art.ts`.
+- Criar um terreno com um chão que já existe (`surface`) é só acrescentar um item no JSON, com preço, densidade e objetos; cada bloco mostra os objetos do seu terreno. Um chão novo precisa de pintura em `art/ground-art.ts`.
 - Se um terreno sair do JSON, os blocos dele em cidades salvas aparecem como Campo.
 
 ### Ruas e trânsito
@@ -484,7 +484,7 @@ Várias se mexem, soltam pétalas ou fumaça, e várias acendem à noite.
 - **Terrenos**: só blocos encostados por um lado. O primeiro custa 5.000 de dinheiro; a cada 5 compras, uma também custa gemas (5, 10, 15...). O tema escolhido multiplica o preço em dinheiro: Campo 1, Floresta 1,1, Deserto 1,2, Neve 1,5 e Água 1,6. Todos existem desde o nível 1, e o tema de um bloco não muda depois da compra.
 - **Ilhas**: a segunda custa 2 milhões, e cada outra 4 vezes mais. Cada ilha tem terra, ruas e habitantes próprios; dinheiro, gemas e nível são os mesmos. Cada ilha rende 25% a mais que a primeira por posição (+25%, +50%...). As ilhas não visitadas continuam funcionando.
 - **Missões**: três por vez. Primeiro as de `data/missions.json`, conforme o nível; depois, automáticas sem fim, com valores na medida do nível. Uma em cada 4 automáticas dá gemas. Trocar uma missão custa 1 gema.
-- **Baú raro**: o primeiro aparece alguns minutos depois de abrir o jogo no dia; os outros, 30 minutos depois do anterior. Cada um dá 1 ou 2 gemas.
+- **Baú raro**: o primeiro aparece alguns minutos depois de abrir o jogo no dia, só para quem já construiu algo (o Monte Fuji não conta); os outros, 30 minutos depois do anterior. Cada um dá 1 ou 2 gemas.
 - **Cores**: 4 combinações, de graça.
 
 ### Adicionar uma construção nova

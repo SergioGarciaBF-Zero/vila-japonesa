@@ -4,6 +4,7 @@ import { loadGameData } from '../src/core/data';
 import { Editor } from '../src/core/editor';
 import { Game } from '../src/core/game';
 import { parseSave } from '../src/core/save';
+import { NO_CHEST } from '../src/game/chest';
 import { ERAS } from '../src/game/eras';
 import { CatalogError } from '../src/game/catalog';
 import { testCatalog, testData, testItem } from './helpers';
@@ -94,6 +95,21 @@ describe('marcos da ilha', () => {
     expect(peaks()).toEqual([1]);
     game.reset();
     expect(peaks()).toEqual([1]);
+  });
+
+  it('não traz baú: ele só surge depois da primeira construção do jogador', () => {
+    let now = 0;
+    const fresh = new Game(data, () => now);
+    const wait = (): void => {
+      fresh.tick();
+      now += 3_600_000;
+      fresh.tick();
+    };
+    wait();
+    expect(fresh.state.chest).toEqual(NO_CHEST);
+    fresh.buy('house', { col: 10, row: 10 });
+    wait();
+    expect(fresh.state.chest.spot).not.toBeNull();
   });
 
   it('volta para a ilha se faltar no save', () => {

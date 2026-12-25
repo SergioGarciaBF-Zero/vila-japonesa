@@ -1,4 +1,6 @@
 import type { TerrainArt } from '../art/wilds';
+import { tileKey, type Tile } from '../iso/coords';
+import { chunkOf, type City } from './city';
 
 /** Um tipo de terreno. Todos servem igual às construções; mudam preço e aparência. */
 export interface Terrain {
@@ -7,7 +9,7 @@ export interface Terrain {
   /** Frase curta para o cartão da loja. */
   readonly description: string;
   readonly level: number;
-  /** Multiplica o preço em moedas do bloco. */
+  /** Multiplica o preço em dinheiro do bloco. */
   readonly priceFactor: number;
   readonly art: TerrainArt;
 }
@@ -75,4 +77,11 @@ export function parseTerrains(raw: unknown, parseArt: TerrainArtParser): Terrain
 /** Terreno de um bloco do mapa. Um que saiu do jogo vira o padrão. */
 export function getTerrain(terrains: Terrains, id: string | undefined): Terrain {
   return terrains.find((terrain) => terrain.id === id) ?? terrains[0];
+}
+
+/** Terreno do bloco em que está um tile, ou `null` no mar. */
+export function terrainAt(city: City, terrains: Terrains, tile: Tile): Terrain | null {
+  const chunk = chunkOf(tile);
+  const id = city.chunks.get(tileKey(chunk.col, chunk.row));
+  return id === undefined ? null : getTerrain(terrains, id);
 }

@@ -1,6 +1,6 @@
 import { CHUNK_SIZE } from '../core/config';
 import { parseTileKey, tileKey, type Tile } from '../iso/coords';
-import type { Catalog } from './catalog';
+import { getBuildingDef, type Catalog } from './catalog';
 import { buildingAt, isLand, type City } from './city';
 import { hashToUnit } from './random';
 import type { GameState } from './state';
@@ -31,6 +31,11 @@ function isFree(city: City, catalog: Catalog, tile: Tile): boolean {
   );
 }
 
+/** Diz se a ilha só tem os marcos com que nasceu, como o Monte Fuji. */
+function isUntouched(city: City, catalog: Catalog): boolean {
+  return city.buildings.every(({ defId }) => getBuildingDef(catalog, defId).type === 'landmark');
+}
+
 function pickSpot(city: City, catalog: Catalog, seed: number): Tile | null {
   const chunks = [...city.chunks.keys()].map(parseTileKey);
   for (let attempt = 0; attempt < 40; attempt++) {
@@ -52,7 +57,7 @@ export function updateChest(
   now: number,
   today: number,
 ): GameState {
-  if (state.cities.every((city) => city.buildings.length === 0)) return state;
+  if (state.cities.every((city) => isUntouched(city, catalog))) return state;
   let { chest } = state;
   if (chest.day === null || today > chest.day) {
     chest = { ...chest, day: today, opened: 0, nextAt: now + FIRST_DELAY_MS };

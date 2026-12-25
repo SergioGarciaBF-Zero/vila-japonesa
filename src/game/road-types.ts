@@ -5,7 +5,7 @@ export interface RoadType {
   readonly id: string;
   readonly name: string;
   readonly level: number;
-  /** Preço de um tile, em moedas. */
+  /** Preço de um tile, em dinheiro. */
   readonly cost: number;
   readonly art: RoadArt;
 }
