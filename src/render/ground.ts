@@ -1,6 +1,7 @@
 import {
   CHUNK_IMAGE,
   chunkImage,
+  groundAt,
   plainChunkImage,
   surfacesAround,
   SURFACES,
@@ -98,7 +99,8 @@ export function createGroundLayer(roadTypes: RoadTypes, terrains: Terrains): Gro
           corners: (key >> 4) & 15,
           lines: [0, 2, 4, 6].map((shift) => ((key >> (8 + shift)) & 3) as LaneLine),
         },
-        roadTypes[key >> 16]?.art,
+        roadTypes[key >> 19]?.art,
+        { col: (key >> 16) & 1, row: (key >> 17) & 1, isOnDeck: ((key >> 18) & 1) === 1 },
       ),
     ),
   );
@@ -116,7 +118,7 @@ export function createGroundLayer(roadTypes: RoadTypes, terrains: Terrains): Gro
   let pending = new Map<number, () => GroundChunk>();
 
   /** Desenho da rua de um tile, em um número, ou `null` se não há rua. */
-  const roadKey = (city: City, col: number, row: number): number | null => {
+  const roadKey = (city: City, surfaces: SurfaceMap, col: number, row: number): number | null => {
     const sides = (matches: (col: number, row: number) => boolean): number =>
       (matches(col - 1, row) ? SIDE.backA : 0) |
       (matches(col + 1, row) ? SIDE.frontA : 0) |
@@ -141,8 +143,12 @@ export function createGroundLayer(roadTypes: RoadTypes, terrains: Terrains): Gro
       const isPainted = type.art.hasLines && typeAt(col + dc, row + dr).art.hasLines;
       return isPainted ? bits | (line << (8 + i * 2)) : bits;
     }, 0);
-    const kind = roadTypes.indexOf(type) << 16;
-    return sides(isRoad) | (corners << 4) | lines | kind;
+    // Só as ruas sem borda mudam com o lugar: as outras cobrem o tile inteiro.
+    const place = type.art.border
+      ? 0
+      : (col & 1) | ((row & 1) << 1) | (groundAt(surfaces, col, row).kind === 'water' ? 4 : 0);
+    const kind = roadTypes.indexOf(type) << 19;
+    return sides(isRoad) | (corners << 4) | lines | (place << 16) | kind;
   };
 
   const buildChunk = (
@@ -159,7 +165,7 @@ export function createGroundLayer(roadTypes: RoadTypes, terrains: Terrains): Gro
     const roadTiles: { col: number; row: number; key: number }[] = [];
     for (let row = chunkRow * CHUNK_SIZE; row < (chunkRow + 1) * CHUNK_SIZE; row++) {
       for (let col = chunkCol * CHUNK_SIZE; col < (chunkCol + 1) * CHUNK_SIZE; col++) {
-        const key = roadKey(city, col, row);
+        const key = roadKey(city, surfaces, col, row);
         if (key !== null) roadTiles.push({ col, row, key });
       }
     }

@@ -144,7 +144,8 @@ As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela).
 
 ### Tipos de rua
 - Ficam em `data/roads.json`; a aba Ruas da loja mostra cada um com uma amostra do piso. Criar um tipo é só acrescentar um item ali, sem mexer no código.
-- A pintura (`art/road-art.ts`) tem um piso (`smooth` liso, `tracks` com marcas de roda ou `cobbles` com pedras) e quatro cores da paleta: pista, detalhe, calçada e borda. Só tipos com `lines: true` ganham as linhas da mão dupla.
+- A pintura (`art/road-art.ts`) tem um piso (`smooth` liso, `tracks` com marcas de roda ou `cobbles` com pedras) e cores da paleta: pista, detalhe, calçada e borda. Só tipos com `lines: true` ganham as linhas da mão dupla.
+- **Sem `border`**, como na terra e na grama, a rua não tem moldura nem calçada: a pista acaba em uma linha irregular e, nas beiras, aparece o chão do terreno (ou as tábuas do deck, sobre a água). A cor da calçada vira o segundo tom da pista. Os moradores andam por essa beira.
 - O tipo muda só a aparência e o preço. Trânsito, mão dupla e a regra de encostar valem igual para todos, inclusive misturados.
 
 ### Luz do dia

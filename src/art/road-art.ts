@@ -10,8 +10,10 @@ export interface RoadArt {
   readonly base: ColorName;
   /** Trilhas de roda ou juntas das pedras. */
   readonly detail: ColorName;
+  /** Calçada. Em ruas sem borda, que não têm calçada, é o segundo tom da pista. */
   readonly walk: ColorName;
-  readonly border: ColorName;
+  /** Sem borda, as beiras são o próprio chão do terreno e a pista acaba em uma linha irregular. */
+  readonly border: ColorName | null;
   /** Se as ruas de mão dupla ganham linhas pintadas. */
   readonly hasLines: boolean;
 }
@@ -49,7 +51,7 @@ export function parseRoadArt(
     base: color('base'),
     detail: color('detail'),
     walk: color('walk'),
-    border: color('border'),
+    border: source['border'] === undefined ? null : color('border'),
     hasLines: lines === true,
   };
 }

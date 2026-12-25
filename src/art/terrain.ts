@@ -60,6 +60,36 @@ export interface RoadShape {
 
 const NO_LINES: readonly LaneLine[] = [0, 0, 0, 0];
 
+/** Onde a rua está, para o que muda de um tile para o outro. */
+export interface RoadPlace {
+  /** Só importa se são pares ou ímpares. */
+  readonly col: number;
+  readonly row: number;
+  /** Sobre a água, as beiras mostram as tábuas do deck. */
+  readonly isOnDeck: boolean;
+}
+
+/** Até onde vai, em média, a beira de uma rua sem borda, em pixels do chão. */
+const VERGE = 3.2;
+
+/** Ponto de uma rua sem borda, ou `null` onde o chão do terreno aparece. */
+function softColor(art: RoadArt, a: number, b: number, distance: number): ColorName | null {
+  const wave = noise(Math.floor(a / 3), Math.floor(b / 3), 34) * 2.4 - 1.2;
+  const inside = distance + wave + noise(a, b, 35) * 1.2 - 0.6 - VERGE;
+  if (inside < 0) {
+    // Alguns respingos da pista por cima do chão, mais raros longe dela.
+    return noise(a, b, 36) < (inside > -1.2 ? 0.3 : 0.04) ? art.base : null;
+  }
+  // As marcas das rodas são mais largas que nas ruas com calçada: são elas que mostram o caminho.
+  const track = distance + wave * 0.4;
+  const isTrack = art.surface === 'tracks' && track >= 4.4 && track < 6.8;
+  if (isTrack && noise(a, b, 31) > 0.12) return art.detail;
+  const color = surfaceColor(art, a, b, distance);
+  return color === art.base && noise(Math.floor(a - b), Math.floor((a + b) / 4), 37) < 0.4
+    ? art.walk
+    : color;
+}
+
 /** Piso da rua em um ponto. `distance` é até a borda do tile mais próxima que tem calçada. */
 function surfaceColor(art: RoadArt, a: number, b: number, distance: number): ColorName {
   switch (art.surface) {
@@ -77,10 +107,14 @@ function surfaceColor(art: RoadArt, a: number, b: number, distance: number): Col
   }
 }
 
-/** Rua com calçada nos lados sem continuação e as linhas que separam as faixas. */
+/**
+ * Rua com calçada nos lados sem continuação e as linhas que separam as faixas. Se o tipo não tem
+ * borda, a imagem tem buracos, por onde o chão aparece.
+ */
 export function roadTile(
   { sides, corners = 0, lines = NO_LINES }: Partial<RoadShape>,
   art = PLAIN_ROAD,
+  { col, row, isOnDeck }: RoadPlace = { col: 0, row: 0, isOnDeck: false },
 ): PixelImage {
   const walk = SIDEWALK * 16;
   return paintTile((a, b) => {
@@ -92,6 +126,10 @@ export function roadTile(
     cornerAt(CORNER.frontAbackB, 16 - a, b);
     cornerAt(CORNER.backAfrontB, a, 16 - b);
     cornerAt(CORNER.frontAfrontB, 16 - a, 16 - b);
+    if (!art.border) {
+      const color = softColor(art, a + (col & 1) * 16, b + (row & 1) * 16, distance);
+      return color ?? (isOnDeck ? (b % 4 < 1 ? 'wood' : 'woodLight') : null);
+    }
     if (distance < walk) {
       // Sem meio-fio, a beira do caminho se mistura com o piso.
       const isBorder = distance < 1 || (art.surface !== 'tracks' && distance > walk - 1);
@@ -143,7 +181,10 @@ export function roadPicture(art: RoadArt): PixelImage {
   ];
   return patch(2, 2, (col, row) => {
     const shape = roads[row]?.[col];
-    return shape ? roadTile(shape, art) : grassTile(col, row);
+    const tile = grassTile(col, row);
+    if (!shape) return tile;
+    const road = roadTile(shape, art, { col, row, isOnDeck: false });
+    return { ...tile, data: tile.data.map((color, i) => road.data[i] || color) };
   });
 }
 

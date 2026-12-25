@@ -174,10 +174,30 @@ describe('mar', () => {
 describe('terreno', () => {
   it('preenche o losango inteiro e nada fora dele', () => {
     const road = roadTile({ sides: 11, corners: 2, lines: [0, 2, 0, 1] });
-    const kinds = roadTypes.map(({ art }) => roadTile({ sides: 3 }, art));
+    const onDeck = { col: 0, row: 0, isOnDeck: true };
+    const kinds = roadTypes.map(({ art }) =>
+      roadTile({ sides: 3 }, art, art.border ? undefined : onDeck),
+    );
     const tiles = [grassTile(), roadTile({}), road, ...kinds];
     for (const tile of tiles) {
       expect(tile.data.filter((value) => value > 0)).toHaveLength(256);
+    }
+  });
+
+  it('sem borda, a rua deixa o chão aparecer nas beiras e cobre o meio', () => {
+    const soft = roadTypes.filter(({ art }) => !art.border);
+    expect(soft.map(({ id }) => id)).toEqual(['dirt', 'grass']);
+    for (const { art } of soft) {
+      const place = { col: 1, row: 0, isOnDeck: false };
+      const holes = (sides: number): number =>
+        256 - roadTile({ sides }, art, place).data.filter((color) => color > 0).length;
+      // Nos lados que continuam em outra rua não há beira.
+      expect(holes(15)).toBe(0);
+      expect(holes(3)).toBeGreaterThan(40);
+      expect(holes(3)).toBeLessThan(128);
+      const { data } = roadTile({ sides: 3 }, art, place);
+      expect(data[8 * 32 + 16]).toBeGreaterThan(0);
+      expect(data).not.toEqual(roadTile({ sides: 3 }, art, { ...place, col: 0 }).data);
     }
   });
 

@@ -22,8 +22,7 @@
       "surface": "tracks",
       "base": "woodLight",
       "detail": "wood",
-      "walk": "tan",
-      "border": "wood"
+      "walk": "tan"
     }
   },
   {
@@ -33,10 +32,9 @@
     "cost": 8,
     "art": {
       "surface": "tracks",
-      "base": "green",
+      "base": "greenLight",
       "detail": "tan",
-      "walk": "greenLight",
-      "border": "greenDark"
+      "walk": "green"
     }
   },
   {

@@ -20,6 +20,7 @@ describe('tipos de rua', () => {
     ['preço zero', [{ ...first, cost: 0 }], '"cost"'],
     ['sem nome', [{ ...first, name: '' }], '"name"'],
     ['sem arte', [{ ...first, art: undefined }], '"art.surface"'],
+    ['borda errada', [{ ...first, art: { ...first?.art, border: 'neon' } }], '"art.border"'],
     ['cor fora da paleta', [{ ...first, art: { ...first?.art, base: 'neon' } }], '"art.base"'],
   ])('explica o problema: %s', (_, raw, text) => {
     expect(() => parse(raw)).toThrow(text);
