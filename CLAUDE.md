@@ -411,8 +411,8 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Base, na ordem dos números do teclado: Construir, Vender, Mover, Missões. Com mouse, cada botão mostra a letra da sua tecla; em telas de toque, a letra não aparece
 - Canto inferior direito: Coletar (só com mouse), Ver ruas e Ocultar
 - Loja com abas Casas, Empreendimentos, Decoração, Ruas, Expansão e Ilhas; todo cartão tem uma imagem do item
-- A janela da loja tem **sempre o mesmo tamanho**, em qualquer aba; só a lista rola. Nela cabem duas linhas de cartões da mesma altura, e a rolagem para sempre em linha cheia: cada clique da roda do mouse anda uma linha. Em telas largas e baixas, a imagem fica ao lado do texto. "Fechar" fica no alto, à direita
-- Os textos dos cartões são curtos, para caber: rendimento e ciclo ("+61.000 / 3h"), habitantes com o ícone de pessoa ("+235" ou "Exige 110"). O que falta aparece em vermelho, e o nível exigido, em um selo sobre a imagem. A frase inteira aparece ao parar o mouse em cima
+- A janela da loja tem **sempre o mesmo tamanho**, em qualquer aba; só a lista rola. Nela cabem três linhas de cartões da mesma altura, e a rolagem para sempre em linha cheia: cada clique da roda do mouse anda uma linha. A imagem fica ao lado do texto; só em celulares altos fica em cima, com dois cartões por linha. "Fechar" fica no alto, à direita
+- Os textos dos cartões são curtos, para caber: rendimento e ciclo ("+61.000 / 3h"), habitantes com o ícone de pessoa ("+235" ou "Exige 110"). O que falta aparece em vermelho. Nos itens bloqueados, o nível exigido fica no lugar dos habitantes. A frase inteira aparece ao parar o mouse em cima
 - **Expansão**: um cartão por terreno. Depois de escolher, tocar em um bloco marcado no mar mostra como ele fica, já misturado com os vizinhos, antes de comprar
 - **Ilhas**: um cartão por ilha, com a miniatura do mapa dela, para visitar; o último compra a próxima, com confirmação. O botão com o nome da ilha, no topo, abre essa aba
 - Ao posicionar: prévia fantasma, verde se válido e vermelho se não, com confirmar e cancelar

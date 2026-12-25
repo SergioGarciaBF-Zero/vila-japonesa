@@ -77,6 +77,8 @@ interface CardOptions {
   readonly isShort?: boolean;
 }
 
+/** Linhas de cartões à vista. A altura delas fica em `.cards`, no CSS. */
+const VISIBLE_ROWS = 3;
 /** Movimento da roda, em pixels, a partir do qual ele é um clique inteiro de um mouse comum. */
 const WHEEL_CLICK = 50;
 
@@ -107,7 +109,7 @@ function scrollByRow(list: HTMLElement): void {
       rest += event.deltaY;
       if (!isClick && Math.abs(rest) < step / 3) return;
       rest = 0;
-      const last = Math.max(0, rows.length - 2);
+      const last = Math.max(0, rows.length - VISIBLE_ROWS);
       const from = target ?? Math.round(list.scrollTop / step);
       target = Math.min(last, Math.max(0, from + Math.sign(event.deltaY)));
       const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -179,15 +181,14 @@ export function createShop(
     ...lines: (HTMLElement | false | null)[]
   ): HTMLButtonElement => {
     const isLocked = lockLevel !== undefined;
-    const lock = isLocked && el('span', 'card-lock', iconImage('lock'), `Nível ${lockLevel}`);
+    const lock = isLocked && el('span', 'card-line', iconImage('lock'), `Nível ${lockLevel}`);
     const cost = price.length > 0 && el('span', 'card-price', ...price);
     if (cost && isShort) cost.classList.add('card-problem');
     const card = el(
       'button',
       'card',
       picture,
-      el('span', 'card-text', el('strong', '', title), cost, ...lines),
-      lock,
+      el('span', 'card-text', el('strong', '', title), cost, ...lines, lock),
     );
     card.type = 'button';
     card.disabled = isLocked;
@@ -214,7 +215,8 @@ export function createShop(
         ...(problem?.kind === 'level' && { lockLevel: problem.level }),
       },
       income > 0 && el('small', 'card-line', `+${formatNumber(income)} / ${duration}`),
-      peopleLine,
+      // O nível exigido ocupa o lugar dos habitantes, que só importam depois de liberar.
+      problem?.kind !== 'level' && peopleLine,
       bonus && el('small', 'card-line', `Bônus +${bonus.percent}%`),
       bonus && el('small', 'card-line', `Alcance ${plural(bonus.radius, 'tile', 'tiles')}`),
     );
