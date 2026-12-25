@@ -70,7 +70,15 @@ export function createToolbar(
   });
   const extraButtons = extraTools.map((action) => ({ action, element: button(action) }));
   tools.append(...[...toolButtons, ...extraButtons].map(({ element }) => element));
-  root.append(panel, tools);
+  const roadView = button({
+    label: 'Ver ruas',
+    icon: 'roads',
+    run: () => {
+      editor.toggleRoadView();
+    },
+  });
+  roadView.classList.add('road-view');
+  root.append(roadView, panel, tools);
 
   const cancel = (label = 'Cancelar'): Action => ({
     label,
@@ -247,7 +255,9 @@ export function createToolbar(
         const building = mode.pendingId === null ? null : findBuilding(game.city, mode.pendingId);
         if (!building) {
           return {
-            text: 'Toque na construção ou rua que quer vender.',
+            text: editor.isRoadView
+              ? 'Toque na rua que quer vender.'
+              : 'Toque na construção ou rua que quer vender.',
             actions: [cancel('Concluir')],
           };
         }
@@ -273,6 +283,7 @@ export function createToolbar(
 
   let shownActions = '';
   const update = (): void => {
+    roadView.setAttribute('aria-pressed', String(editor.isRoadView));
     for (const { tool, element } of toolButtons) {
       element.setAttribute('aria-pressed', String(editor.activeTool === tool));
     }

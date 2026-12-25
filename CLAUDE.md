@@ -285,7 +285,8 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Números sempre completos, com pontos (1.234.567), sem abreviação
 - Tutorial curto: construir casa, abrir rua, coletar, construir comércio. O passo é deduzido do estado da cidade, dá para pular, e quem já tem cidade não o vê
 - O jogo pode ser instalado e abre sem internet: o build gera um `sw.js` que guarda todos os arquivos e troca tudo a cada versão nova
-- Teclado: setas/WASD movem, +/- zoom, Esc cancela
+- **Ver ruas** (botão no canto ou tecla R): as construções ficam meio transparentes e o toque passa por elas até o chão. Os balões somem; só o aviso de "sem rua" continua. Dá para traçar e vender ruas e construir; escolher Mover volta à visão normal. Não é salvo
+- Teclado: setas/WASD movem, +/- zoom, R mostra as ruas, Esc cancela
 
 ### Aparência da interface
 - Toda a interface é pixel art: fonte, molduras, botões, barras e ícones.

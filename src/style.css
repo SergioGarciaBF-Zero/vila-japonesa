@@ -218,6 +218,7 @@ body {
 }
 
 #controls {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -275,6 +276,7 @@ body {
 }
 
 /* Ícone em cima do nome. */
+.road-view,
 .tools .button {
   flex-direction: column;
   gap: 0;
@@ -607,6 +609,20 @@ body {
 
 .tutorial .button {
   pointer-events: auto;
+}
+
+/* Fica no canto direito: acima da barra em telas estreitas, ao lado dela nas largas. */
+.road-view {
+  align-self: flex-end;
+  pointer-events: auto;
+}
+
+@media (width >= 700px) {
+  .road-view {
+    position: absolute;
+    right: max(var(--gap), env(safe-area-inset-right));
+    bottom: max(var(--gap), env(safe-area-inset-bottom));
+  }
 }
 
 /* Barra de rolagem de madeira. O Firefox só aceita cores. */

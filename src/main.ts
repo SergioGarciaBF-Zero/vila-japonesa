@@ -266,6 +266,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       frame: ambientFrame,
       walkers: walkers.sprites,
       hour: game.dayTime.hour,
+      isRoadView: editor.isRoadView,
       effects: (drawImage) => {
         effects.draw(drawImage, performance.now());
       },
@@ -414,7 +415,13 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       editor.confirm();
     },
     onCancel() {
-      editor.cancel();
+      // Com uma janela aberta, Esc é só dela.
+      const isFree = editor.mode.kind === 'idle' && !document.querySelector('dialog[open]');
+      if (editor.isRoadView && isFree) editor.toggleRoadView();
+      else editor.cancel();
+    },
+    onRoadView() {
+      if (!document.querySelector('dialog[open]')) editor.toggleRoadView();
     },
   });
 
@@ -433,7 +440,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
         editor.beginRoadStroke(tile);
         return true;
       }
-      if (mode.kind === 'idle') {
+      if (mode.kind === 'idle' && !editor.isRoadView) {
         // Arrastar a partir de um balão coleta; de qualquer outro lugar, move o mapa.
         const id = bubbleAt(camera, position);
         if (id === null) return false;
@@ -482,11 +489,12 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
           chest !== null &&
           renderer.isOverChest(chest, worldAt(camera, position), touchMargin(camera, CHEST_SIZE));
         if (isOnChest && game.openChest()) return;
-        const bubbleId = bubbleAt(camera, position);
+        const bubbleId = editor.isRoadView ? null : bubbleAt(camera, position);
         if (bubbleId !== null && game.collect(bubbleId)) return;
       }
       const world = worldAt(camera, position);
-      const buildingId = renderer.pickBuilding(sceneBuildings, world);
+      // Na visão das ruas, o toque atravessa as construções e chega ao chão.
+      const buildingId = editor.isRoadView ? null : renderer.pickBuilding(sceneBuildings, world);
       // Tocar no próprio prédio também coleta, se houver algo pronto.
       if (editor.mode.kind === 'idle' && buildingId !== null && game.collect(buildingId)) return;
       const tile = tileAt(camera, position);

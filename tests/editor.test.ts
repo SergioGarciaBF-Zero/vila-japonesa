@@ -96,6 +96,43 @@ describe('Editor', () => {
     expect(editor.mode.kind).toBe('idle');
   });
 
+  it('na visão das ruas, o toque ignora as construções, mas alcança as ruas', () => {
+    build('small', 2, 2);
+    game.addRoads([
+      { col: 2, row: 3 },
+      { col: 8, row: 8 },
+    ]);
+    const roads = game.city.roads.size;
+    editor.tap({ col: 2, row: 2 }, 1);
+    editor.toggleRoadView();
+    expect(editor.mode).toEqual({ kind: 'idle', selectedId: null });
+    editor.tap({ col: 2, row: 2 }, 1);
+    expect(editor.mode).toEqual({ kind: 'idle', selectedId: null });
+    editor.chooseTool('sell');
+    editor.tap({ col: 2, row: 2 }, 1);
+    expect(editor.mode).toEqual({ kind: 'sell', pendingId: null });
+    editor.tap({ col: 8, row: 8 }, null);
+    expect(game.city.roads.size).toBe(roads - 1);
+    expect(game.city.buildings).toHaveLength(1);
+    editor.toggleRoadView();
+    editor.tap({ col: 2, row: 2 }, 1);
+    expect(editor.mode).toEqual({ kind: 'sell', pendingId: 1 });
+  });
+
+  it('abrir e fechar a visão das ruas não interrompe quem está traçando', () => {
+    editor.startRoad();
+    editor.toggleRoadView();
+    expect(editor.mode.kind).toBe('road');
+    editor.toggleRoadView();
+    expect(editor.mode.kind).toBe('road');
+  });
+
+  it('escolher Mover sai da visão das ruas', () => {
+    editor.toggleRoadView();
+    editor.chooseTool('move');
+    expect(editor.isRoadView).toBe(false);
+  });
+
   it('com a rua ativa, Construir abre a loja', () => {
     editor.startRoad();
     editor.chooseTool('build');

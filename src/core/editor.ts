@@ -45,6 +45,8 @@ const IDLE: Mode = { kind: 'idle', selectedId: null };
 /** Controla as ferramentas de construção. Não conhece a tela nem o DOM. */
 export class Editor {
   mode: Mode = IDLE;
+  /** Visão das ruas: as construções ficam apagadas e não respondem ao toque. */
+  isRoadView = false;
   private stroke: { last: Tile; before: GameState; tiles: number } | null = null;
 
   constructor(
@@ -72,12 +74,26 @@ export class Editor {
     this.setMode(IDLE);
   }
 
+  toggleRoadView(): void {
+    this.isRoadView = !this.isRoadView;
+    const { mode } = this;
+    // O que dependia de uma construção escolhida perde o sentido.
+    const needsBuilding =
+      mode.kind === 'idle' ||
+      mode.kind === 'pick-move' ||
+      mode.kind === 'moving' ||
+      (mode.kind === 'sell' && mode.pendingId !== null);
+    this.setMode(this.isRoadView && needsBuilding ? IDLE : mode);
+  }
+
   /** Ativa a ferramenta. Escolher de novo desliga; "Construir" sempre abre a loja. */
   chooseTool(tool: Tool): void {
     if (this.activeTool === tool && tool !== 'build') {
       this.setMode(IDLE);
       return;
     }
+    // Só dá para escolher o que mover com as construções à vista.
+    if (tool === 'move') this.isRoadView = false;
     const modes: Record<Tool, Mode> = {
       build: { kind: 'shop' },
       move: { kind: 'pick-move' },
@@ -139,8 +155,9 @@ export class Editor {
   }
 
   /** Toque no mapa: o tile tocado e a construção sob o dedo, se houver. */
-  tap(tile: Tile, buildingId: number | null): void {
+  tap(tile: Tile, touchedId: number | null): void {
     const { mode } = this;
+    const buildingId = this.isRoadView ? null : touchedId;
     switch (mode.kind) {
       case 'idle':
       case 'shop':

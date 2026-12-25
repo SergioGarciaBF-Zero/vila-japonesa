@@ -69,6 +69,8 @@ export interface WorldScene {
   readonly frame: number;
   /** Moradores e carros, de trás para frente. */
   readonly walkers: readonly WalkerSprite[];
+  /** Construções apagadas, para ver as ruas. */
+  readonly isRoadView: boolean;
   /** Hora na cidade, de 0 a 24: dá a cor da luz. */
   readonly hour: number;
   /** Efeitos por cima de tudo. */
@@ -112,6 +114,9 @@ function drawSmoke(
   }
 }
 
+/** Opacidade das construções na visão das ruas. */
+const FADED = 0.45;
+
 export function createWorldRenderer(
   sprites: SpriteStore,
   /** Construções que ficam acesas a noite toda. */
@@ -136,6 +141,37 @@ export function createWorldRenderer(
   let passersBy = new Map<number, WalkerSprite[]>();
   let lastWalkers: readonly WalkerSprite[] | null = null;
   let lastBuildings: readonly SceneBuilding[] | null = null;
+
+  /** Construções da visão das ruas, em um pixel por pixel do mundo. */
+  let fadedLayer: HTMLCanvasElement | null = null;
+  /**
+   * Todas as construções juntas em uma imagem: apagar uma por uma deixaria as sobrepostas mais
+   * fortes, escondendo a rua.
+   */
+  const paintFaded = (
+    buildings: readonly SceneBuilding[],
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+  ): HTMLCanvasElement => {
+    fadedLayer ??= document.createElement('canvas');
+    // Mudar o tamanho também limpa a imagem.
+    fadedLayer.width = width;
+    fadedLayer.height = height;
+    const context = fadedLayer.getContext('2d');
+    if (!context) throw new Error('Não foi possível criar a visão das ruas.');
+    for (const building of buildings) {
+      const sprite = spriteOf(building);
+      const position = spritePosition(sprite, building.area);
+      const x = position.x - left;
+      const y = position.y - top;
+      if (x < width && y < height && x + sprite.width > 0 && y + sprite.height > 0) {
+        context.drawImage(sprite.image, x, y);
+      }
+    }
+    return fadedLayer;
+  };
 
   const nightLights = createNightLights(
     spriteOf,
@@ -282,7 +318,18 @@ export function createWorldRenderer(
         for (const { image, x, y } of passersBy.get(next) ?? []) drawImage(image, x, y);
       };
 
-      buildings.forEach((building, index) => {
+      if (scene.isRoadView) {
+        for (const { image, x, y } of scene.walkers) drawImage(image, x, y);
+        const left = Math.floor(min.x);
+        const top = Math.floor(min.y);
+        const width = Math.ceil(max.x) - left;
+        const height = Math.ceil(max.y) - top;
+        context.globalAlpha = FADED;
+        drawImage(paintFaded(buildings, left, top, width, height), left, top);
+        context.globalAlpha = 1;
+      }
+      const solidBuildings = scene.isRoadView ? [] : buildings;
+      solidBuildings.forEach((building, index) => {
         drawPassersBy(index);
         const { id, area } = building;
         const sprite = spriteOf(building);
@@ -304,7 +351,7 @@ export function createWorldRenderer(
           drawSmoke(drawImage, right.x - 10, right.y, scene.frame + id * 5 + 9, 'cream');
         }
       });
-      drawPassersBy(-1);
+      if (!scene.isRoadView) drawPassersBy(-1);
 
       // A luz do dia tinge só o mapa: balões, avisos e a prévia continuam bem visíveis.
       const tint = tintAt(scene.hour);
@@ -313,11 +360,15 @@ export function createWorldRenderer(
         context.fillStyle = `rgb(${tint.join(' ')})`;
         context.fillRect(0, 0, view.width, view.height);
         context.globalCompositeOperation = 'source-over';
+        if (scene.isRoadView) context.globalAlpha = FADED;
         nightLights.draw(drawImage, buildings, scene.hour, { min, max });
+        context.globalAlpha = 1;
       }
 
       for (const building of buildings) {
         const { id, area, status } = building;
+        // Na visão das ruas, só interessa saber a quem falta rua.
+        if (scene.isRoadView && status !== 'no-road') continue;
         if (status === 'ready') {
           const { x, y } = bubblePosition(building);
           // Pula de leve, cada balão em um momento.

@@ -18,6 +18,7 @@ export interface KeyboardHandlers {
   onZoomStep(direction: 1 | -1): void;
   onConfirm(): void;
   onCancel(): void;
+  onRoadView(): void;
 }
 
 export interface Keyboard {
@@ -39,6 +40,8 @@ export function attachKeyboard(handlers: KeyboardHandlers): Keyboard {
       handlers.onZoomStep(1);
     } else if (event.key === '-' || event.key === '_') {
       handlers.onZoomStep(-1);
+    } else if (event.code === 'KeyR' && !event.repeat) {
+      handlers.onRoadView();
     } else if (event.key === 'Escape') {
       handlers.onCancel();
     } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
