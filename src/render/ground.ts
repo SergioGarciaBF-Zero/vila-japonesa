@@ -99,8 +99,8 @@ export function createGroundLayer(roadTypes: RoadTypes, terrains: Terrains): Gro
           corners: (key >> 4) & 15,
           lines: [0, 2, 4, 6].map((shift) => ((key >> (8 + shift)) & 3) as LaneLine),
         },
-        roadTypes[key >> 19]?.art,
-        { col: (key >> 16) & 1, row: (key >> 17) & 1, isOnDeck: ((key >> 18) & 1) === 1 },
+        roadTypes[key >> 21]?.art,
+        { col: (key >> 16) & 3, row: (key >> 18) & 3, isOnDeck: ((key >> 20) & 1) === 1 },
       ),
     ),
   );
@@ -146,8 +146,8 @@ export function createGroundLayer(roadTypes: RoadTypes, terrains: Terrains): Gro
     // Só as ruas sem borda mudam com o lugar: as outras cobrem o tile inteiro.
     const place = type.art.border
       ? 0
-      : (col & 1) | ((row & 1) << 1) | (groundAt(surfaces, col, row).kind === 'water' ? 4 : 0);
-    const kind = roadTypes.indexOf(type) << 19;
+      : (col & 3) | ((row & 3) << 2) | (groundAt(surfaces, col, row).kind === 'water' ? 16 : 0);
+    const kind = roadTypes.indexOf(type) << 21;
     return sides(isRoad) | (corners << 4) | lines | (place << 16) | kind;
   };
 

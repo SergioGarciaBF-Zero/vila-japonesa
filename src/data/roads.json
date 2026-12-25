@@ -43,7 +43,7 @@
     "level": 1,
     "cost": 8,
     "art": {
-      "surface": "tracks",
+      "surface": "grassy",
       "base": "green",
       "detail": "tan",
       "walk": "greenLight"
