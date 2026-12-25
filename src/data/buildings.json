@@ -8844,6 +8844,32 @@
     }
   },
   {
+    "id": "palm_tree",
+    "type": "decoration",
+    "name": "Palmeira",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 80
+    },
+    "xp": 3,
+    "bonus": {
+      "percent": 2,
+      "radius": 2
+    },
+    "art": {
+      "ground": "sand",
+      "volumes": [],
+      "details": [
+        {
+          "type": "palm",
+          "at": [8, 8],
+          "size": 0.95
+        }
+      ]
+    }
+  },
+  {
     "id": "flower_bed",
     "type": "decoration",
     "name": "Canteiro",
@@ -8870,6 +8896,86 @@
     }
   },
   {
+    "id": "hydrant",
+    "type": "decoration",
+    "name": "Hidrante",
+    "level": 2,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 120
+    },
+    "xp": 4,
+    "bonus": {
+      "percent": 2,
+      "radius": 3
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "hydrant",
+          "at": [8, 8],
+          "size": 1.1
+        }
+      ]
+    }
+  },
+  {
+    "id": "mailbox",
+    "type": "decoration",
+    "name": "Caixa de Correio",
+    "level": 2,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 120
+    },
+    "xp": 4,
+    "bonus": {
+      "percent": 3,
+      "radius": 2
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "mailbox",
+          "at": [8, 8]
+        },
+        {
+          "type": "flowers",
+          "at": [4, 12]
+        }
+      ]
+    }
+  },
+  {
+    "id": "garden_gnome",
+    "type": "decoration",
+    "name": "Gnomo de Jardim",
+    "level": 3,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 190
+    },
+    "xp": 6,
+    "bonus": {
+      "percent": 3,
+      "radius": 3
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "gnome",
+          "at": [7, 9]
+        }
+      ]
+    }
+  },
+  {
     "id": "bench",
     "type": "decoration",
     "name": "Banco",
@@ -8890,6 +8996,56 @@
         {
           "type": "bench",
           "at": [8, 9]
+        }
+      ]
+    }
+  },
+  {
+    "id": "scarecrow",
+    "type": "decoration",
+    "name": "Espantalho",
+    "level": 4,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 300
+    },
+    "xp": 8,
+    "bonus": {
+      "percent": 4,
+      "radius": 2
+    },
+    "art": {
+      "ground": "soil",
+      "volumes": [],
+      "details": [
+        {
+          "type": "scarecrow",
+          "at": [8, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "signpost",
+    "type": "decoration",
+    "name": "Placa de Direções",
+    "level": 4,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 300
+    },
+    "xp": 8,
+    "bonus": {
+      "percent": 3,
+      "radius": 4
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "signpost",
+          "at": [8, 7]
         }
       ]
     }
@@ -8921,6 +9077,190 @@
     }
   },
   {
+    "id": "beach_chairs",
+    "type": "decoration",
+    "name": "Cadeiras de Praia",
+    "level": 5,
+    "footprint": [2, 1],
+    "cost": {
+      "coins": 770
+    },
+    "xp": 15,
+    "bonus": {
+      "percent": 6,
+      "radius": 2
+    },
+    "art": {
+      "ground": "sand",
+      "volumes": [],
+      "details": [
+        {
+          "type": "umbrella",
+          "at": [16, 4],
+          "color": "orange"
+        },
+        {
+          "type": "lounger",
+          "at": [7, 8],
+          "color": "blue"
+        },
+        {
+          "type": "lounger",
+          "at": [25, 8],
+          "color": "pink"
+        },
+        {
+          "type": "beach_ball",
+          "at": [16, 12.5]
+        }
+      ]
+    }
+  },
+  {
+    "id": "bird_house",
+    "type": "decoration",
+    "name": "Casa de Passarinho",
+    "level": 6,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 580
+    },
+    "xp": 12,
+    "bonus": {
+      "percent": 4,
+      "radius": 3
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "bird_house",
+          "at": [8, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "cherry_tree",
+    "type": "decoration",
+    "name": "Cerejeira",
+    "level": 6,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 580
+    },
+    "xp": 12,
+    "bonus": {
+      "percent": 5,
+      "radius": 2
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "petals",
+          "at": [8, 9]
+        },
+        {
+          "type": "oak",
+          "at": [8, 7],
+          "color": "pink",
+          "size": 1.05
+        }
+      ]
+    }
+  },
+  {
+    "id": "pinwheels",
+    "type": "decoration",
+    "name": "Cata-ventos",
+    "level": 7,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 700
+    },
+    "xp": 14,
+    "bonus": {
+      "percent": 5,
+      "radius": 3
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "pinwheels",
+          "at": [8, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "picnic",
+    "type": "decoration",
+    "name": "Piquenique",
+    "level": 7,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 1800
+    },
+    "xp": 27,
+    "bonus": {
+      "percent": 9,
+      "radius": 3
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "picnic",
+          "at": [15, 18]
+        },
+        {
+          "type": "tree",
+          "at": [27, 5],
+          "size": 0.9
+        },
+        {
+          "type": "flowers",
+          "at": [4, 5]
+        }
+      ]
+    }
+  },
+  {
+    "id": "bird_bath",
+    "type": "decoration",
+    "name": "Banho de Passarinho",
+    "level": 8,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 1100
+    },
+    "xp": 19,
+    "bonus": {
+      "percent": 5,
+      "radius": 3
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "bird_bath",
+          "at": [8, 8]
+        },
+        {
+          "type": "flowers",
+          "at": [3.5, 12.5]
+        }
+      ]
+    }
+  },
+  {
     "id": "fountain",
     "type": "decoration",
     "name": "Fonte",
@@ -8942,6 +9282,171 @@
           "type": "fountain",
           "at": [16, 16],
           "size": 1.25
+        }
+      ]
+    }
+  },
+  {
+    "id": "snow_buddy",
+    "type": "decoration",
+    "name": "Boneco de Neve",
+    "level": 9,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 1400
+    },
+    "xp": 22,
+    "bonus": {
+      "percent": 5,
+      "radius": 3
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "snow_patch",
+          "at": [8, 8]
+        },
+        {
+          "type": "snowman",
+          "at": [8, 8],
+          "size": 1.1
+        }
+      ]
+    }
+  },
+  {
+    "id": "wishing_well",
+    "type": "decoration",
+    "name": "Poço dos Desejos",
+    "level": 9,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 1400
+    },
+    "xp": 22,
+    "bonus": {
+      "percent": 6,
+      "radius": 2
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "well",
+          "at": [8, 8],
+          "size": 1.35,
+          "color": "purple"
+        }
+      ]
+    }
+  },
+  {
+    "id": "flower_cart",
+    "type": "decoration",
+    "name": "Carrinho de Flores",
+    "level": 10,
+    "footprint": [2, 1],
+    "cost": {
+      "coins": 3000
+    },
+    "xp": 38,
+    "bonus": {
+      "percent": 8,
+      "radius": 3
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "flower_cart",
+          "at": [16, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "swing_set",
+    "type": "decoration",
+    "name": "Balanço",
+    "level": 10,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 4300
+    },
+    "xp": 49,
+    "bonus": {
+      "percent": 11,
+      "radius": 3
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "swing_set",
+          "at": [16, 16]
+        },
+        {
+          "type": "bush",
+          "at": [4, 28]
+        },
+        {
+          "type": "flowers",
+          "at": [28, 28]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sundial",
+    "type": "decoration",
+    "name": "Relógio de Sol",
+    "level": 11,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 2100
+    },
+    "xp": 30,
+    "bonus": {
+      "percent": 6,
+      "radius": 3
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "sundial",
+          "at": [8, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "phone_booth",
+    "type": "decoration",
+    "name": "Cabine Telefônica",
+    "level": 11,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 2100
+    },
+    "xp": 30,
+    "bonus": {
+      "percent": 5,
+      "radius": 4
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "phone_booth",
+          "at": [8, 8]
         }
       ]
     }
@@ -8998,6 +9503,896 @@
           "type": "hedge",
           "at": [24, 5],
           "size": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "hammock",
+    "type": "decoration",
+    "name": "Rede na Sombra",
+    "level": 13,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 8000
+    },
+    "xp": 76,
+    "bonus": {
+      "percent": 12,
+      "radius": 3
+    },
+    "art": {
+      "ground": "sand",
+      "volumes": [],
+      "details": [
+        {
+          "type": "palm",
+          "at": [6, 26],
+          "size": 0.9
+        },
+        {
+          "type": "palm",
+          "at": [26, 6],
+          "size": 0.9
+        },
+        {
+          "type": "hammock",
+          "at": [16, 16]
+        },
+        {
+          "type": "beach_ball",
+          "at": [25, 27]
+        }
+      ]
+    }
+  },
+  {
+    "id": "bonfire",
+    "type": "decoration",
+    "name": "Roda da Fogueira",
+    "level": 13,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 8000
+    },
+    "xp": 76,
+    "bonus": {
+      "percent": 11,
+      "radius": 4
+    },
+    "art": {
+      "ground": "sand",
+      "volumes": [],
+      "details": [
+        {
+          "type": "log_circle",
+          "at": [16, 16]
+        },
+        {
+          "type": "campfire",
+          "at": [16, 16],
+          "size": 1.5
+        }
+      ]
+    }
+  },
+  {
+    "id": "flower_arch",
+    "type": "decoration",
+    "name": "Arco de Flores",
+    "level": 14,
+    "footprint": [2, 1],
+    "cost": {
+      "coins": 7200
+    },
+    "xp": 70,
+    "bonus": {
+      "percent": 9,
+      "radius": 3
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "flower_arch",
+          "at": [16, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sand_castle",
+    "type": "decoration",
+    "name": "Castelo de Areia",
+    "level": 14,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 10000
+    },
+    "xp": 88,
+    "bonus": {
+      "percent": 13,
+      "radius": 3
+    },
+    "art": {
+      "ground": "sand",
+      "volumes": [],
+      "details": [
+        {
+          "type": "sand_castle",
+          "at": [15, 15]
+        },
+        {
+          "type": "beach_ball",
+          "at": [28, 28],
+          "size": 0.9
+        }
+      ]
+    }
+  },
+  {
+    "id": "rabbit_topiary",
+    "type": "decoration",
+    "name": "Coelho de Folhas",
+    "level": 15,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 5100
+    },
+    "xp": 55,
+    "bonus": {
+      "percent": 7,
+      "radius": 3
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "topiary_rabbit",
+          "at": [8, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "lantern_string",
+    "type": "decoration",
+    "name": "Varal de Lanternas",
+    "level": 16,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 16000
+    },
+    "xp": 122,
+    "bonus": {
+      "percent": 12,
+      "radius": 4
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "table",
+          "at": [10, 16],
+          "color": "red"
+        },
+        {
+          "type": "table",
+          "at": [23, 16],
+          "color": "yellow"
+        },
+        {
+          "type": "lantern_string",
+          "at": [16, 16]
+        }
+      ]
+    }
+  },
+  {
+    "id": "koi_pond",
+    "type": "decoration",
+    "name": "Lago das Carpas",
+    "level": 16,
+    "footprint": [3, 2],
+    "cost": {
+      "coins": 22000
+    },
+    "xp": 145,
+    "bonus": {
+      "percent": 15,
+      "radius": 3
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "koi_pond",
+          "at": [24, 16]
+        },
+        {
+          "type": "flowers",
+          "at": [4, 28]
+        }
+      ]
+    }
+  },
+  {
+    "id": "street_clock",
+    "type": "decoration",
+    "name": "Relógio de Praça",
+    "level": 17,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 7400
+    },
+    "xp": 72,
+    "bonus": {
+      "percent": 7,
+      "radius": 4
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "street_clock",
+          "at": [8, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "playground",
+    "type": "decoration",
+    "name": "Parquinho",
+    "level": 18,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 39000
+    },
+    "xp": 198,
+    "bonus": {
+      "percent": 17,
+      "radius": 4
+    },
+    "art": {
+      "ground": "sand",
+      "volumes": [],
+      "details": [
+        {
+          "type": "slide",
+          "at": [13, 17]
+        },
+        {
+          "type": "seesaw",
+          "at": [32, 11]
+        },
+        {
+          "type": "sandbox",
+          "at": [35, 34]
+        },
+        {
+          "type": "tree",
+          "at": [42, 5],
+          "size": 0.9
+        },
+        {
+          "type": "beach_ball",
+          "at": [14, 40]
+        },
+        {
+          "type": "bush",
+          "at": [4, 43]
+        }
+      ]
+    }
+  },
+  {
+    "id": "animal_totem",
+    "type": "decoration",
+    "name": "Pilha de Bichos",
+    "level": 19,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 9900
+    },
+    "xp": 88,
+    "bonus": {
+      "percent": 8,
+      "radius": 3
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "animal_stack",
+          "at": [8, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "bandstand",
+    "type": "decoration",
+    "name": "Coreto",
+    "level": 20,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 52000
+    },
+    "xp": 232,
+    "bonus": {
+      "percent": 18,
+      "radius": 4
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "bandstand",
+          "at": [23, 22]
+        },
+        {
+          "type": "flower_bed",
+          "at": [9, 43],
+          "size": 0.8
+        },
+        {
+          "type": "flower_bed",
+          "at": [38, 43],
+          "size": 0.8
+        },
+        {
+          "type": "bush",
+          "at": [44, 6]
+        }
+      ]
+    }
+  },
+  {
+    "id": "golden_anchor",
+    "type": "decoration",
+    "name": "Âncora Dourada",
+    "level": 21,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 13000
+    },
+    "xp": 106,
+    "bonus": {
+      "percent": 8,
+      "radius": 4
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "anchor",
+          "at": [8, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "zen_garden",
+    "type": "decoration",
+    "name": "Jardim Zen",
+    "level": 22,
+    "footprint": [3, 2],
+    "cost": {
+      "coins": 53000
+    },
+    "xp": 235,
+    "bonus": {
+      "percent": 17,
+      "radius": 4
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "zen_garden",
+          "at": [24, 16]
+        }
+      ]
+    }
+  },
+  {
+    "id": "dolphin_fountain",
+    "type": "decoration",
+    "name": "Chafariz dos Golfinhos",
+    "level": 23,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 45000
+    },
+    "xp": 215,
+    "bonus": {
+      "percent": 15,
+      "radius": 4
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "dolphin_fountain",
+          "at": [16, 16]
+        }
+      ]
+    }
+  },
+  {
+    "id": "giant_chess",
+    "type": "decoration",
+    "name": "Xadrez Gigante",
+    "level": 24,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 94000
+    },
+    "xp": 322,
+    "bonus": {
+      "percent": 19,
+      "radius": 4
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "chess_board",
+          "at": [24, 24]
+        }
+      ]
+    }
+  },
+  {
+    "id": "hot_spring",
+    "type": "decoration",
+    "name": "Fonte Termal",
+    "level": 26,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 69000
+    },
+    "xp": 272,
+    "bonus": {
+      "percent": 16,
+      "radius": 4
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "hot_spring",
+          "at": [16, 16]
+        }
+      ]
+    }
+  },
+  {
+    "id": "stone_face",
+    "type": "decoration",
+    "name": "Cabeça de Pedra",
+    "level": 27,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 32000
+    },
+    "xp": 178,
+    "bonus": {
+      "percent": 10,
+      "radius": 3
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "stone_face",
+          "at": [7.4, 7.4]
+        }
+      ]
+    }
+  },
+  {
+    "id": "hedge_maze",
+    "type": "decoration",
+    "name": "Labirinto Verde",
+    "level": 28,
+    "footprint": [4, 4],
+    "cost": {
+      "coins": 240000
+    },
+    "xp": 539,
+    "bonus": {
+      "percent": 22,
+      "radius": 5
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "hedge_maze",
+          "at": [32, 32]
+        }
+      ]
+    }
+  },
+  {
+    "id": "music_box",
+    "type": "decoration",
+    "name": "Caixa de Música",
+    "level": 30,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 140000
+    },
+    "xp": 401,
+    "bonus": {
+      "percent": 17,
+      "radius": 4
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "music_box",
+          "at": [15.5, 16]
+        }
+      ]
+    }
+  },
+  {
+    "id": "whale_bones",
+    "type": "decoration",
+    "name": "Ossada de Baleia",
+    "level": 33,
+    "footprint": [4, 2],
+    "cost": {
+      "coins": 310000
+    },
+    "xp": 621,
+    "bonus": {
+      "percent": 20,
+      "radius": 4
+    },
+    "art": {
+      "ground": "sand",
+      "volumes": [],
+      "details": [
+        {
+          "type": "whale_bones",
+          "at": [32, 15]
+        },
+        {
+          "type": "cactus",
+          "at": [59, 27],
+          "size": 0.6
+        }
+      ]
+    }
+  },
+  {
+    "id": "hero_statue",
+    "type": "decoration",
+    "name": "Estátua do Herói",
+    "level": 35,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 230000
+    },
+    "xp": 527,
+    "bonus": {
+      "percent": 18,
+      "radius": 5
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "hero_statue",
+          "at": [16, 16]
+        }
+      ]
+    }
+  },
+  {
+    "id": "flower_clock",
+    "type": "decoration",
+    "name": "Relógio Floral",
+    "level": 37,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 510000
+    },
+    "xp": 816,
+    "bonus": {
+      "percent": 21,
+      "radius": 5
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "flower_clock",
+          "at": [24, 24]
+        }
+      ]
+    }
+  },
+  {
+    "id": "waterfall",
+    "type": "decoration",
+    "name": "Cachoeira",
+    "level": 39,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 610000
+    },
+    "xp": 900,
+    "bonus": {
+      "percent": 22,
+      "radius": 5
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "waterfall",
+          "at": [24, 24]
+        }
+      ]
+    }
+  },
+  {
+    "id": "city_arch",
+    "type": "decoration",
+    "name": "Arco da Vila",
+    "level": 41,
+    "footprint": [3, 2],
+    "cost": {
+      "coins": 560000
+    },
+    "xp": 859,
+    "bonus": {
+      "percent": 21,
+      "radius": 5
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "city_arch",
+          "at": [24, 16]
+        }
+      ]
+    }
+  },
+  {
+    "id": "snow_globe",
+    "type": "decoration",
+    "name": "Globo de Neve",
+    "level": 44,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 540000
+    },
+    "xp": 842,
+    "bonus": {
+      "percent": 20,
+      "radius": 5
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "snow_globe",
+          "at": [16, 16]
+        }
+      ]
+    }
+  },
+  {
+    "id": "rainbow",
+    "type": "decoration",
+    "name": "Arco-Íris",
+    "level": 47,
+    "footprint": [4, 1],
+    "cost": {
+      "coins": 860000
+    },
+    "xp": 1088,
+    "bonus": {
+      "percent": 21,
+      "radius": 5
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "wildflowers",
+          "at": [32, 9]
+        },
+        {
+          "type": "rainbow",
+          "at": [32, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ancient_tree",
+    "type": "decoration",
+    "name": "Árvore Milenar",
+    "level": 50,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 1700000
+    },
+    "xp": 1582,
+    "bonus": {
+      "percent": 23,
+      "radius": 6
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "ancient_tree",
+          "at": [23, 23]
+        }
+      ]
+    }
+  },
+  {
+    "id": "dancing_fountain",
+    "type": "decoration",
+    "name": "Fonte Dançante",
+    "level": 53,
+    "footprint": [4, 4],
+    "cost": {
+      "coins": 3200000
+    },
+    "xp": 2241,
+    "bonus": {
+      "percent": 25,
+      "radius": 6
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "dancing_fountain",
+          "at": [32, 32]
+        }
+      ]
+    }
+  },
+  {
+    "id": "garden_dragon",
+    "type": "decoration",
+    "name": "Dragão do Jardim",
+    "level": 56,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 3000000
+    },
+    "xp": 2163,
+    "bonus": {
+      "percent": 24,
+      "radius": 6
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "garden_dragon",
+          "at": [24, 24]
+        },
+        {
+          "type": "flowers",
+          "at": [8, 43]
+        },
+        {
+          "type": "flowers",
+          "at": [43, 8]
+        }
+      ]
+    }
+  },
+  {
+    "id": "floating_island",
+    "type": "decoration",
+    "name": "Ilha Flutuante",
+    "level": 58,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 3800000
+    },
+    "xp": 2463,
+    "bonus": {
+      "percent": 24,
+      "radius": 7
+    },
+    "art": {
+      "ground": "grass",
+      "volumes": [],
+      "details": [
+        {
+          "type": "floating_island",
+          "at": [24, 24]
+        }
+      ]
+    }
+  },
+  {
+    "id": "star_portal",
+    "type": "decoration",
+    "name": "Portal Estelar",
+    "level": 61,
+    "footprint": [2, 2],
+    "cost": {
+      "coins": 2800000
+    },
+    "xp": 2082,
+    "bonus": {
+      "percent": 23,
+      "radius": 7
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "star_portal",
+          "at": [16, 16]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fireworks",
+    "type": "decoration",
+    "name": "Fogos de Artifício",
+    "level": 64,
+    "footprint": [3, 3],
+    "cost": {
+      "coins": 6700000
+    },
+    "xp": 3364,
+    "bonus": {
+      "percent": 25,
+      "radius": 8
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "fireworks",
+          "at": [22, 24]
         }
       ]
     }

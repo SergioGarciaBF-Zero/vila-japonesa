@@ -136,3 +136,31 @@ export function cottage(
 export const ground = (create: DetailType['create']): DetailType => ({ place: 'ground', create });
 export const wall = (create: DetailType['create']): DetailType => ({ place: 'wall', create });
 export const roof = (create: DetailType['create']): DetailType => ({ place: 'roof', create });
+
+/**
+ * Pontos medidos por quem olha a tela: `x` para a direita, `front` na direção de quem olha e
+ * `up` para cima. Serve para bichos e estátuas, que ficam de frente para o jogador.
+ */
+export const facing =
+  ([a, b, z]: Vec, size = 1) =>
+  (x: number, front: number, up: number): Vec => [
+    a + (x / 2 + front) * size,
+    b + (front - x / 2) * size,
+    z + up * size,
+  ];
+
+/** Distância na tela entre um ponto e um centro: para a direita e para cima. */
+export function onScreen(p: Vec, center: Vec): [x: number, y: number] {
+  const [da, db, dz] = [p[0] - center[0], p[1] - center[1], p[2] - center[2]];
+  return [da - db, dz - (da + db) / 2];
+}
+
+/** Dois olhos escuros, a `gap` do meio e `lift` acima do centro da cabeça. */
+export const eyes =
+  (center: Vec, gap: number, lift = 0, base: Painter = (_, __, tone) => ({ tone })): Painter =>
+  (p, normal, tone) => {
+    const [x, y] = onScreen(p, center);
+    return Math.abs(Math.abs(x) - gap) < 0.8 && Math.abs(y - lift) < 1
+      ? { color: 'ink' }
+      : base(p, normal, tone);
+  };

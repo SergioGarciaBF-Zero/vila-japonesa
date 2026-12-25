@@ -16,7 +16,9 @@ export function checkLooks(type: BuildingType): void {
   const items = testCatalog(rawBuildings).items.filter((def) => def.type === type);
 
   describe(`aparências (${type})`, () => {
-    it.each(items)('$id: estrelas e cores mudam a imagem sem mudar a largura', (def) => {
+    // Decorações não têm melhorias nem troca de cor.
+    const painted = type === 'decoration' ? [] : items;
+    it.each(painted)('$id: estrelas e cores mudam a imagem sem mudar a largura', (def) => {
       const looks = [
         draw(def, 0, 0),
         ...[1, 2, 3, 4, 5].map((stars) => draw(def, stars, 0)),

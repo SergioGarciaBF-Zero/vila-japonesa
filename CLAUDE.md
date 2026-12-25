@@ -58,11 +58,11 @@ Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run
 - Redesenhar só quando algo mudar ou houver animação visível
 - Desenhar apenas o que está na tela; pausar quando a aba estiver oculta
 
-Medições (Chrome sem placa de vídeo, build de produção, 500 construções; celular simulado com CPU 4x mais lenta). O tamanho e os quadros foram medidos de novo com o catálogo de 140 itens; o carregamento em 4G é da F9:
+Medições (Chrome sem placa de vídeo, build de produção, 500 construções; celular simulado com CPU 4x mais lenta). Os quadros foram medidos com o catálogo de 140 itens; o tamanho, com 190; o carregamento em 4G é da F9:
 
 | Meta | Medido |
 |------|--------|
-| Menos de 500 KB compactado | cerca de 100 KB no total |
+| Menos de 500 KB compactado | cerca de 120 KB no total |
 | Menos de 2 s em 4G | 1,0 a 1,4 s com cidade nova; 1,6 a 1,9 s com 500 construções, com o computador de teste ocupado |
 | 60 fps (até 16,7 ms de trabalho por quadro) | 95% dos quadros em até 6 ms no computador e 9 ms no celular com o zoom inicial. **No celular com o zoom mais distante, a meta não é cumprida**: metade dos quadros leva até 12 ms, mas os piores 5% passam de 30 ms |
 | Cidade com 100 tipos diferentes | no celular, a tela trava no máximo 0,5 s ao abrir e se completa em cerca de 2 s |
@@ -157,7 +157,7 @@ As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela).
 ### Como produzir os assets
 1. `art/generator.ts` desenha cada sprite pixel a pixel em um canvas fora da tela, a partir de uma receita em dados (área, altura, tipo de telhado, cores, janelas, enfeites).
 2. Os sprites são gerados uma vez e guardados em cache. No mapa, só o que está na tela é gerado, com um limite de tempo por quadro; enquanto isso, a construção aparece como um canteiro de obra. Na loja, cada imagem é gerada quando o cartão está para aparecer.
-   - Os enfeites ficam em `art/props.ts` (gerais), `giants.ts` e `goods.ts` (objetos gigantes de fachada), `signs.ts` (letreiros), `scenery.ts` (natureza e veículos) e `landmarks.ts` (corpos inteiros de construções temáticas).
+   - Os enfeites ficam em `art/props.ts` (gerais), `giants.ts` e `goods.ts` (objetos gigantes de fachada), `signs.ts` (letreiros), `scenery.ts` (natureza e veículos), `landmarks.ts` (corpos inteiros de construções temáticas), `garden.ts` (decorações pequenas, de jardim, praça e praia) e `monuments.ts` (decorações grandes: monumentos, fontes e atrações).
    - Trocar a cor muda paredes e telhados. Com `"repaintDetails": true` na receita, muda também os enfeites que têm cor própria.
 3. Se existir `public/sprites/<id>.png`, ele substitui o gerado. Assim a arte pode ser refeita à mão (Piskel, LibreSprite, Aseprite) sem mudar código. Listar esses arquivos em `sprites/manifest.json`.
 4. Manter uma página `sprites.html` que mostra todos os sprites ampliados, para revisão visual.
@@ -195,7 +195,7 @@ Início: 1.000 moedas, 10 gemas, nível 1.
 - Traçar sobre uma rua de outro tipo troca o piso. Custa o preço novo menos metade do antigo (se a conta der negativo, devolve a diferença) e não conta como rua aberta nas missões.
 - Encostar vale só pelos quatro lados; contato na diagonal não conta.
 - Qualquer trecho de rua serve; não precisa estar ligado a uma rede principal.
-- Decorações (árvore, fonte, praça, poste, banco, canteiro) dão bônus de rendimento em um raio, até o máximo de +25%.
+- Decorações (da árvore e do canteiro à cachoeira e aos fogos de artifício) dão bônus de rendimento em um raio, até o máximo de +25%.
 
 ## 9. Catálogo: casas
 Valores conferidos com o simulador (`npm run simulate`): nível 5 em cerca de 15 minutos; nível 30 em 9 dias para quem joga 20 min por dia, 6 dias com 1 h por dia e 4 dias com quase 3 h por dia; nível 64, o último do catálogo, em 3 a 4 semanas.
@@ -354,16 +354,68 @@ Antes do nível 10, o rendimento favorece sessões curtas; depois, visitas espa�
 
 ### Decorações
 
-Ficam prontas na hora, não precisam de rua e não rendem sozinhas. O bônus vale para construções a até o alcance indicado, em tiles, contado de borda a borda.
+São 56, do nível 1 ao 64. Ficam prontas na hora, não precisam de rua e não rendem sozinhas. O bônus vale para construções a até o alcance indicado, em tiles, contado de borda a borda.
+O preço acompanha o dos empreendimentos do mesmo nível e cresce com a área. As maiores dão mais bônus e alcançam mais longe; as de 1x1 rendem mais por espaço ocupado. A soma nunca passa de +25%.
+Quinze delas se mexem ou soltam fumaça, e várias acendem à noite.
 
 | id | Nome | Nível | Área | Custo | Bônus | Alcance | XP |
 |----|------|------:|------|------:|------:|--------:|---:|
 | tree | Árvore | 1 | 1x1 | 50 | +2% | 2 | 2 |
+| palm_tree | Palmeira | 1 | 1x1 | 80 | +2% | 2 | 3 |
 | flower_bed | Canteiro | 2 | 1x1 | 120 | +3% | 2 | 4 |
+| hydrant | Hidrante | 2 | 1x1 | 120 | +2% | 3 | 4 |
+| mailbox | Caixa de Correio | 2 | 1x1 | 120 | +3% | 2 | 4 |
+| garden_gnome | Gnomo de Jardim | 3 | 1x1 | 190 | +3% | 3 | 6 |
 | bench | Banco | 3 | 1x1 | 250 | +4% | 2 | 6 |
+| scarecrow | Espantalho | 4 | 1x1 | 300 | +4% | 2 | 8 |
+| signpost | Placa de Direções | 4 | 1x1 | 300 | +3% | 4 | 8 |
 | street_lamp | Poste de Luz | 5 | 1x1 | 500 | +4% | 3 | 10 |
+| beach_chairs | Cadeiras de Praia | 5 | 2x1 | 770 | +6% | 2 | 15 |
+| bird_house | Casa de Passarinho | 6 | 1x1 | 580 | +4% | 3 | 12 |
+| cherry_tree | Cerejeira | 6 | 1x1 | 580 | +5% | 2 | 12 |
+| pinwheels | Cata-ventos | 7 | 1x1 | 700 | +5% | 3 | 14 |
+| picnic | Piquenique | 7 | 2x2 | 1.800 | +9% | 3 | 27 |
+| bird_bath | Banho de Passarinho | 8 | 1x1 | 1.100 | +5% | 3 | 19 |
 | fountain | Fonte | 8 | 2x2 | 3.000 | +10% | 3 | 35 |
+| snow_buddy | Boneco de Neve | 9 | 1x1 | 1.400 | +5% | 3 | 22 |
+| wishing_well | Poço dos Desejos | 9 | 1x1 | 1.400 | +6% | 2 | 22 |
+| flower_cart | Carrinho de Flores | 10 | 2x1 | 3.000 | +8% | 3 | 38 |
+| swing_set | Balanço | 10 | 2x2 | 4.300 | +11% | 3 | 49 |
+| sundial | Relógio de Sol | 11 | 1x1 | 2.100 | +6% | 3 | 30 |
+| phone_booth | Cabine Telefônica | 11 | 1x1 | 2.100 | +5% | 4 | 30 |
 | park_square | Praça | 12 | 3x3 | 15.000 | +15% | 4 | 120 |
+| hammock | Rede na Sombra | 13 | 2x2 | 8.000 | +12% | 3 | 76 |
+| bonfire | Roda da Fogueira | 13 | 2x2 | 8.000 | +11% | 4 | 76 |
+| flower_arch | Arco de Flores | 14 | 2x1 | 7.200 | +9% | 3 | 70 |
+| sand_castle | Castelo de Areia | 14 | 2x2 | 10.000 | +13% | 3 | 88 |
+| rabbit_topiary | Coelho de Folhas | 15 | 1x1 | 5.100 | +7% | 3 | 55 |
+| lantern_string | Varal de Lanternas | 16 | 2x2 | 16.000 | +12% | 4 | 122 |
+| koi_pond | Lago das Carpas | 16 | 3x2 | 22.000 | +15% | 3 | 145 |
+| street_clock | Relógio de Praça | 17 | 1x1 | 7.400 | +7% | 4 | 72 |
+| playground | Parquinho | 18 | 3x3 | 39.000 | +17% | 4 | 198 |
+| animal_totem | Pilha de Bichos | 19 | 1x1 | 9.900 | +8% | 3 | 88 |
+| bandstand | Coreto | 20 | 3x3 | 52.000 | +18% | 4 | 232 |
+| golden_anchor | Âncora Dourada | 21 | 1x1 | 13.000 | +8% | 4 | 106 |
+| zen_garden | Jardim Zen | 22 | 3x2 | 53.000 | +17% | 4 | 235 |
+| dolphin_fountain | Chafariz dos Golfinhos | 23 | 2x2 | 45.000 | +15% | 4 | 215 |
+| giant_chess | Xadrez Gigante | 24 | 3x3 | 94.000 | +19% | 4 | 322 |
+| hot_spring | Fonte Termal | 26 | 2x2 | 69.000 | +16% | 4 | 272 |
+| stone_face | Cabeça de Pedra | 27 | 1x1 | 32.000 | +10% | 3 | 178 |
+| hedge_maze | Labirinto Verde | 28 | 4x4 | 240.000 | +22% | 5 | 539 |
+| music_box | Caixa de Música | 30 | 2x2 | 140.000 | +17% | 4 | 401 |
+| whale_bones | Ossada de Baleia | 33 | 4x2 | 310.000 | +20% | 4 | 621 |
+| hero_statue | Estátua do Herói | 35 | 2x2 | 230.000 | +18% | 5 | 527 |
+| flower_clock | Relógio Floral | 37 | 3x3 | 510.000 | +21% | 5 | 816 |
+| waterfall | Cachoeira | 39 | 3x3 | 610.000 | +22% | 5 | 900 |
+| city_arch | Arco da Vila | 41 | 3x2 | 560.000 | +21% | 5 | 859 |
+| snow_globe | Globo de Neve | 44 | 2x2 | 540.000 | +20% | 5 | 842 |
+| rainbow | Arco-Íris | 47 | 4x1 | 860.000 | +21% | 5 | 1.088 |
+| ancient_tree | Árvore Milenar | 50 | 3x3 | 1.700.000 | +23% | 6 | 1.582 |
+| dancing_fountain | Fonte Dançante | 53 | 4x4 | 3.200.000 | +25% | 6 | 2.241 |
+| garden_dragon | Dragão do Jardim | 56 | 3x3 | 3.000.000 | +24% | 6 | 2.163 |
+| floating_island | Ilha Flutuante | 58 | 3x3 | 3.800.000 | +24% | 7 | 2.463 |
+| star_portal | Portal Estelar | 61 | 2x2 | 2.800.000 | +23% | 7 | 2.082 |
+| fireworks | Fogos de Artifício | 64 | 3x3 | 6.700.000 | +25% | 8 | 3.364 |
 
 ## 11. Progressão e conteúdo infinito
 - XP do nível L para L+1: `round(50 * L^1.6)`. Sem nível máximo.

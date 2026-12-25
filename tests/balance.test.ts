@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import document from '../CLAUDE.md?raw';
 import { loadGameData } from '../src/core/data';
+import { MAX_DECORATION_BONUS } from '../src/game/bonus';
 import { PROFILES, simulate } from '../src/game/simulator';
 
 const data = loadGameData();
@@ -62,7 +63,16 @@ describe('catálogo', () => {
       .filter((line) => /^\| (?!id )[a-z_]+ \|/.test(line))
       .map((line) => line.split('|').map((cell) => cell.trim()));
     const written = rows.map(([, id, name, level, area, cost, bonus, radius, xp]) =>
-      [id, name, level, area, cost?.replace('.', ''), bonus, radius, xp].join(' | '),
+      [
+        id,
+        name,
+        level,
+        area,
+        cost?.replaceAll('.', ''),
+        bonus,
+        radius,
+        xp?.replaceAll('.', ''),
+      ].join(' | '),
     );
     const real = data.catalog.items
       .filter((def) => def.type === 'decoration')
@@ -79,6 +89,20 @@ describe('catálogo', () => {
         ].join(' | '),
       );
     expect(written).toEqual(real);
+  });
+
+  it('tem decorações para todos os momentos do jogo', () => {
+    const decorations = data.catalog.items.filter((def) => def.type === 'decoration');
+    expect(decorations.length).toBeGreaterThanOrEqual(56);
+    // Nunca se passa muito tempo sem uma novidade, do começo ao fim do catálogo.
+    const levels = decorations.map(({ level }) => level);
+    expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    levels.slice(1).forEach((level, i) => expect(level - (levels[i] ?? 0)).toBeLessThanOrEqual(3));
+    // Uma só não passa do limite de todas somadas, e cada uma alcança ao menos os vizinhos.
+    for (const { id, bonus } of decorations) {
+      expect((bonus?.percent ?? 0) / 100, id).toBeLessThanOrEqual(MAX_DECORATION_BONUS);
+      expect(bonus?.radius, id).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it('tem pelo menos 66 casas e 66 empreendimentos', () => {
