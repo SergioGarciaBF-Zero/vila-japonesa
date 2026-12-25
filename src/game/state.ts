@@ -6,6 +6,8 @@ import { NO_MISSIONS, type MissionState } from './missions';
 export interface Settings {
   readonly isMuted: boolean;
   readonly isTutorialDone: boolean;
+  /** Passar o mouse por cima de uma construção já coleta, sem clicar. */
+  readonly isHoverCollect: boolean;
 }
 
 export interface DailyReward {
@@ -55,7 +57,7 @@ export function createGameState(now = 0): GameState {
     chest: NO_CHEST,
     cities: [createCity()],
     activeCity: 0,
-    settings: { isMuted: false, isTutorialDone: false },
+    settings: { isMuted: false, isTutorialDone: false, isHoverCollect: false },
     midnight: firstMidnight(now),
   };
 }

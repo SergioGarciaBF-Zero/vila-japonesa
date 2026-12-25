@@ -1,3 +1,4 @@
+import { shortcutFor, type ShortcutId } from '../core/shortcuts';
 import type { Point } from '../iso/coords';
 
 /** `code` é a posição física da tecla: WASD funciona em qualquer layout de teclado. */
@@ -17,8 +18,10 @@ export interface KeyboardHandlers {
   onMoveStart(): void;
   onZoomStep(direction: 1 | -1): void;
   onConfirm(): void;
-  onCancel(): void;
-  onRoadView(): void;
+  onEscape(): void;
+  onShortcut(id: ShortcutId): void;
+  /** Com uma janela aberta, as teclas são só dela. */
+  isBlocked(): boolean;
 }
 
 export interface Keyboard {
@@ -31,7 +34,8 @@ export function attachKeyboard(handlers: KeyboardHandlers): Keyboard {
 
   window.addEventListener('keydown', (event) => {
     // Ctrl/Cmd/Alt ficam para os atalhos do navegador.
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || handlers.isBlocked()) return;
+    const shortcut = shortcutFor(event.code);
     if (event.code in DIRECTIONS) {
       event.preventDefault();
       held.add(event.code);
@@ -40,10 +44,12 @@ export function attachKeyboard(handlers: KeyboardHandlers): Keyboard {
       handlers.onZoomStep(1);
     } else if (event.key === '-' || event.key === '_') {
       handlers.onZoomStep(-1);
-    } else if (event.code === 'KeyR' && !event.repeat) {
-      handlers.onRoadView();
+    } else if (shortcut) {
+      if (!event.repeat) handlers.onShortcut(shortcut);
     } else if (event.key === 'Escape') {
-      handlers.onCancel();
+      // Sem isto, o mesmo Esc que abre uma janela já a fecharia.
+      event.preventDefault();
+      if (!event.repeat) handlers.onEscape();
     } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
       // Com um botão em foco, Enter já aciona o próprio botão.
       handlers.onConfirm();

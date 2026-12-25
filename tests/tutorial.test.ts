@@ -47,6 +47,10 @@ describe('tutorial', () => {
     old['version'] = 3;
     old['settings'] = { isMuted: true };
     const { state } = parseSave(JSON.stringify(withOldRoads(old)), data.catalog);
-    expect(state.settings).toEqual({ isMuted: true, isTutorialDone: true });
+    expect(state.settings).toEqual({
+      isMuted: true,
+      isTutorialDone: true,
+      isHoverCollect: false,
+    });
   });
 });

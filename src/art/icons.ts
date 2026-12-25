@@ -340,6 +340,18 @@ export const ICONS = {
     'kSSSSSSSSSk',
     'kkkkkkkkkkk',
   ),
+  magnet: draw(
+    '..kkkkkkk..',
+    '.kdddrrrRk.',
+    'kddrrrrrrRk',
+    'kdrrkkkrrRk',
+    'kdrk...krRk',
+    'kdrk...krRk',
+    'kkkk...kkkk',
+    'kwmk...kwmk',
+    'kwmk...kwmk',
+    'kkkk...kkkk',
+  ),
   settings: draw(
     '....kkk....',
     '.kkkkmkkkk.',

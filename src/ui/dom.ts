@@ -1,4 +1,5 @@
 import { ICONS, type IconName } from '../art/icons';
+import { SHORTCUTS, type ShortcutId } from '../core/shortcuts';
 import { toCanvas, type BuildingSprite } from '../art/sprites';
 import { fitScale } from './skin';
 
@@ -25,6 +26,10 @@ export interface Action {
   readonly run: () => void;
   /** Número em destaque no botão; 0 esconde. Só na barra de ferramentas. */
   readonly badge?: () => number;
+  /** Tecla que faz o mesmo que o botão; a letra aparece nele. */
+  readonly shortcut?: ShortcutId;
+  /** Explicação que aparece ao parar o mouse em cima. */
+  readonly hint?: string;
 }
 
 export function button({
@@ -32,12 +37,22 @@ export function button({
   style = 'plain',
   icon,
   isDisabled,
+  shortcut,
+  hint,
   run,
 }: Action): HTMLButtonElement {
   const element = el('button', `button ${style}`, icon ? iconImage(icon) : null, label);
   element.type = 'button';
   element.disabled = isDisabled ?? false;
   element.addEventListener('click', run);
+  if (hint) element.title = hint;
+  if (shortcut) {
+    const { letter, digit } = SHORTCUTS[shortcut];
+    const keys = [digit, letter].filter((key) => key !== undefined);
+    element.dataset['key'] = letter;
+    element.title = `${hint ?? label} (${keys.join(' ou ')})`;
+    element.setAttribute('aria-keyshortcuts', keys.join(' '));
+  }
   return element;
 }
 

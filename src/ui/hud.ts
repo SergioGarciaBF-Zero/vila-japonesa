@@ -30,6 +30,7 @@ export function createHud(
   game: Game,
   openDaily: () => void,
   openIslands: () => void,
+  openSettings: () => void,
 ): { update(): void } {
   const level = el('span', 'counter-value');
   const xpBar = el('progress', 'xp-bar');
@@ -51,8 +52,12 @@ export function createHud(
   const time = el('span', 'counter-value');
   const clock = el('div', 'counter clock', iconImage(game.dayTime.phase.id), time);
   let shownPhase = game.dayTime.phase;
+  const settings = button({ label: '', icon: 'settings', run: openSettings });
+  settings.classList.add('settings');
+  settings.setAttribute('aria-label', 'Ajustes');
+  settings.title = 'Ajustes (Esc)';
   // As moedas vêm primeiro: o valor cresce muito e precisa de espaço.
-  root.append(coins.element, levelBox, gems.element, people.element, clock, island, gift);
+  root.append(settings, coins.element, levelBox, gems.element, people.element, clock, island, gift);
 
   const updateClock = (): void => {
     const { day, hour, phase } = game.dayTime;

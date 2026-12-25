@@ -253,6 +253,10 @@ export class Game {
     this.act(null, (state) => ({ ...state, settings: { ...state.settings, isMuted } }));
   }
 
+  setHoverCollect(isHoverCollect: boolean): void {
+    this.act(null, (state) => ({ ...state, settings: { ...state.settings, isHoverCollect } }));
+  }
+
   finishTutorial(): void {
     this.act(null, (state) => ({
       ...state,

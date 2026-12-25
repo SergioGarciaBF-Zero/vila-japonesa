@@ -36,6 +36,7 @@ const FIRST_FRAMES = new Set([
   'panel',
   'bar',
   'badge',
+  'keycap',
   'box-cream',
   'box-yellow',
   'key-plain',

@@ -90,5 +90,7 @@ export const FRAMES: Readonly<Record<string, Frame>> = {
   'box-gray': box('m', 's', 'S'),
   bar: drawSymbols('.k.', 'kwk', '.k.'),
   badge: drawSymbols('.k.', 'kYk', '.k.'),
+  /** Tecla do teclado, com a letra em cima. Corte: 2 pixels, e 3 embaixo. */
+  keycap: drawSymbols('.kkk.', 'kgggk', 'kgggk', 'kbbbk', 'kbbbk', '.kkk.'),
   ...keyFrames,
 };

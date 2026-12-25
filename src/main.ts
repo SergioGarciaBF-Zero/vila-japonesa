@@ -5,6 +5,7 @@ import { GAME_NAME, SAVE_KEY } from './core/config';
 import { loadGameData, type GameData } from './core/data';
 import { Editor } from './core/editor';
 import { Game, type GameEvent } from './core/game';
+import type { ShortcutId } from './core/shortcuts';
 import type { LoadedSave } from './core/save';
 import { loadFrom, saveTo } from './core/storage';
 import { getBuildingDef } from './game/catalog';
@@ -57,6 +58,8 @@ const BUBBLE_SIZE = 15;
 /** Ritmo das animações ambiente. Poucos quadros por segundo combinam com pixel art e poupam bateria. */
 const AMBIENT_MS = 100;
 const CHEST_SIZE = 13;
+/** Distância entre os pontos testados no caminho do mouse, em pixels lógicos. */
+const HOVER_STEP = 8;
 
 const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent['type'], SoundName>>> = {
   collected: 'coin',
@@ -82,6 +85,10 @@ function requireElement<T extends HTMLElement>(selector: string, type: new () =>
     throw new Error(`Elemento "${selector}" não encontrado no index.html.`);
   }
   return element;
+}
+
+function isDialogOpen(): boolean {
+  return document.querySelector('dialog[open]') !== null;
 }
 
 function requireContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
@@ -232,6 +239,31 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     return renderer.pickBubble(sceneBuildings, worldAt(current, position), margin);
   }
 
+  /**
+   * Coleta o que está pronto debaixo do mouse, se o jogador ligou essa opção. `from` é onde
+   * ele estava antes: um movimento rápido pula construções, e todo o caminho conta.
+   */
+  function collectUnderMouse(from: Point | null = hover): void {
+    if (!camera || !hover || !from || !game.state.settings.isHoverCollect) return;
+    if (editor.mode.kind !== 'idle' || editor.isRoadView || isDialogOpen()) return;
+    const { x, y } = hover;
+    const steps = Math.max(
+      1,
+      Math.ceil(Math.hypot(x - from.x, y - from.y) / (HOVER_STEP * camera.zoom)),
+    );
+    for (let i = 1; i <= steps; i++) {
+      if (!sceneBuildings.some(({ status }) => status === 'ready')) return;
+      const world = worldAt(camera, {
+        x: from.x + ((x - from.x) * i) / steps,
+        y: from.y + ((y - from.y) * i) / steps,
+      });
+      const bubbleId = renderer.pickBubble(sceneBuildings, world, 0);
+      if (bubbleId !== null) game.collect(bubbleId);
+      const buildingId = renderer.pickBuilding(sceneBuildings, world);
+      if (buildingId !== null) game.collect(buildingId);
+    }
+  }
+
   /** Pede um redesenho. Várias chamadas no mesmo quadro geram um desenho só. */
   function invalidate(): void {
     if (frameRequest === 0 && !document.hidden) frameRequest = requestAnimationFrame(onFrame);
@@ -242,6 +274,8 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     const next = update(camera);
     if (next === camera) return;
     camera = next;
+    // O mapa andou debaixo do mouse parado.
+    collectUnderMouse();
     invalidate();
   }
 
@@ -330,6 +364,9 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   const showIslands = (): void => {
     openIslands(ui, game);
   };
+  const showSettings = (): void => {
+    openSettings(ui, game, showToast);
+  };
   const hud = createHud(
     requireElement('#hud', HTMLElement),
     game,
@@ -337,6 +374,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       openDailyReward(ui, game);
     },
     showIslands,
+    showSettings,
   );
   const missions = createMissions(ui, game);
   const shop = createShop(
@@ -354,16 +392,10 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     {
       label: 'Missões',
       icon: 'missions',
+      shortcut: 'missions',
       badge: () => game.readyMissions,
       run: () => {
         missions.open();
-      },
-    },
-    {
-      label: 'Ajustes',
-      icon: 'settings',
-      run: () => {
-        openSettings(ui, game, showToast);
       },
     },
   ]);
@@ -405,7 +437,29 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     }
   });
 
+  const shortcutActions: Readonly<Record<ShortcutId, () => void>> = {
+    build: () => {
+      editor.chooseTool('build');
+    },
+    sell: () => {
+      editor.chooseTool('sell');
+    },
+    move: () => {
+      editor.chooseTool('move');
+    },
+    missions: () => {
+      missions.open();
+    },
+    roads: () => {
+      editor.toggleRoadView();
+    },
+    'hover-collect': () => {
+      game.setHoverCollect(!game.state.settings.isHoverCollect);
+    },
+  };
+
   const keyboard = attachKeyboard({
+    isBlocked: isDialogOpen,
     onMoveStart: invalidate,
     onZoomStep(direction) {
       const center = { x: view.width / 2, y: view.height / 2 };
@@ -416,14 +470,15 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     onConfirm() {
       editor.confirm();
     },
-    onCancel() {
-      // Com uma janela aberta, Esc é só dela.
-      const isFree = editor.mode.kind === 'idle' && !document.querySelector('dialog[open]');
-      if (editor.isRoadView && isFree) editor.toggleRoadView();
+    onEscape() {
+      // Primeiro larga o que está na mão; sem nada em andamento, abre os Ajustes.
+      const { mode } = editor;
+      if (mode.kind === 'idle' && mode.selectedId === null) showSettings();
       else editor.cancel();
     },
-    onRoadView() {
-      if (!document.querySelector('dialog[open]')) editor.toggleRoadView();
+    onShortcut(id) {
+      sounds.play('tap');
+      shortcutActions[id]();
     },
   });
 
@@ -507,9 +562,11 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
         editor.cancel();
       }
     },
-    onHover(position) {
+    onHover(position, isPressed) {
       const before = camera && hoverTile(camera);
+      const from = hover ?? position;
       hover = position;
+      if (!isPressed) collectUnderMouse(from);
       const after = camera && hoverTile(camera);
       // Mover o mouse dentro do mesmo tile não muda nada na tela.
       if (before?.col !== after?.col || before?.row !== after?.row) invalidate();
@@ -541,6 +598,8 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     if (refreshStatuses() || tintAt(game.dayTime.hour).join() !== lightDrawn) invalidate();
     toolbar.update();
     hud.update();
+    // Algo pode ter ficado pronto debaixo do mouse parado.
+    collectUnderMouse();
   }
   window.setInterval(() => {
     if (!document.hidden) update();

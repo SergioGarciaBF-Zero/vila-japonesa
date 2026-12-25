@@ -8,7 +8,7 @@ import type { GameState } from '../game/state';
 import { firstMidnight } from '../game/daytime';
 
 /** Versão do formato do save. Ao mudar o formato, some 1 e acrescente uma migração. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 type RawObject = Record<string, unknown>;
 
@@ -46,6 +46,11 @@ const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {
       const raw = asObject(city, 'cities');
       return { ...raw, roads: { asphalt: asList(raw['roads'], 'roads') } };
     }),
+  }),
+  // 7: coleta ao passar o mouse, desligada até o jogador pedir.
+  6: (save) => ({
+    ...save,
+    settings: { ...asObject(save['settings'], 'settings'), isHoverCollect: false },
   }),
 };
 
@@ -262,6 +267,7 @@ export function parseSave(text: string, catalog: Catalog): LoadedSave {
       settings: {
         isMuted: asBoolean(settings['isMuted'], 'settings.isMuted'),
         isTutorialDone: asBoolean(settings['isTutorialDone'], 'settings.isTutorialDone'),
+        isHoverCollect: asBoolean(settings['isHoverCollect'], 'settings.isHoverCollect'),
       },
       midnight: asNumber(raw['midnight'], 'midnight'),
     },

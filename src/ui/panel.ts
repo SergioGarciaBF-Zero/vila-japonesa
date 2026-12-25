@@ -31,10 +31,11 @@ interface Panel {
   readonly actions: readonly Action[];
 }
 
+/** Na ordem dos números do teclado; as Missões vêm depois. */
 const TOOLS: readonly { readonly tool: Tool; readonly label: string; readonly icon: IconName }[] = [
   { tool: 'build', label: 'Construir', icon: 'build' },
-  { tool: 'move', label: 'Mover', icon: 'move' },
   { tool: 'sell', label: 'Vender', icon: 'sell' },
+  { tool: 'move', label: 'Mover', icon: 'move' },
 ];
 
 const PLACEMENT_TEXT: Readonly<Record<PlacementCheck, string>> = {
@@ -63,6 +64,7 @@ export function createToolbar(
     const element = button({
       label,
       icon,
+      shortcut: tool,
       run: () => {
         editor.chooseTool(tool);
       },
@@ -74,12 +76,22 @@ export function createToolbar(
   const roadView = button({
     label: 'Ver ruas',
     icon: 'roads',
+    shortcut: 'roads',
     run: () => {
       editor.toggleRoadView();
     },
   });
-  roadView.classList.add('road-view');
-  root.append(roadView, panel, tools);
+  const hoverCollect = button({
+    label: 'Coletar',
+    icon: 'magnet',
+    shortcut: 'hover-collect',
+    hint: 'Coletar só de passar o mouse',
+    run: () => {
+      game.setHoverCollect(!game.state.settings.isHoverCollect);
+    },
+  });
+  hoverCollect.classList.add('hover-collect');
+  root.append(el('div', 'switches', hoverCollect, roadView), panel, tools);
 
   const cancel = (label = 'Cancelar'): Action => ({
     label,
@@ -287,6 +299,7 @@ export function createToolbar(
   let shownActions = '';
   const update = (): void => {
     roadView.setAttribute('aria-pressed', String(editor.isRoadView));
+    hoverCollect.setAttribute('aria-pressed', String(game.state.settings.isHoverCollect));
     for (const { tool, element } of toolButtons) {
       element.setAttribute('aria-pressed', String(editor.activeTool === tool));
     }

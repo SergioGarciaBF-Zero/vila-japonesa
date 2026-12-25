@@ -22,8 +22,11 @@ export interface PointerHandlers {
   onToolEnd(interrupted: boolean): void;
   onDrag(deltaX: number, deltaY: number): void;
   onTap(position: Point): void;
-  /** Posição do mouse sobre o mapa, ou `null` quando ele sai ou quando a entrada é por toque. */
-  onHover(position: Point | null): void;
+  /**
+   * Posição do mouse sobre o mapa, ou `null` quando ele sai ou quando a entrada é por toque.
+   * `isPressed` indica que um botão está apertado: o movimento pode ser um arrasto.
+   */
+  onHover(position: Point | null, isPressed: boolean): void;
   /** `scale` é a razão entre a distância atual e a inicial dos dedos. */
   onPinch(center: Point, scale: number, isStart: boolean): void;
   onZoomStep(position: Point, direction: 1 | -1): void;
@@ -77,7 +80,7 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
     canvas.setPointerCapture(event.pointerId);
     const position = toDevice(event);
     active.set(event.pointerId, position);
-    if (event.pointerType !== 'mouse') handlers.onHover(null);
+    if (event.pointerType !== 'mouse') handlers.onHover(null, true);
     if (active.size === 1) {
       pressedAt = position;
       gesture = 'pressed';
@@ -89,7 +92,7 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
 
   canvas.addEventListener('pointermove', (event) => {
     const position = toDevice(event);
-    if (event.pointerType === 'mouse') handlers.onHover(position);
+    if (event.pointerType === 'mouse') handlers.onHover(position, active.size > 0);
 
     const previous = active.get(event.pointerId);
     if (!previous) return;
@@ -136,7 +139,7 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
     release(event, false);
   });
   canvas.addEventListener('pointerleave', (event) => {
-    if (event.pointerType === 'mouse') handlers.onHover(null);
+    if (event.pointerType === 'mouse') handlers.onHover(null, false);
   });
 
   // Sem isto, o navegador também lê o arrasto como rolagem com inércia, e o próximo toque em

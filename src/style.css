@@ -194,16 +194,36 @@ body {
   outline: calc(2 * var(--px)) solid var(--blue-dark);
 }
 
+/* Texto corrido, e não flex: só as linhas ao lado da engrenagem ficam mais curtas. */
 #hud {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: calc(2 * var(--px));
+  width: 100%;
+  text-align: center;
+}
+
+#hud > * {
+  margin: 0 calc(1 * var(--px)) calc(2 * var(--px));
+  vertical-align: middle;
+}
+
+#hud > .settings {
+  float: right;
+  margin-right: 0;
+  pointer-events: auto;
+}
+
+@media (width >= 700px) {
+  /* Compensa a engrenagem, para os contadores ficarem no centro da tela. */
+  #hud {
+    padding-left: max(calc(30 * var(--px)), 46px);
+  }
+
+  #hud > .settings {
+    margin-left: 0;
+  }
 }
 
 .counter {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--gap);
   min-height: calc(22 * var(--px));
@@ -276,7 +296,7 @@ body {
 }
 
 /* Ícone em cima do nome. */
-.road-view,
+.switches .button,
 .tools .button {
   flex-direction: column;
   gap: 0;
@@ -600,8 +620,36 @@ body {
   width: 100%;
 }
 
+.button[data-key],
 .button[data-badge] {
   position: relative;
+}
+
+/* A letra do teclado, como uma teclinha ao lado do ícone. Só para quem usa mouse. */
+@media (hover: hover) and (pointer: fine) {
+  .button[data-key]::before {
+    content: attr(data-key);
+    position: absolute;
+    top: calc(-1 * var(--px));
+    left: calc(50% - 13 * var(--px));
+    min-width: calc(11 * var(--px));
+    border: solid transparent;
+    border-width: calc(2 * var(--px)) calc(2 * var(--px)) calc(3 * var(--px));
+    border-image: var(--frame-keycap) calc(2 * var(--scale)) calc(2 * var(--scale))
+      calc(3 * var(--scale)) fill;
+    line-height: calc(9 * var(--px));
+  }
+
+  .button[data-key] .icon {
+    margin-left: calc(13 * var(--px));
+  }
+}
+
+/* Sem mouse, não há o que passar por cima. */
+@media not ((hover: hover) and (pointer: fine)) {
+  .hover-collect {
+    display: none;
+  }
 }
 
 .button[data-badge]::after {
@@ -625,6 +673,10 @@ body {
   max-width: 100%;
 }
 
+#top {
+  width: 100%;
+}
+
 .tutorial {
   --frame: var(--frame-box-yellow);
   --fill: var(--yellow-light);
@@ -641,14 +693,16 @@ body {
   pointer-events: auto;
 }
 
-/* Fica no canto direito: acima da barra em telas estreitas, ao lado dela nas largas. */
-.road-view {
+/* Ficam no canto direito: acima da barra em telas estreitas, ao lado dela nas largas. */
+.switches {
+  display: flex;
+  gap: calc(1 * var(--px));
   align-self: flex-end;
   pointer-events: auto;
 }
 
 @media (width >= 700px) {
-  .road-view {
+  .switches {
     position: absolute;
     right: max(var(--gap), env(safe-area-inset-right));
     bottom: max(var(--gap), env(safe-area-inset-bottom));
