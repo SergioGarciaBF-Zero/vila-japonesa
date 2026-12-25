@@ -91,6 +91,7 @@ src/
   ui/                HUD, loja, painéis
   data/              buildings.json, roads.json, terrains.json, levels.json, missions.json
 public/sprites/      PNGs opcionais que substituem os sprites gerados
+docs/                apresentacao.html (o jogo) e manual-tecnico.html (manutenção do código)
 tests/
 ```
 Regra: `game/` e `iso/` são funções puras, testáveis, sem acesso ao DOM. `render/` só lê o estado.

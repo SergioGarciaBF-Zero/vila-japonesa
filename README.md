@@ -25,7 +25,7 @@ Abra http://localhost:5174 no navegador. Com `?debug=1` no fim do endereço, sur
 
 Em desenvolvimento, `/sprites.html` mostra todos os desenhos ampliados.
 
-Para conhecer o jogo e como os desenhos foram feitos, abra `docs/apresentacao.html` no navegador. A apresentação pode ser exportada em PDF, em A4 deitado.
+Para conhecer o jogo e como os desenhos foram feitos, abra `docs/apresentacao.html` no navegador. Para dar manutenção no código, comece por `docs/manual-tecnico.html`: arquitetura, mapa dos arquivos, passo a passo de cada mudança, desenhos e testes. Os dois podem ser exportados em PDF, em A4 deitado.
 
 ## Publicar
 
