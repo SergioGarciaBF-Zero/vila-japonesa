@@ -3,6 +3,7 @@ import {
   CHUNK_IMAGE,
   chunkImage,
   groundAt,
+  ownSurface,
   plainChunkImage,
   spotAt,
   SURFACES,
@@ -116,21 +117,31 @@ describe('chão', () => {
     expect(chunkImage(moved, 5, 7).data).toEqual(chunkImage(map, 1, 1).data);
   });
 
-  it.each(pairs)('%s vira %s aos poucos', (left, right) => {
+  it.each(pairs)('%s e %s se misturam só na beira, sem invadir o vizinho', (left, right) => {
     const map = pair(left, right);
-    // Longe da divisa é puro; em cima dela, os dois aparecem.
-    expect(shareOf(map, left, -4)).toBeGreaterThan(0.97);
-    expect(shareOf(map, right, 3)).toBeGreaterThan(0.97);
-    expect(shareOf(map, right, -4)).toBeLessThan(0.03);
-    const steps = [-3, -2, -1, 0, 1, 2].map((tiles) => shareOf(map, right, tiles));
-    steps.slice(1).forEach((share, i) => {
-      const before = steps[i] ?? 0;
-      expect(share).toBeGreaterThanOrEqual(before - 0.02);
-      // A margem de uma lagoa é uma linha irregular; a mudança aos poucos é a da profundidade.
-      expect(share - before).toBeLessThan(right === 'water' ? 0.6 : 0.45);
-    });
-    expect(steps[2]).toBeGreaterThan(0.1);
-    expect(steps[3]).toBeLessThan(0.9);
+    // A mais de um tile da divisa, cada lado é puro.
+    expect(shareOf(map, right, -2)).toBeLessThan(0.01);
+    expect(shareOf(map, left, 1)).toBeLessThan(0.01);
+    // No tile encostado, o vizinho aparece, mas o dono do bloco continua mandando.
+    for (const share of [shareOf(map, right, -1), shareOf(map, left, 0)]) {
+      expect(share).toBeGreaterThan(0.02);
+      expect(share).toBeLessThan(0.35);
+    }
+  });
+
+  it.each(pairs)('um bloco de %s cercado de %s mantém o seu espaço', (inside, outside) => {
+    for (const [own, around] of [
+      [inside, outside],
+      [outside, inside],
+    ] as const) {
+      const map: SurfaceMap = (col, row) => (col === 1 && row === 1 ? own : around);
+      let count = 0;
+      for (let i = 0; i < 64 * 64; i++) {
+        const [a, b] = [(i % 64) * 2 + 1, Math.floor(i / 64) * 2 + 1];
+        if (spotAt(map, CHUNK + a, CHUNK + b).kind === own) count++;
+      }
+      expect(count / 64 ** 2).toBeGreaterThan(0.85);
+    }
   });
 
   it('não tem emenda na divisa dos blocos', () => {
@@ -173,6 +184,15 @@ describe('o que nasce nos terrenos', () => {
     const density = terrainOf(surface)?.density ?? 0;
     expect(count / 1600).toBeGreaterThan(density * 0.7);
     expect(count / 1600).toBeLessThan(density * 1.3);
+  });
+
+  it('cada objeto fica no bloco do seu terreno', () => {
+    const map: SurfaceMap = (col, row) => SURFACES[(col + row * 2) % SURFACES.length] ?? null;
+    for (let i = 0; i < 1600; i++) {
+      const [col, row] = [i % 40, Math.floor(i / 40)];
+      const wild = wildAt(map, terrainOf, col, row);
+      if (wild) expect(wild.terrain.surface).toBe(ownSurface(map, col, row));
+    }
   });
 
   it('nada nasce no mar nem na praia', () => {

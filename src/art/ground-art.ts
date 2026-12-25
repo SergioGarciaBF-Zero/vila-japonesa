@@ -6,7 +6,7 @@ import { colorIndex, type PixelImage } from './raster';
 
 /**
  * O chão das ilhas, pintado ponto a ponto. Cada bloco tem um tipo de chão, e perto da divisa os
- * dois se misturam em manchas cada vez menores. As medidas são em pixels do chão: um tile tem
+ * dois se misturam em uma faixa estreita e irregular. As medidas são em pixels do chão: um tile tem
  * 16x16, com `a` na direção das colunas e `b` na das linhas.
  */
 export const SURFACES = ['meadow', 'forest', 'desert', 'snow', 'water'] as const;
@@ -33,8 +33,13 @@ const CHUNK = CHUNK_SIZE * TILE;
  * imagens. Na tela, essa volta tem 256 pixels de largura e 128 de altura.
  */
 const PERIOD = CHUNK * 2;
-/** Até onde um terreno entra no vizinho, em tiles. */
-const BLEND = 4;
+/** Até onde um terreno entra no vizinho, em pixels do chão. */
+const BLEND = 18;
+/** A que distância da margem a lagoa chega ao fundo, e quanto a margem ondula para cada lado. */
+const LAKE_SLOPE = 56;
+const LAKE_SWAY = 18;
+/** Largura da areia entre a lagoa e o mar. */
+const LAKE_BEACH = 8;
 /** Até onde a areia da praia entra na terra e a terra na areia, em pixels do chão. */
 const BEACH_BLEND = 11;
 /** Com menos que isto, a água é rasa demais para plantas e barcos. */
@@ -160,7 +165,7 @@ const claimSeed = (kind: SurfaceName | 'beach'): number =>
 function sideOf(position: number): { step: number; gap: number; share: number } {
   const step = position < CHUNK / 2 ? -1 : 1;
   const gap = step < 0 ? position : CHUNK - position;
-  return { step, gap, share: 0.5 * (1 - ease(Math.min(1, gap / (BLEND * TILE)))) };
+  return { step, gap, share: 0.5 * (1 - ease(Math.min(1, gap / BLEND))) };
 }
 
 /** Descobre o que há em um ponto do mundo. */
@@ -199,14 +204,13 @@ export function spotAt(map: SurfaceMap, a: number, b: number): Spot {
   }
 
   // Longe de outros terrenos e do mar, que é o caso da maioria dos pontos, não há o que decidir.
-  const isAlone =
-    (!besideA || besideA === own) && (!besideB || besideB === own) && (!across || across === own);
-  if (
-    isAlone &&
-    (besideA || sideA.gap >= BEACH_BLEND) &&
-    (besideB || sideB.gap >= BEACH_BLEND) &&
-    (across || gapAcross >= BEACH_BLEND)
-  ) {
+  const isFar = (kind: SurfaceName | null, gap: number): boolean => {
+    if (kind === own) return true;
+    // O fundo da lagoa depende da distância da margem no bloco inteiro.
+    if (own === 'water') return false;
+    return gap >= (kind ? BLEND : BEACH_BLEND);
+  };
+  if (isFar(besideA, sideA.gap) && isFar(besideB, sideB.gap) && isFar(across, gapAcross)) {
     return PURE[own];
   }
   const shares: Partial<Record<SurfaceName, number>> = {};
@@ -228,10 +232,21 @@ export function spotAt(map: SurfaceMap, a: number, b: number): Spot {
 
   if (shares.water) {
     // A água não vira pontinhos: as margens formam uma linha só, com raso e fundo.
+    let shore = Infinity;
+    for (const [kind, gap] of [
+      [besideA, sideA.gap],
+      [besideB, sideB.gap],
+      [across, Math.hypot(sideA.gap, sideB.gap)],
+    ] as const) {
+      if ((kind === 'water') === (own === 'water')) continue;
+      shore = Math.min(shore, kind ? gap : gap - LAKE_BEACH);
+    }
     const sway = blobs(a, b, 16, 91) * 0.65 + blobs(a, b, 8, 92) * 0.35 - 0.5;
-    const level = shares.water * scale + sway * 0.45 - 0.5;
-    if (level > 0) return { kind: 'water', depth: level };
-    if (level > -0.05) return BANK;
+    const inside = (own === 'water' ? shore : -shore) + sway * LAKE_SWAY;
+    if (inside > 0) {
+      return { kind: 'water', depth: 0.5 * (1 - (1 - Math.min(1, inside / LAKE_SLOPE)) ** 2) };
+    }
+    if (inside > -2) return BANK;
   }
   let best: SurfaceName | 'beach' = 'beach';
   let score = sand > 0 || shares.water ? claim(sand, claimSeed('beach'), a, b) : -1;
@@ -244,6 +259,11 @@ export function spotAt(map: SurfaceMap, a: number, b: number): Spot {
     score = next;
   }
   return best === 'beach' ? BEACH : { kind: best, depth: 0 };
+}
+
+/** Terreno do bloco em que um tile fica. Perto das divisas, o chão ali pode ser de outro. */
+export function ownSurface(map: SurfaceMap, col: number, row: number): SurfaceName | null {
+  return map(Math.floor(col / CHUNK_SIZE), Math.floor(row / CHUNK_SIZE));
 }
 
 export interface GroundSpot {
@@ -347,7 +367,8 @@ function decalsOf(
     const a = (col + 0.1 + hash(121) * 0.8) * TILE;
     const b = (row + 0.1 + hash(122) * 0.8) * TILE;
     const { kind, depth } = spotAt(map, a, b);
-    if (kind === 'sea' || kind === 'bank') return [];
+    // Nas manchas da divisa não há enfeites: eles fariam um terreno parecer maior.
+    if (kind !== 'beach' && kind !== ownSurface(map, col, row)) return [];
     if (hash(123) > DECAL_CHANCE[kind] / DECAL_SLOTS) return [];
     if (kind === 'water' && depth < DEEP) return [];
     const options = DECALS[kind];

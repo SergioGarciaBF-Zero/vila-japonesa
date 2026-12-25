@@ -3,6 +3,7 @@ import { TILE_HEIGHT, TILE_WIDTH } from '../iso/coords';
 import { createDetail, DETAIL_TYPES } from './details';
 import {
   groundAt,
+  ownSurface,
   samplePoint,
   SURFACES,
   type GroundSpot,
@@ -135,7 +136,8 @@ export function wildAt(
   // A maioria dos tiles não tem nada: evita olhar o chão deles.
   if (chance > 0.6) return null;
   const { kind, isWet } = groundAt(map, col, row);
-  if (kind === 'sea' || kind === 'beach' || kind === 'bank') return null;
+  // Cada objeto fica no seu bloco, mesmo onde o chão do vizinho entra um pouco.
+  if (kind === 'sea' || kind !== ownSurface(map, col, row)) return null;
   const terrain = terrainOf(kind);
   if (!terrain || chance >= terrain.density) return null;
   // Na água rasa não nasce nada.
