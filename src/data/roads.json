@@ -38,18 +38,6 @@
     }
   },
   {
-    "id": "grass",
-    "name": "Rua de grama",
-    "level": 1,
-    "cost": 8,
-    "art": {
-      "surface": "grassy",
-      "base": "green",
-      "detail": "tan",
-      "walk": "greenLight"
-    }
-  },
-  {
     "id": "stone",
     "name": "Rua de pedra",
     "level": 1,

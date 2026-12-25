@@ -61,6 +61,32 @@ describe('save', () => {
     });
   });
 
+  it('a rua de grama, que saiu do jogo, vira rua de terra em todas as ilhas', () => {
+    const withRoads = (roads: Record<string, string[]>) =>
+      edit((save) => {
+        const [city] = save['cities'] as object[];
+        return {
+          ...save,
+          version: 9,
+          cities: [
+            { ...city, roads },
+            { ...city, buildings: [], roads: { grass: ['0,0'] } },
+          ],
+        };
+      });
+    const old = withRoads({ dirt: ['1,1'], grass: ['3,3', '4,3'], stone: ['5,3'] });
+    const [first, second] = parseSave(old, catalog).state.cities;
+    expect(Object.fromEntries(first?.roads ?? [])).toEqual({
+      '1,1': 'dirt',
+      '3,3': 'dirt',
+      '4,3': 'dirt',
+      '5,3': 'stone',
+    });
+    expect(Object.fromEntries(second?.roads ?? [])).toEqual({ '0,0': 'dirt' });
+    const [same] = parseSave(withRoads({ asphalt: ['3,3'] }), catalog).state.cities;
+    expect(Object.fromEntries(same?.roads ?? [])).toEqual({ '3,3': 'asphalt' });
+  });
+
   it('terra de antes dos terrenos vira campo', () => {
     const old = edit((save) => ({ ...withOldGround(save), version: 5 }));
     const { chunks } = parseSave(old, catalog).state.cities[0] ?? {};

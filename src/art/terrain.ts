@@ -90,58 +90,11 @@ function softColor(art: RoadArt, a: number, b: number, distance: number): ColorN
     : color;
 }
 
-/** Lados do comprimento de uma rua que só continua para um deles, ou para nenhum. */
-const DEAD_ENDS: Readonly<Record<number, number>> = {
-  0: SIDE.backA | SIDE.frontA,
-  [SIDE.backA]: SIDE.backA | SIDE.frontA,
-  [SIDE.frontA]: SIDE.backA | SIDE.frontA,
-  [SIDE.backB]: SIDE.backB | SIDE.frontB,
-  [SIDE.frontB]: SIDE.backB | SIDE.frontB,
-};
-const PETALS: readonly ColorName[] = ['white', 'yellowLight', 'pinkLight'];
-
-/**
- * Rua de grama: capim em folhas de pé, duas trilhas de terra e algumas flores. `toRut` é a
- * distância até os lados que as trilhas acompanham.
- */
-function grassyColor(
-  art: RoadArt,
-  a: number,
-  b: number,
-  distance: number,
-  toRut: number,
-): ColorName | null {
-  // As folhas são riscos verticais na tela.
-  const x = Math.floor(a - b);
-  const y = Math.floor((a + b) / 2);
-  const blade = noise(x, y / 3, 41);
-  // A beira é feita de pontas de capim, umas mais compridas que as outras.
-  if (distance < 0.8 + noise(x, y / 4, 42) * 2.2) return null;
-  // No fim da rua, as trilhas somem aos poucos no capim.
-  const rut = toRut + noise(a / 4, b / 4, 43) * 0.6 - 0.3;
-  if (rut >= 4.6 && rut < 6.6 && noise(x, y / 2, 44) > (distance < 4 ? 0.6 : 0.06)) {
-    return rut < 5.3 ? 'woodLight' : noise(x / 2, y, 45) < 0.2 ? 'cream' : art.detail;
-  }
-  const [col, row] = [Math.floor(a / 16), Math.floor(b / 16)];
-  const hash = (seed: number): number => noise(col, row, seed);
-  if (hash(46) < 0.4) {
-    const [fa, fb] = [(col + 0.2 + hash(47) * 0.6) * 16, (row + 0.2 + hash(48) * 0.6) * 16];
-    const [dx, dy] = [Math.abs(x - Math.floor(fa - fb)), y - Math.floor((fa + fb) / 2)];
-    if (dx === 0 && dy === 0) return 'yellow';
-    if (dx + Math.abs(dy) === 1) return PETALS[Math.floor(hash(49) * PETALS.length)] ?? 'white';
-  }
-  // Moitas mais claras e mais escuras, para o verde não ficar chapado.
-  const lush = noise(a / 8, b / 8, 50);
-  if (blade < 0.04 + lush * 0.16) return art.walk;
-  return blade > 0.94 ? 'greenDark' : art.base;
-}
-
 /** Piso da rua em um ponto. `distance` é até a borda do tile mais próxima que tem calçada. */
 function surfaceColor(art: RoadArt, a: number, b: number, distance: number): ColorName {
   switch (art.surface) {
     case 'smooth':
       return art.base;
-    case 'grassy':
     case 'worn':
       // As marcas das rodas acompanham a calçada, então também fazem as curvas.
       if (distance >= 5.5 && distance < 7 && noise(a, b, 31) > 0.12) return art.detail;
@@ -164,8 +117,6 @@ export function roadTile(
   { col, row, isOnDeck }: RoadPlace = { col: 0, row: 0, isOnDeck: false },
 ): PixelImage {
   const walk = SIDEWALK * 16;
-  // Na ponta de uma rua, os dois lados do comprimento dela.
-  const ends = DEAD_ENDS[sides ?? 0];
   return paintTile((a, b) => {
     let distance = edgeDistance(a, b, sides ?? 0);
     const cornerAt = (bit: number, da: number, db: number): void => {
@@ -177,11 +128,9 @@ export function roadTile(
     cornerAt(CORNER.frontAfrontB, 16 - a, 16 - b);
     if (!art.border) {
       const [u, v] = [a + (col % ROAD_REPEAT) * 16, b + (row % ROAD_REPEAT) * 16];
-      const color =
-        art.surface === 'grassy'
-          ? grassyColor(art, u, v, distance, ends ? edgeDistance(a, b, ends) : distance)
-          : softColor(art, u, v, distance);
-      return color ?? (isOnDeck ? (b % 4 < 1 ? 'wood' : 'woodLight') : null);
+      return (
+        softColor(art, u, v, distance) ?? (isOnDeck ? (b % 4 < 1 ? 'wood' : 'woodLight') : null)
+      );
     }
     if (distance < walk) {
       return distance < 1 || distance > walk - 1 ? art.border : art.walk;

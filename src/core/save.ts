@@ -9,7 +9,7 @@ import { firstMidnight } from '../game/daytime';
 import { START_TERRAIN } from './config';
 
 /** Versão do formato do save. Ao mudar o formato, some 1 e acrescente uma migração. */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 type RawObject = Record<string, unknown>;
 
@@ -64,6 +64,17 @@ const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {
     cities: asList(save['cities'], 'cities').map((city) => {
       const raw = asObject(city, 'cities');
       return { ...raw, chunks: { [START_TERRAIN]: asList(raw['chunks'], 'chunks') } };
+    }),
+  }),
+  // 10: a rua de grama saiu do jogo e virou rua de terra.
+  9: (save) => ({
+    ...save,
+    cities: asList(save['cities'], 'cities').map((city) => {
+      const raw = asObject(city, 'cities');
+      const { grass, ...roads } = asObject(raw['roads'], 'roads');
+      if (grass === undefined) return raw;
+      const dirt = [...asList(roads['dirt'] ?? [], 'roads.dirt'), ...asList(grass, 'roads.grass')];
+      return { ...raw, roads: { ...roads, dirt } };
     }),
   }),
 };

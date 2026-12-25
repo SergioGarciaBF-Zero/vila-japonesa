@@ -144,8 +144,8 @@ As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela).
 
 ### Tipos de rua
 - Ficam em `data/roads.json`; a aba Ruas da loja mostra cada um com uma amostra do piso. Criar um tipo é só acrescentar um item ali, sem mexer no código.
-- A pintura (`art/road-art.ts`) tem um piso (`smooth` liso, `grassy` de capim, com duas trilhas de terra e flores, `worn` batido, com trilhas largas e dois tons, ou `cobbles` com pedras) e cores da paleta: pista, detalhe, calçada e borda. Só tipos com `lines: true` ganham as linhas da mão dupla.
-- **Sem `border`**, como na terra, na areia e na grama, a rua não tem moldura nem calçada: a pista acaba em uma linha irregular e, nas beiras, aparece o chão do terreno (ou as tábuas do deck, sobre a água). O desenho dessas ruas se repete só a cada 4 tiles. Nos pisos `grassy` e `worn`, a cor da calçada vira o segundo tom da pista. Os moradores andam por essa beira.
+- A pintura (`art/road-art.ts`) tem um piso (`smooth` liso, `worn` batido, com duas trilhas de roda e dois tons, ou `cobbles` com pedras) e cores da paleta: pista, detalhe, calçada e borda. Só tipos com `lines: true` ganham as linhas da mão dupla.
+- **Sem `border`**, como na terra e na areia, a rua não tem moldura nem calçada: a pista acaba em uma linha irregular e, nas beiras, aparece o chão do terreno (ou as tábuas do deck, sobre a água). O desenho dessas ruas se repete só a cada 4 tiles. No piso `worn`, a cor da calçada vira o segundo tom da pista. Os moradores andam por essa beira.
 - O tipo muda só a aparência e o preço. Trânsito, mão dupla e a regra de encostar valem igual para todos, inclusive misturados.
 
 ### Luz do dia
@@ -191,7 +191,7 @@ Início: 1.000 moedas, 10 gemas, nível 1.
 - Se faltarem habitantes (casa vendida), param os empreendimentos mais novos.
 
 ### Ruas e decoração
-- Construções precisam estar encostadas em uma rua para render. Cada tipo de rua tem um preço por tile: terra 5, areia 6, grama 8, asfalto 10 e pedra 20 moedas. Todos existem desde o nível 1.
+- Construções precisam estar encostadas em uma rua para render. Cada tipo de rua tem um preço por tile: terra 5, areia 6, asfalto 10 e pedra 20 moedas. Todos existem desde o nível 1.
 - Traçar sobre uma rua de outro tipo troca o piso. Custa o preço novo menos metade do antigo (se a conta der negativo, devolve a diferença) e não conta como rua aberta nas missões.
 - Encostar vale só pelos quatro lados; contato na diagonal não conta.
 - Qualquer trecho de rua serve; não precisa estar ligado a uma rede principal.
@@ -449,7 +449,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 Coletas em sequência sobem de tom. Não há música.
 
 ## 14. Salvamento
-- Estado com `version` e funções de migração (versão atual: 9; em saves antigos, as ruas viram asfalto e a terra vira campo)
+- Estado com `version` e funções de migração (versão atual: 10; em saves antigos, ruas sem tipo viram asfalto, a rua de grama vira rua de terra e blocos sem terreno viram campo)
 - Salvar a cada ação relevante, a cada 30 s e ao ocultar a aba
 - Exportar e importar o save como arquivo
 - Save corrompido: guardar cópia e avisar antes de começar outro

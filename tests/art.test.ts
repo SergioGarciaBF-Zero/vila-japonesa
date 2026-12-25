@@ -186,7 +186,7 @@ describe('terreno', () => {
 
   it('sem borda, a rua deixa o chão aparecer nas beiras e cobre o meio', () => {
     const soft = roadTypes.filter(({ art }) => !art.border);
-    expect(soft.map(({ id }) => id)).toEqual(['dirt', 'sand', 'grass']);
+    expect(soft.map(({ id }) => id)).toEqual(['dirt', 'sand']);
     for (const { art } of soft) {
       const place = { col: 1, row: 0, isOnDeck: false };
       const holes = (sides: number): number =>
@@ -199,21 +199,6 @@ describe('terreno', () => {
       expect(data[8 * 32 + 16]).toBeGreaterThan(0);
       expect(data).not.toEqual(roadTile({ sides: 3 }, art, { ...place, col: 0 }).data);
     }
-  });
-
-  it('na rua de grama, as trilhas ficam abertas no fim da rua', () => {
-    const art = roadTypes.find(({ art }) => art.surface === 'grassy')?.art;
-    const rut = colorIndex(art?.detail ?? 'ink');
-    /** Pontos de trilha na metade do tile longe da continuação, perto da ponta. */
-    const atEnd = (sides: number): number =>
-      roadTile({ sides }, art).data.filter((color, i) => {
-        const [x, y] = [(i % 32) - 15.5, Math.floor(i / 32) + 0.5];
-        const [a, b] = [x / 2 + y, y - x / 2];
-        return color === rut && a > 9 && a < 12 && b > 7 && b < 9;
-      }).length;
-    // Lado 1: só continua para trás. Lado 5: curva, em que a trilha passa pela frente.
-    expect(atEnd(1)).toBe(0);
-    expect(atEnd(5)).toBeGreaterThan(0);
   });
 
   it('dá a cada tipo de rua um desenho e uma amostra na loja diferentes', () => {
