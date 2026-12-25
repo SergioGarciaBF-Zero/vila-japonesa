@@ -46,7 +46,7 @@ export function createHud(
   gift.classList.add('gift');
   const island = button({ label: 'Ilha 1', run: openIslands });
   island.classList.add('gift');
-  const coins = createCounter('cash', 'Moedas');
+  const coins = createCounter('cash', 'Dinheiro');
   const gems = createCounter('gem', 'Gemas');
   const people = createCounter('person', 'Habitantes livres / total');
   const time = el('span', 'counter-value');
@@ -56,7 +56,7 @@ export function createHud(
   settings.classList.add('settings');
   settings.setAttribute('aria-label', 'Ajustes');
   settings.title = 'Ajustes (Esc)';
-  // As moedas vêm primeiro: o valor cresce muito e precisa de espaço.
+  // O dinheiro vem primeiro: o valor cresce muito e precisa de espaço.
   root.append(settings, coins.element, levelBox, gems.element, people.element, clock, island, gift);
 
   const updateClock = (): void => {

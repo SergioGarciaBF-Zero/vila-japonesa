@@ -1,9 +1,10 @@
 import { tintAt } from '../art/daylight';
 import { ICONS } from '../art/icons';
 import { PALETTE, type ColorName } from '../art/palette';
-import { toCanvas, type BuildingSprite, type SpriteStore } from '../art/sprites';
+import { outlineOf, toCanvas, type BuildingSprite, type SpriteStore } from '../art/sprites';
 import type { Look } from '../art/looks';
-import { areaOutline, checkerTile, OUTLINE_MARGIN, outlineTile, plotDiamond } from '../art/terrain';
+import { OUTLINE_MARGIN } from '../art/outline';
+import { checkerTile, outlineTile, plotDiamond } from '../art/terrain';
 import { CHUNK_SIZE } from '../core/config';
 import type { City } from '../game/city';
 import type { BuildingStatus } from '../game/production';
@@ -56,7 +57,7 @@ export interface WorldScene {
   /** Já em ordem de desenho, de trás para frente. */
   readonly buildings: readonly SceneBuilding[];
   readonly hoverTile: Tile | null;
-  /** Construção debaixo do mouse: a base dela ganha um contorno. */
+  /** Construção debaixo do mouse: ela ganha um contorno, como a selecionada. */
   readonly hoverId: number | null;
   readonly selectedId: number | null;
   readonly preview: {
@@ -146,15 +147,6 @@ export function createWorldRenderer(
   const plusIcon = toCanvas(ICONS.plus);
   // Imagens grandes e pouco usadas: criadas só na primeira compra de terreno.
   let landImages: { option: HTMLCanvasElement; selected: HTMLCanvasElement } | null = null;
-
-  const outlines = new Map<string, HTMLCanvasElement>();
-  /** Contorno da base, um por tamanho, feito na primeira vez que aparece. */
-  const outlineOf = ({ cols, rows }: Area, isDotted: boolean): HTMLCanvasElement => {
-    const key = `${cols}x${rows}:${isDotted}`;
-    const image = outlines.get(key) ?? toCanvas(areaOutline(cols, rows, isDotted));
-    outlines.set(key, image);
-    return image;
-  };
 
   /** Trecho do mundo na tela no último quadro. */
   let shown: { min: Point; max: Point } = { min: { x: 0, y: 0 }, max: { x: 0, y: 0 } };
@@ -414,25 +406,19 @@ export function createWorldRenderer(
         drawImage(paintFaded(buildings, left, top, width, height), left, top);
         context.globalAlpha = 1;
       }
-      const drawOutline = (area: Area, isDotted: boolean): void => {
-        const { x, y } = gridToWorld(area.col, area.row);
-        const left = x - area.rows * (TILE_WIDTH / 2) - OUTLINE_MARGIN * 2;
-        drawImage(outlineOf(area, isDotted), left, y - OUTLINE_MARGIN);
-      };
-      const solidBuildings = scene.isRoadView ? [] : buildings;
-      solidBuildings.forEach((building, index) => {
+      const outlined: { image: HTMLCanvasElement; x: number; y: number }[] = [];
+      (scene.isRoadView ? [] : buildings).forEach((building, index) => {
         drawPassersBy(index);
         const { id, area } = building;
         const sprite = spriteOf(building);
         const { x, y } = spritePosition(sprite, area);
-        const isSelected = id === selectedId;
-        if (id === hoverId) drawOutline(area, false);
-        // O contorno da seleção foi feito para o primeiro quadro.
-        const phase = isSelected ? 0 : (Math.floor(scene.frame / 3) + id) % sprite.frames.length;
+        const phase = (Math.floor(scene.frame / 3) + id) % sprite.frames.length;
         const image = sprite.frames[phase] ?? sprite.image;
         const bottom = y + sprite.height;
         drawImage(image, x, bottom - image.height);
-        if (isSelected) drawImage(sprite.outline, x, y);
+        if (id === selectedId || id === hoverId) {
+          outlined.push({ image, x, y: bottom - image.height });
+        }
         sprite.vents.forEach((vent, i) => {
           drawSmoke(drawImage, x + vent.x, bottom - vent.up, scene.frame + id * 5 + i * 7);
         });
@@ -444,9 +430,10 @@ export function createWorldRenderer(
         }
       });
       if (!scene.isRoadView) drawPassersBy(-1);
-      // O que o prédio e os vizinhos escondem aparece pontilhado: dá para ver a base inteira.
-      const hovered = solidBuildings.find(({ id }) => id === hoverId);
-      if (hovered) drawOutline(hovered.area, true);
+      // Por cima de todas: a volta aparece inteira mesmo com um vizinho na frente.
+      for (const { image, x, y } of outlined) {
+        drawImage(outlineOf(image), x - OUTLINE_MARGIN, y - OUTLINE_MARGIN);
+      }
 
       // A luz do dia tinge só o mapa: balões, avisos e a prévia continuam bem visíveis.
       const tint = tintAt(scene.hour);

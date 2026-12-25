@@ -13,7 +13,7 @@ interface Effect {
   draw(drawImage: DrawImage, t: number): void;
 }
 
-const FLOAT_MS = 1000;
+const FLOAT_MS = 1200;
 const PUFF_MS = 450;
 
 const puffs = new Map<string, HTMLCanvasElement>();
@@ -26,9 +26,15 @@ export function puff(size: number, color: ColorName): HTMLCanvasElement {
 }
 
 /** Efeitos rápidos que respondem a uma ação. Posições em pixels do mundo. */
+/** Uma linha de texto que sobe, como "+42". */
+export interface FloatLine {
+  readonly text: string;
+  readonly color: ColorName;
+}
+
 export function createEffects(): {
-  /** Texto que sobe e some, como "+42". */
-  float(position: Point, text: string, color: ColorName, now: number): void;
+  /** Linhas de texto que sobem juntas e somem, uma embaixo da outra. */
+  float(position: Point, lines: readonly FloatLine[], now: number): void;
   /** Nuvens que se abrem em volta da base de uma área. */
   burst(points: readonly Point[], color: ColorName, now: number): void;
   isActive(now: number): boolean;
@@ -36,15 +42,19 @@ export function createEffects(): {
 } {
   let effects: Effect[] = [];
   return {
-    float(position, text, color, now) {
-      const image = toCanvas(pixelText(text, color));
+    float(position, lines, now) {
+      const images = lines.map(({ text, color }) => toCanvas(pixelText(text, color)));
       effects.push({
         start: now,
         duration: FLOAT_MS,
         draw(drawImage, t) {
           // Sobe rápido e para, para dar tempo de ler.
           const rise = Math.round(16 * (1 - (1 - t) ** 3));
-          drawImage(image, position.x - Math.floor(image.width / 2), position.y - rise);
+          let y = position.y - rise;
+          for (const image of images) {
+            drawImage(image, position.x - Math.floor(image.width / 2), y);
+            y += image.height;
+          }
         },
       });
     },

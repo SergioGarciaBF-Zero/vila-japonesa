@@ -10,7 +10,7 @@ import {
 import type { Catalog } from '../game/catalog';
 import { closeAction, openDialog } from './dialogs';
 import { amount, button, el } from './dom';
-import { formatNumber, plural } from './format';
+import { formatNumber, money, plural } from './format';
 
 /** Texto da meta, sempre no imperativo: "Construa 2 casas". */
 export function goalText({ kind, target, amount: count }: Goal, catalog: Catalog): string {
@@ -28,7 +28,7 @@ export function goalText({ kind, target, amount: count }: Goal, catalog: Catalog
     case 'collect':
       return `Faça ${plural(count, 'coleta', 'coletas')}`;
     case 'earn':
-      return `Ganhe ${plural(count, 'moeda', 'moedas')} em coletas`;
+      return `Ganhe ${money(count)} em coletas`;
     case 'road':
       return `Abra ${plural(count, 'pedaço de rua', 'pedaços de rua')}`;
     case 'upgrade':
@@ -44,7 +44,7 @@ export function goalText({ kind, target, amount: count }: Goal, catalog: Catalog
 
 function rewardNodes({ coins, gems, xp }: MissionReward): HTMLElement[] {
   return [
-    ...(coins > 0 ? [amount('cash', formatNumber(coins), 'Moedas')] : []),
+    ...(coins > 0 ? [amount('cash', formatNumber(coins), 'Dinheiro')] : []),
     ...(gems > 0 ? [amount('gem', formatNumber(gems), 'Gemas')] : []),
     ...(xp > 0 ? [el('span', '', `${formatNumber(xp)} XP`)] : []),
   ];

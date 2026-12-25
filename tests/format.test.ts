@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatNumber, plural } from '../src/ui/format';
+import { formatDuration, formatNumber, money, plural } from '../src/ui/format';
 
 describe('formatNumber', () => {
   it.each([
@@ -33,6 +33,10 @@ describe('formatDuration', () => {
 });
 
 it('plural', () => {
-  expect(plural(1, 'moeda', 'moedas')).toBe('1 moeda');
-  expect(plural(2000, 'moeda', 'moedas')).toBe('2.000 moedas');
+  expect(plural(1, 'gema', 'gemas')).toBe('1 gema');
+  expect(plural(2000, 'gema', 'gemas')).toBe('2.000 gemas');
+});
+
+it('money', () => {
+  expect(money(1200)).toBe('1.200 de dinheiro');
 });

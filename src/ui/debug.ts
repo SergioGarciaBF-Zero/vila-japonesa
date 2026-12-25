@@ -13,7 +13,7 @@ export function createDebugPanel(root: HTMLElement, game: Game): DebugPanel {
   const fps = el('span', '', '0 fps');
   const tools: readonly [string, () => void][] = [
     [
-      '+100 mil moedas',
+      '+100 mil de dinheiro',
       () => {
         game.grant({ coins: 100_000 });
       },

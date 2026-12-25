@@ -4,7 +4,8 @@ import { DETAIL_TYPES } from './details';
 import { PHASES } from './detail-kit';
 import { buildingVents, generateBuilding, isAnimated } from './generator';
 import { PLAIN_LOOK, type Look } from './looks';
-import { PALETTE, type ColorName } from './palette';
+import { silhouetteOutline } from './outline';
+import { PALETTE } from './palette';
 import { colorHex, type PixelImage, type Raster } from './raster';
 import { parseArt, type BuildingArt } from './recipe';
 
@@ -13,8 +14,6 @@ export interface BuildingSprite {
   readonly image: HTMLCanvasElement;
   /** A mesma imagem como endereço, para usar em <img>. */
   readonly url: string;
-  /** Contorno claro, desenhado por cima quando a construção está selecionada. */
-  readonly outline: HTMLCanvasElement;
   /** Versão quadriculada, para a prévia: deixa ver o que está atrás. */
   readonly ghost: HTMLCanvasElement;
   /** Só as janelas e lâmpadas acesas, ou `null` se nada brilha. */
@@ -89,18 +88,30 @@ export function toCanvas(image: PixelImage): HTMLCanvasElement {
   return canvas;
 }
 
-function paintWhere(
-  width: number,
-  height: number,
-  color: ColorName,
-  includes: (x: number, y: number) => boolean,
-): HTMLCanvasElement {
-  const [canvas, context] = createCanvas(width, height);
-  context.fillStyle = PALETTE[color];
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) if (includes(x, y)) context.fillRect(x, y, 1, 1);
-  }
-  return canvas;
+type Opacity = (x: number, y: number) => boolean;
+
+const opacities = new WeakMap<HTMLCanvasElement, Opacity>();
+/** Diz quais pixels de uma imagem pronta estão pintados. Cada imagem é lida uma vez só. */
+function opacityOf(image: HTMLCanvasElement): Opacity {
+  const known = opacities.get(image);
+  if (known) return known;
+  const { width, height } = image;
+  const context = image.getContext('2d');
+  if (!context) throw new Error('Não foi possível ler um sprite.');
+  const { data } = context.getImageData(0, 0, width, height);
+  const isOpaque: Opacity = (x, y) =>
+    x >= 0 && y >= 0 && x < width && y < height && (data[(y * width + x) * 4 + 3] ?? 0) > 127;
+  opacities.set(image, isOpaque);
+  return isOpaque;
+}
+
+const outlines = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+/** Contorno de um quadro de construção, feito na primeira vez que aparece. */
+export function outlineOf(image: HTMLCanvasElement): HTMLCanvasElement {
+  const outline =
+    outlines.get(image) ?? toCanvas(silhouetteOutline(image.width, image.height, opacityOf(image)));
+  outlines.set(image, outline);
+  return outline;
 }
 
 function createSprite(
@@ -109,14 +120,9 @@ function createSprite(
   extras: Partial<Pick<BuildingSprite, 'frames' | 'vents'>> & { readonly raster?: Raster } = {},
 ): BuildingSprite {
   const { width, height } = image;
-  const context = image.getContext('2d');
-  if (!context) throw new Error('Não foi possível ler um sprite.');
-  const { data } = context.getImageData(0, 0, width, height);
-  const isOpaque = (x: number, y: number): boolean =>
-    x >= 0 && y >= 0 && x < width && y < height && (data[(y * width + x) * 4 + 3] ?? 0) > 127;
+  const isOpaque = opacityOf(image);
 
-  // A maioria das construções nunca é selecionada nem vira prévia: cria só quando precisa.
-  let outline: HTMLCanvasElement | null = null;
+  // A maioria das construções nunca vira prévia nem aparece na loja: cria só quando precisa.
   let ghost: HTMLCanvasElement | null = null;
   let url: string | null = null;
   const { raster } = extras;
@@ -131,16 +137,6 @@ function createSprite(
     isOpaque,
     get url() {
       return (url ??= image.toDataURL());
-    },
-    get outline() {
-      return (outline ??= paintWhere(
-        width,
-        height,
-        'white',
-        (x, y) =>
-          isOpaque(x, y) &&
-          !(isOpaque(x - 1, y) && isOpaque(x + 1, y) && isOpaque(x, y - 1) && isOpaque(x, y + 1)),
-      ));
     },
     get lights() {
       if (!raster?.lights.some(Boolean)) return null;

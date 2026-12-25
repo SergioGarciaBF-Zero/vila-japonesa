@@ -23,7 +23,7 @@ import { getTerrain } from '../game/terrains';
 import { getRoadType } from '../game/road-types';
 import { buildingStatus, cycleMs, cycleProgressMs } from '../game/production';
 import { button, el, iconImage, type Action } from './dom';
-import { formatDuration, formatNumber, plural } from './format';
+import { formatDuration, formatNumber, money, plural } from './format';
 import { problemText } from './shop';
 
 interface Panel {
@@ -123,7 +123,7 @@ export function createToolbar(
   });
 
   const priceText = ({ coins, gems }: Price): string =>
-    [coins > 0 && plural(coins, 'moeda', 'moedas'), gems > 0 && plural(gems, 'gema', 'gemas')]
+    [coins > 0 && money(coins), gems > 0 && plural(gems, 'gema', 'gemas')]
       .filter(Boolean)
       .join(' e ');
 
@@ -157,7 +157,7 @@ export function createToolbar(
       'no-road': 'Parada: precisa de uma rua ao lado',
       'no-people': `Parada: faltam habitantes (exige ${def.populationRequired})`,
       running: `Rende ${income}. Próxima coleta em ${remaining}`,
-      ready: `${value} moedas para coletar`,
+      ready: `${value} de dinheiro para coletar`,
       idle: def.bonus
         ? `Dá +${def.bonus.percent}% de rendimento a até ${plural(def.bonus.radius, 'tile', 'tiles')} daqui`
         : 'Enfeita a cidade',
@@ -253,10 +253,10 @@ export function createToolbar(
       case 'road': {
         const type = getRoadType(game.data.roads, mode.typeId);
         return {
-          title: `${type.name}: ${plural(type.cost, 'moeda', 'moedas')} por tile`,
+          title: `${type.name}: ${money(type.cost)} por tile`,
           text:
             game.state.coins < type.cost
-              ? 'Moedas insuficientes.'
+              ? 'Dinheiro insuficiente.'
               : 'Arraste para traçar. Dois dedos ou o botão direito movem o mapa.',
           actions: [cancel('Concluir')],
         };

@@ -68,7 +68,7 @@ const note = draw(
   'kkkkkkkkkkk',
 );
 
-/** Duas cédulas, uma sobre a outra: o símbolo das moedas do jogo. */
+/** Duas cédulas, uma sobre a outra: o símbolo do dinheiro do jogo. */
 const cash = draw(
   '..kkkkkkkkkkk',
   '..kNNNNNNNNMk',

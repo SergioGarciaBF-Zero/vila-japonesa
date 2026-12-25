@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { Step } from '../src/game/roads';
 import { buildingVents, generateBuilding, isAnimated } from '../src/art/generator';
 import { carImage, headingOf, residentImage } from '../src/art/critters';
+import { OUTLINE_MARGIN, silhouetteOutline } from '../src/art/outline';
 import { pixelText } from '../src/art/pixel-font';
 import { MATERIALS, PALETTE } from '../src/art/palette';
 import { colorIndex, type PixelImage } from '../src/art/raster';
 import { AROUND, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreTile } from '../src/art/sea';
-import { areaOutline, grassTile, roadPicture, roadTile } from '../src/art/terrain';
+import { grassTile, roadPicture, roadTile } from '../src/art/terrain';
 import rawBuildings from '../src/data/buildings.json';
 import { getBuildingDef } from '../src/game/catalog';
 import { testCatalog, testData } from './helpers';
@@ -122,6 +123,7 @@ describe('figuras pequenas', () => {
     const ink = colorIndex('ink');
     const images = [
       pixelText('+1.200', 'yellowLight'),
+      pixelText('+12 XP', 'purpleLight'),
       residentImage(2, 0),
       residentImage(5, 1),
       carImage(1, { col: 1, row: 0 }),
@@ -242,35 +244,60 @@ describe('moradores', () => {
   });
 });
 
-describe('contorno da base', () => {
-  it.each([
-    [1, 1],
-    [2, 2],
-    [4, 3],
-    [4, 1],
-  ])('dá a volta inteira em uma área de %ix%i, sem falhas', (cols, rows) => {
-    const image = areaOutline(cols, rows, false);
-    const { width, height } = image;
-    // Anda pelos pixels vazios a partir do meio: se a linha tiver um furo, chega à borda da imagem.
-    const middle = Math.floor(height / 2) * width + Math.floor(width / 2);
-    const seen = new Set([middle]);
-    for (const i of seen) {
-      const x = i % width;
-      const y = Math.floor(i / width);
-      expect(x > 0 && y > 0 && x < width - 1 && y < height - 1).toBe(true);
-      for (const next of [i - 1, i + 1, i - width, i + width]) {
-        if (image.data[next] === 0) seen.add(next);
-      }
-    }
-    expect(seen.size).toBeGreaterThan(cols * rows * 100);
+describe('contorno das construções', () => {
+  const outlineOf = (rows: readonly string[]): string[] => {
+    const image = silhouetteOutline(
+      rows[0]?.length ?? 0,
+      rows.length,
+      (x, y) => rows[y]?.[x] === '#',
+    );
+    const symbols = new Map([
+      [0, '.'],
+      [colorIndex('white'), 'w'],
+      [colorIndex('ink'), 'i'],
+    ]);
+    return Array.from({ length: image.height }, (_, y) =>
+      [...image.data.slice(y * image.width, (y + 1) * image.width)]
+        .map((color) => symbols.get(color) ?? '?')
+        .join(''),
+    );
+  };
+
+  it('dá a volta por fora, com linha clara e borda escura', () => {
+    expect(outlineOf(['##'])).toEqual(['..ii..', '.iwwi.', 'iw..wi', '.iwwi.', '..ii..']);
   });
 
-  it('tracejado, tem só parte da mesma linha', () => {
-    const solid = areaOutline(3, 2, false);
-    const dotted = areaOutline(3, 2, true);
-    const count = (image: PixelImage): number => image.data.filter((color) => color !== 0).length;
-    expect(dotted.data.every((color, i) => color === 0 || color === solid.data[i])).toBe(true);
-    expect(count(dotted)).toBeGreaterThan(count(solid) * 0.4);
-    expect(count(dotted)).toBeLessThan(count(solid) * 0.6);
+  it('não marca os vãos fechados do desenho', () => {
+    const ring = outlineOf(['####', '#..#', '####']);
+    expect(ring[OUTLINE_MARGIN + 1]).toBe('iw....wi');
+  });
+
+  it('segue todas as construções sem cobrir nem deixar furos', () => {
+    for (const { art, footprint } of catalog.items) {
+      const sprite = generateBuilding(art, footprint);
+      const outline = silhouetteOutline(
+        sprite.width,
+        sprite.height,
+        (x, y) => pixel(sprite, x, y) !== 0,
+      );
+      let covered = 0;
+      let open = 0;
+      for (let y = -OUTLINE_MARGIN; y < sprite.height + OUTLINE_MARGIN; y++) {
+        for (let x = -OUTLINE_MARGIN; x < sprite.width + OUTLINE_MARGIN; x++) {
+          const line = pixel(outline, x + OUTLINE_MARGIN, y + OUTLINE_MARGIN);
+          const isBuilding = pixel(sprite, x, y) !== 0;
+          if (isBuilding && line !== 0) covered++;
+          // Nas beiradas da imagem, o vizinho de fora é sempre vazio: tem de ter linha.
+          const isEdge = x < 0 || y < 0 || x >= sprite.width || y >= sprite.height;
+          const touches =
+            pixel(sprite, x - 1, y) ||
+            pixel(sprite, x + 1, y) ||
+            pixel(sprite, x, y - 1) ||
+            pixel(sprite, x, y + 1);
+          if (isEdge && touches && line !== colorIndex('white')) open++;
+        }
+      }
+      expect([covered, open]).toEqual([0, 0]);
+    }
   });
 });

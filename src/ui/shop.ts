@@ -21,7 +21,7 @@ import { closeAction, openDialog, type OpenDialog } from './dialogs';
 import { amount, cardPicture, el, iconImage } from './dom';
 import { toUnits } from './skin';
 import { createTooltip } from './tooltip';
-import { formatDuration, formatNumber, plural } from './format';
+import { formatDuration, formatNumber, money, plural } from './format';
 
 type TabId = 'house' | 'business' | 'decoration' | 'road' | 'terrain' | 'island';
 
@@ -39,7 +39,7 @@ export function problemText(problem: PurchaseProblem): string {
     case 'level':
       return `libera no nível ${problem.level}`;
     case 'coins':
-      return `faltam ${plural(problem.missing, 'moeda', 'moedas')}`;
+      return `faltam ${money(problem.missing)}`;
     case 'gems':
       return `faltam ${plural(problem.missing, 'gema', 'gemas')}`;
     case 'people':
@@ -58,7 +58,7 @@ function byInterest(level: number): (a: BuildingDef, b: BuildingDef) => number {
 
 function priceNodes({ coins, gems }: Price): HTMLElement[] {
   return [
-    ...(coins > 0 ? [amount('cash', formatNumber(coins), 'Preço em moedas')] : []),
+    ...(coins > 0 ? [amount('cash', formatNumber(coins), 'Preço em dinheiro')] : []),
     ...(gems > 0 ? [amount('gem', formatNumber(gems), 'Preço em gemas')] : []),
   ];
 }
@@ -355,13 +355,13 @@ export function createShop(
     );
     if (!isAffordable) {
       const missing = Math.ceil(cost.coins - state.coins);
-      next.title = `Faltam ${plural(missing, 'moeda', 'moedas')}`;
+      next.title = `Faltam ${money(missing)}`;
       next.disabled = true;
     }
     next.addEventListener('click', () => {
       openDialog(root, {
         title: `Comprar a ${name}?`,
-        body: [`Ela custa ${plural(cost.coins, 'moeda', 'moedas')}, e você vai direto para lá.`],
+        body: [`Ela custa ${money(cost.coins)}, e você vai direto para lá.`],
         actions: [
           closeAction('Agora não'),
           {

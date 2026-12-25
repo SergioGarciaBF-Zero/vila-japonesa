@@ -17,6 +17,11 @@ export function formatDuration(milliseconds: number): string {
   return `${seconds}s`;
 }
 
+/** Quantia da moeda comum, por extenso: "1.200 de dinheiro". */
+export function money(value: number): string {
+  return `${formatNumber(value)} de dinheiro`;
+}
+
 export function plural(count: number, one: string, many: string): string {
   return `${formatNumber(count)} ${count === 1 ? one : many}`;
 }

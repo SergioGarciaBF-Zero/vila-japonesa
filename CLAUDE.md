@@ -32,7 +32,7 @@ Passos feitos uma única vez, por uma pessoa. O Claude só deve ajudar neles se 
 ## 2. Requisitos obrigatórios
 - [x] Construir casas e empreendimentos
 - [x] Níveis que liberam novas construções
-- [x] Duas moedas: Moedas (fácil) e Gemas (difícil)
+- [x] Duas moedas: Dinheiro (fácil) e Gemas (difícil)
 - [x] Visão isométrica
 - [x] Pixel art cartoon, não realista, adaptável a qualquer tela
 - [x] No mínimo 15 casas e 15 empreendimentos (este documento define 66 de cada, mais uma casa e um empreendimento de gemas)
@@ -164,12 +164,12 @@ As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela).
 
 ## 8. Economia
 ### Moedas
-- O símbolo das moedas são cédulas verdes (`cash` em `art/icons.ts`); nos textos, o nome continua Moedas.
-- **Moedas**: rendimento das construções, coletas e missões. Usadas em construções e expansões.
+- Na tela, a moeda comum se chama sempre **dinheiro** ("1.200 de dinheiro", com `money` de `ui/format.ts`), e o símbolo são cédulas verdes (`cash` em `art/icons.ts`). No código, ela se chama `coins`.
+- **Dinheiro**: rendimento das construções, coletas e missões. Usado em construções e expansões.
 - **Gemas**: +3 por nível, recompensa diária (1 a 5), missões especiais, baú raro na cidade (no máximo 3 por dia). Usadas para acelerar obras (1 gema a cada 5 min restantes, arredondando para cima), construções exclusivas e expansões grandes.
 - Sem compras com dinheiro real.
 
-Início: 1.000 moedas, 10 gemas, nível 1.
+Início: 1.000 de dinheiro, 10 gemas, nível 1.
 
 ### Dia da cidade
 - Um dia dura **15 minutos reais** e tem 24 horas. Uma cidade nova começa às 7:00 do dia 1.
@@ -180,7 +180,7 @@ Início: 1.000 moedas, 10 gemas, nível 1.
 ### Regras de rendimento
 - Cada construção pronta inicia um ciclo. Ao terminar, surge um balão com uma cédula.
 - Guarda **um** ciclo pendente. O próximo só começa após a coleta.
-- Toque coleta; arrastar sobre vários balões coleta em sequência.
+- Toque coleta; arrastar sobre vários balões coleta em sequência. O valor ganho e o XP sobem do lugar do balão e somem.
 - Tempo calculado por `timestamp` salvo, então funciona com o jogo fechado.
 - Se o relógio voltar no tempo, tratar o tempo decorrido como zero.
 - Sem rua ou sem habitantes, o ciclo pausa e guarda o tempo já cumprido; continua de onde parou.
@@ -192,7 +192,7 @@ Início: 1.000 moedas, 10 gemas, nível 1.
 - Se faltarem habitantes (casa vendida), param os empreendimentos mais novos.
 
 ### Ruas e decoração
-- Construções precisam estar encostadas em uma rua para render. Cada tipo de rua tem um preço por tile: terra 5, areia 6, asfalto 10 e pedra 20 moedas. Todos existem desde o nível 1.
+- Construções precisam estar encostadas em uma rua para render. Cada tipo de rua tem um preço por tile: terra 5, areia 6, asfalto 10 e pedra 20 de dinheiro. Todos existem desde o nível 1.
 - Traçar sobre uma rua de outro tipo troca o piso. Custa o preço novo menos metade do antigo (se a conta der negativo, devolve a diferença) e não conta como rua aberta nas missões.
 - Encostar vale só pelos quatro lados; contato na diagonal não conta.
 - Qualquer trecho de rua serve; não precisa estar ligado a uma rede principal.
@@ -438,8 +438,8 @@ Quinze delas se mexem ou soltam fumaça, e várias acendem à noite.
 - Níveis que liberam recursos ficam em `features` de `data/levels.json`: cores no 3, melhorias no 10, ilhas no 30.
 - **Melhorias**: a primeira estrela custa o preço da construção; cada outra, 50% mais. Construções de gemas pagam metade disso, em gemas. Vender devolve 50% de tudo o que foi gasto, com as estrelas.
 - **Bônus**: estrelas, decorações (até +25%) e ilha se multiplicam.
-- **Terrenos**: só blocos encostados por um lado. O primeiro custa 5.000 moedas; a cada 5 compras, uma também custa gemas (5, 10, 15...). O tema escolhido multiplica o preço em moedas: Campo 1, Floresta 1,1, Deserto 1,2, Neve 1,5 e Água 1,6. Todos existem desde o nível 1, e o tema de um bloco não muda depois da compra.
-- **Ilhas**: a segunda custa 2 milhões, e cada outra 4 vezes mais. Cada ilha tem terra, ruas e habitantes próprios; moedas, gemas e nível são os mesmos. Cada ilha rende 25% a mais que a primeira por posição (+25%, +50%...). As ilhas não visitadas continuam funcionando.
+- **Terrenos**: só blocos encostados por um lado. O primeiro custa 5.000 de dinheiro; a cada 5 compras, uma também custa gemas (5, 10, 15...). O tema escolhido multiplica o preço em dinheiro: Campo 1, Floresta 1,1, Deserto 1,2, Neve 1,5 e Água 1,6. Todos existem desde o nível 1, e o tema de um bloco não muda depois da compra.
+- **Ilhas**: a segunda custa 2 milhões, e cada outra 4 vezes mais. Cada ilha tem terra, ruas e habitantes próprios; dinheiro, gemas e nível são os mesmos. Cada ilha rende 25% a mais que a primeira por posição (+25%, +50%...). As ilhas não visitadas continuam funcionando.
 - **Missões**: três por vez. Primeiro as de `data/missions.json`, conforme o nível; depois, automáticas sem fim, com valores na medida do nível. Uma em cada 4 automáticas dá gemas. Trocar uma missão custa 1 gema.
 - **Baú raro**: o primeiro aparece alguns minutos depois de abrir o jogo no dia; os outros, 30 minutos depois do anterior. Cada um dá 1 ou 2 gemas.
 - **Cores**: 4 combinações, de graça.
@@ -459,7 +459,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 ```
 
 ## 12. Interface e controles
-- Topo: moedas, nível e barra de XP com o valor escrito (XP atual/XP para o próximo nível), gemas, população livre/total, relógio da cidade com ícone e nome da fase (de 10 em 10 minutos; o número do dia aparece ao parar o mouse em cima)
+- Topo: dinheiro, nível e barra de XP com o valor escrito (XP atual/XP para o próximo nível), gemas, população livre/total, relógio da cidade com ícone e nome da fase (de 10 em 10 minutos; o número do dia aparece ao parar o mouse em cima)
 - Canto superior direito: engrenagem dos Ajustes
 - Base, na ordem dos números do teclado: Construir, Vender, Mover, Missões. Todos têm o mesmo tamanho. Com mouse, cada botão mostra o número da sua tecla; em telas de toque, o número não aparece
 - Canto inferior direito: Coletar (só com mouse), Ver ruas e Ocultar, com os números 5, 6 e 7 e o mesmo tamanho dos botões da base
@@ -474,7 +474,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Tutorial curto: construir casa, abrir rua, coletar, construir comércio. O passo é deduzido do estado da cidade, dá para pular, e quem já tem cidade não o vê
 - O jogo pode ser instalado e abre sem internet: o build gera um `sw.js` que guarda todos os arquivos e troca tudo a cada versão nova
 - **Tempo de construção ao passar o mouse**: na loja, um balão ao lado do cartão diz quanto a obra leva (ou que fica pronta na hora), com o rendimento e os habitantes por extenso. No mapa, sobre uma obra, diz quanto falta. Em `ui/tooltip.ts`
-- **Contorno ao passar o mouse**: a construção ou decoração sob o mouse tem toda a área da base contornada, com linha cheia onde o chão aparece e tracejada onde o prédio a esconde. Vale também com Vender e Mover ligados; na visão das ruas, não
+- **Contorno ao passar o mouse**: a construção ou decoração sob o mouse ganha um contorno claro em volta do desenho inteiro, por cima dos vizinhos que a escondem. A selecionada tem o mesmo contorno. Nas animadas, ele acompanha cada quadro. Fica em `art/outline.ts`. Vale também com Vender e Mover ligados; na visão das ruas, não
 - **Ver ruas** (botão no canto, tecla 6 ou R): as construções ficam meio transparentes e o toque passa por elas até o chão. Os balões somem; só o aviso de "sem rua" continua. Dá para traçar e vender ruas e construir; escolher Mover volta à visão normal. Não é salvo
 - **Coletar ao passar o mouse** (botão Coletar, tecla 5 ou F): ligado, o mouse coleta tudo o que estiver pronto por onde passar, sem clicar; parado sobre uma construção, coleta quando ela ficar pronta. Não age com uma ferramenta ativa, na visão das ruas ou com uma janela aberta. Fica salvo
 - **Ver ou ocultar botões** (botão Ocultar, tecla 7 ou O): somem a barra, a engrenagem, Presente, Ilha, Coletar e Ver ruas. Ficam os contadores, o painel do que está em andamento e o botão Mostrar, que é o único jeito de voltar em telas de toque. As teclas continuam valendo. Fica salvo
@@ -510,14 +510,14 @@ Coletas em sequência sobem de tom. Não há música.
 - Salvar a cada ação relevante, a cada 30 s e ao ocultar a aba
 - Exportar e importar o save como arquivo
 - Save corrompido: guardar cópia e avisar antes de começar outro
-- Modo de depuração (`?debug=1`): dar moedas, pular tempo, mudar nível, mostrar fps
+- Modo de depuração (`?debug=1`): dar dinheiro, pular tempo, mudar nível, mostrar fps
 
 ## 15. Roteiro (critério de aceite em cada fase)
 - [x] **F0 Base**: projeto Vite + TS, scripts, lint, testes. `npm run check` passa.
 - [x] **F1 Mundo**: grade isométrica, câmera, zoom inteiro. Nítido no celular e no computador; testes das conversões.
 - [x] **F2 Construção**: colocar, mover e remover em tiles válidos; ruas; ordenação correta.
 - [x] **F3 Arte**: paleta, gerador, `sprites.html`, 3 casas e 3 comércios. **Parar para aprovação do visual.**
-- [x] **F4 Economia**: obras, ciclos, coleta, moedas, gemas, população, salvamento.
+- [x] **F4 Economia**: obras, ciclos, coleta, dinheiro, gemas, população, salvamento.
 - [x] **F5 Progressão**: XP, níveis, loja com bloqueios, recompensa diária.
 - [x] **F6 Catálogo**: 16 casas e 16 empreendimentos com arte própria; simulador de balanceamento. (Depois da F9, passaram a 66 de cada.)
 - [x] **F7 Conteúdo**: missões, decorações, expansões, melhorias, ilhas.

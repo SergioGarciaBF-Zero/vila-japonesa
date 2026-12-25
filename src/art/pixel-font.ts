@@ -1,7 +1,7 @@
 import type { ColorName } from './palette';
 import { colorIndex, type PixelImage } from './raster';
 
-/** Só o que aparece em ganhos como "+1.200", com 6 linhas de altura. */
+/** Só o que aparece em ganhos como "+1.200" e "+12 XP", com 6 linhas de altura. */
 const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   '0': ['0110', '1001', '1001', '1001', '1001', '0110'],
   '1': ['01', '11', '01', '01', '01', '01'],
@@ -15,6 +15,8 @@ const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   '9': ['0110', '1001', '1001', '0111', '0001', '0110'],
   '+': ['000', '010', '111', '010', '000'],
   '.': ['0', '0', '0', '0', '0', '1'],
+  X: ['1001', '1001', '0110', '0110', '1001', '1001'],
+  P: ['1110', '1001', '1001', '1110', '1000', '1000'],
   ' ': ['0', '0', '0', '0', '0', '0'],
 };
 

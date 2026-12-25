@@ -398,7 +398,11 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       'buildingId' in event && sceneBuildings.find(({ id }) => id === event.buildingId);
     if (!building) return;
     if (event.type === 'collected') {
-      effects.float(renderer.topOf(building), `+${formatNumber(event.coins)}`, 'yellowLight', now);
+      const gains = [
+        { text: `+${formatNumber(event.coins)}`, color: 'yellowLight' },
+        { text: `+${formatNumber(event.xp)} XP`, color: 'purpleLight' },
+      ] as const;
+      effects.float(renderer.topOf(building), gains, now);
       return;
     }
     const { col, row, cols, rows } = building.area;
