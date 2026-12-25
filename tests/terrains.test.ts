@@ -54,7 +54,7 @@ function shareOf(map: SurfaceMap, kind: string, tiles: number): number {
 const filled = (image: PixelImage) => image.data.filter((color) => color > 0).length;
 
 describe('terrains.json', () => {
-  it('tem campo, floresta, deserto, pântano, neve e água, liberados desde o começo', () => {
+  it('tem campo, floresta, deserto, neve e água, liberados desde o começo', () => {
     expect(terrains[0].id).toBe(START_TERRAIN);
     expect(new Set(terrains.map(({ art }) => art.surface))).toEqual(new Set(SURFACES));
     expect(terrains.every(({ level }) => level === 1)).toBe(true);

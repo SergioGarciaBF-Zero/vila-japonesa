@@ -53,24 +53,6 @@
     }
   },
   {
-    "id": "swamp",
-    "name": "Pântano",
-    "description": "Poças, taboas e árvores de raízes altas.",
-    "level": 1,
-    "priceFactor": 1.2,
-    "art": {
-      "surface": "swamp",
-      "density": 0.4,
-      "objects": [
-        { "type": "mangrove", "weight": 4 },
-        { "type": "dead_tree", "size": 0.95, "color": "wood", "weight": 2 },
-        { "type": "lily_pads", "size": 0.8, "color": "purple", "weight": 3, "inWater": true },
-        { "type": "cattails", "weight": 2, "inWater": true },
-        { "type": "cattails", "size": 0.9, "weight": 2 }
-      ]
-    }
-  },
-  {
     "id": "snow",
     "name": "Neve",
     "description": "Pinheiros nevados, gelo e bonecos de neve.",

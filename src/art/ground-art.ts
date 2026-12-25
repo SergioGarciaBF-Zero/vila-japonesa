@@ -9,7 +9,7 @@ import { colorIndex, type PixelImage } from './raster';
  * dois se misturam em manchas cada vez menores. As medidas são em pixels do chão: um tile tem
  * 16x16, com `a` na direção das colunas e `b` na das linhas.
  */
-export const SURFACES = ['meadow', 'forest', 'desert', 'snow', 'swamp', 'water'] as const;
+export const SURFACES = ['meadow', 'forest', 'desert', 'snow', 'water'] as const;
 export type SurfaceName = (typeof SURFACES)[number];
 
 /** Chão de cada bloco, ou `null` onde é mar. */
@@ -22,7 +22,6 @@ interface Spot {
   readonly kind: Kind;
   /**
    * Na água, de 0 na margem a cerca de 0,7 no fundo. Na praia, a distância da terra, de 0 a 1.
-   * No resto, a parte desse chão na mistura: 1 longe das divisas.
    */
   readonly depth: number;
 }
@@ -80,12 +79,6 @@ function grain(x: number, y: number, seed: number, width = 1, height = 1): numbe
 
 type SurfacePainter = (a: number, b: number, x: number, y: number, depth: number) => ColorName;
 
-/** Umidade do pântano: a partir de `PUDDLE` é poça. Perto das divisas, ele seca. */
-function wetness(a: number, b: number, share: number): number {
-  return blobs(a, b, 32, 71) * 0.65 + blobs(a, b, 16, 72) * 0.35 - (1 - share) * 0.22;
-}
-const PUDDLE = 0.54;
-
 const PAINTERS: Readonly<Record<Exclude<Kind, 'sea'>, SurfacePainter>> = {
   meadow(a, b, x, y) {
     const lush = blobs(a, b, 32, 61) * 0.6 + blobs(a, b, 16, 62) * 0.4;
@@ -121,21 +114,6 @@ const PAINTERS: Readonly<Record<Exclude<Kind, 'sea'>, SurfacePainter>> = {
     if (edge < 0.24 && (x + y) % 2 === 0) return 'mist';
     const speck = grain(x, y, 78);
     return speck > 0.992 ? 'skyLight' : speck > 0.975 ? 'mist' : 'white';
-  },
-  swamp(a, b, x, y, share) {
-    const wet = wetness(a, b, share);
-    if (wet > PUDDLE) {
-      if (wet < PUDDLE + 0.02) return 'woodDark';
-      const film = grain(x, y, 79, 5);
-      if (film > 0.94) return 'tealLight';
-      return blobs(a, b, 8, 80) > 0.66 ? 'green' : film < 0.06 ? 'blueDark' : 'teal';
-    }
-    if (wet > PUDDLE - 0.055) return grain(x, y, 81, 2) > 0.85 ? 'woodDark' : 'wood';
-    const moss = blobs(a, b, 16, 82) * 0.6 + blobs(a, b, 8, 83) * 0.4;
-    const blade = grain(x, y, 84, 1, 2);
-    if (moss > 0.62) return blade > 0.86 ? 'greenDark' : 'green';
-    if (blade > 0.97) return 'woodDark';
-    return blade < 0.1 ? 'green' : 'greenDark';
   },
   water(a, b, x, y, depth) {
     if (depth < 0.02) return grain(x, y, 85, 3) > 0.35 ? 'white' : 'skyLight';
@@ -265,12 +243,12 @@ export function spotAt(map: SurfaceMap, a: number, b: number): Spot {
     best = kind;
     score = next;
   }
-  return best === 'beach' ? BEACH : { kind: best, depth: (shares[best] ?? 0) * scale };
+  return best === 'beach' ? BEACH : { kind: best, depth: 0 };
 }
 
 export interface GroundSpot {
   readonly kind: Kind;
-  /** Água funda o bastante para plantas aquáticas, ou poça de pântano. */
+  /** Água funda o bastante para plantas aquáticas. */
   readonly isWet: boolean;
 }
 
@@ -278,11 +256,7 @@ export interface GroundSpot {
 export function groundAt(map: SurfaceMap, col: number, row: number): GroundSpot {
   const [a, b] = [(col + 0.5) * TILE, (row + 0.5) * TILE];
   const { kind, depth } = spotAt(map, a, b);
-  return {
-    kind,
-    isWet:
-      kind === 'water' ? depth > DEEP : kind === 'swamp' && wetness(a, b, depth) > PUDDLE + 0.03,
-  };
+  return { kind, isWet: kind === 'water' && depth > DEEP };
 }
 
 const TUFT = drawSymbols('n..N.', '.N.N.', '.NMN.', '..M..');
@@ -333,13 +307,6 @@ const DECALS: Readonly<Record<Exclude<Kind, 'sea' | 'bank'>, readonly PixelImage
     drawSymbols('.ggggg.', 'ggwgggb', '.bbbbb.'),
     pebble,
   ],
-  swamp: [
-    drawSymbols('.n..n.', 'nNnnNn', '.NMMN.', '..MM..'),
-    drawSymbols('.VV..', 'VvVV.', '.cc.V', '.cc.c'),
-    drawSymbols('.OOo..', 'OoODDo', '.DDDD.'),
-    drawSymbols('o..o..', '.oo.oo', '..DDD.'),
-    TALL_GRASS,
-  ],
   water: [
     // Brilhos, cardume e pedras no fundo.
     drawSymbols('ggg....', '..ggggg', '....ggg'),
@@ -357,18 +324,12 @@ const DECALS: Readonly<Record<Exclude<Kind, 'sea' | 'bank'>, readonly PixelImage
     drawSymbols('oo...', '.OOo.', '...OO'),
   ],
 };
-/** Folhas na poça do pântano, no lugar dos outros enfeites. */
-const PUDDLE_DECALS = [
-  drawSymbols('.nnn.', 'nNnN.', '.NNNn'),
-  drawSymbols('.nn..', 'nNN.n', '.N.nN'),
-];
 /** Enfeites por tile, em média, em cada chão. */
 const DECAL_CHANCE: Readonly<Record<keyof typeof DECALS, number>> = {
   meadow: 0.75,
   forest: 0.8,
   desert: 0.42,
   snow: 0.45,
-  swamp: 0.6,
   water: 0.35,
   beach: 0.16,
 };
@@ -389,10 +350,7 @@ function decalsOf(
     if (kind === 'sea' || kind === 'bank') return [];
     if (hash(123) > DECAL_CHANCE[kind] / DECAL_SLOTS) return [];
     if (kind === 'water' && depth < DEEP) return [];
-    const wet = kind === 'swamp' ? wetness(a, b, depth) - PUDDLE : -1;
-    // Nem dentro nem fora: ali é a beira da poça.
-    if (Math.abs(wet) < 0.05) return [];
-    const options = wet > 0 ? PUDDLE_DECALS : DECALS[kind];
+    const options = DECALS[kind];
     const image = options[Math.floor(hash(124) * options.length)];
     if (!image) return [];
     return [{ image, x: Math.floor(a - b - image.width / 2), y: Math.floor((a + b) / 2) }];
@@ -481,13 +439,12 @@ const PLAIN_COLORS: Readonly<Record<SurfaceName, ColorName>> = {
   forest: 'green',
   desert: 'cream',
   snow: 'white',
-  swamp: 'greenDark',
   water: 'teal',
 };
 
 /**
  * Ponto de uma amostra solta de `size` x `size` pixels do chão. A de água é uma lagoa inteira,
- * com margem; a de pântano tem uma poça no meio.
+ * com margem.
  */
 export function samplePoint(
   surface: SurfaceName,
@@ -503,11 +460,5 @@ export function samplePoint(
     const kind = depth > 0 ? 'water' : depth > -0.05 ? 'bank' : 'beach';
     return { color: PAINTERS[kind](a, b, x, y, depth), isWet: depth > 0.03 };
   }
-  // Trecho da textura em que uma poça cai perto do meio.
-  const shift = surface === 'swamp' ? SWAMP_SAMPLE : 0;
-  return {
-    color: PAINTERS[surface](a + shift, b, x + shift, y + shift / 2, 1),
-    isWet: surface === 'swamp' && wetness(a + shift, b, 1) > PUDDLE + 0.02,
-  };
+  return { color: PAINTERS[surface](a, b, x, y, 1), isWet: false };
 }
-const SWAMP_SAMPLE = 0;

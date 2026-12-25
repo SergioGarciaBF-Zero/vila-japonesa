@@ -188,32 +188,6 @@ export const FLORA = {
       ...rod([a, b, z + 1], tip(-2, 3, 0), 1.2, bark, 0.5),
     ];
   }),
-  /** Árvore de raízes altas, com barba de musgo. */
-  mangrove: ground(({ a, b, z, size, color }) => {
-    const leaf = color ?? 'leaf';
-    const crown = z + 13 * size;
-    return [
-      ...[
-        [4, 0],
-        [0, 4],
-        [-3, -3],
-        [3, 3],
-      ].flatMap(([da = 0, db = 0]) =>
-        rod([a, b, z + 5 * size], [a + da * size, b + db * size, z], 1 * size, 'wood', 0.6),
-      ),
-      stem(a, b, z + 4 * size, crown, 1.4 * size, 'wood'),
-      oval([a - 2 * size, b + 2 * size, crown], [5 * size, 5 * size, 3.4 * size], leaf),
-      oval([a + 2.4 * size, b - 2 * size, crown + 1.5], [4.6 * size, 4.6 * size, 3.4 * size], leaf),
-      oval([a, b, crown + 3 * size], [4 * size, 4 * size, 2.8 * size], leaf),
-      ...[
-        [-4, 5, 5],
-        [1, 5, 4],
-        [5, 1, 5],
-      ].map(([da = 0, db = 0, drop = 0]) =>
-        stem(a + da * size, b + db * size, crown - drop * size, crown, 0.7, leaf),
-      ),
-    ];
-  }),
   /** Taboas: hastes com a espiga marrom na ponta. */
   cattails: soft(
     ground(({ a, b, z, size, color }) =>

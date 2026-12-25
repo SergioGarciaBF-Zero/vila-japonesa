@@ -125,13 +125,14 @@ Tudo em `art/sea.ts`, só com cores da paleta; `render/ground.ts` guarda as imag
 - Com "menos movimento" ligado, o mar fica parado em um quadro.
 
 ### Terrenos
-Ficam em `data/terrains.json`: Campo (o de toda ilha nova), Floresta, Deserto, Pântano, Neve e Água. O tema muda só a aparência e o preço; dá para construir igual em todos.
+Ficam em `data/terrains.json`: Campo (o de toda ilha nova), Floresta, Deserto, Neve e Água. O tema muda só a aparência e o preço; dá para construir igual em todos.
 - **Chão** (`art/ground-art.ts`): pintado ponto a ponto, uma imagem por bloco, com texturas que se repetem a cada dois blocos. Inclui enfeites rentes ao chão: flores, folhas, rachaduras, pegadas, conchas.
 - **Divisas**: até 4 tiles para cada lado, os dois chãos se misturam em manchas cada vez menores, só com cores da paleta. A água faz margem: areia molhada, espuma, raso e fundo. Na beira da ilha, o terreno avança sobre a areia. Testes conferem que a mudança é aos poucos e sem emenda entre blocos.
 - **Objetos** (`art/flora.ts` e `art/wilds.ts`): árvores, cactos, pedras, bonecos de neve, vitórias-régias. Nascem sozinhos nos tiles livres, sempre os mesmos no mesmo lugar, somem embaixo de ruas e construções e na visão das ruas. São só enfeite: não dão bônus nem respondem ao toque.
 - **Água**: construções e ruas ganham um deck com estacas; a lagoa tem marolas.
 - Um bloco novo leva alguns milissegundos para ser desenhado: aparece antes em uma cor só, e os que estão na tela ficam prontos primeiro, com limite de tempo por quadro.
 - Criar um terreno com um chão que já existe (`surface`) é só acrescentar um item no JSON, com preço, densidade e objetos. Um chão novo precisa de pintura em `art/ground-art.ts`.
+- Se um terreno sair do JSON, os blocos dele em cidades salvas aparecem como Campo.
 
 ### Ruas e trânsito
 As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela). É só enfeite: não muda a economia nem entra no save.
@@ -383,7 +384,7 @@ Ficam prontas na hora, não precisam de rua e não rendem sozinhas. O bônus val
 - Níveis que liberam recursos ficam em `features` de `data/levels.json`: cores no 3, melhorias no 10, ilhas no 30.
 - **Melhorias**: a primeira estrela custa o preço da construção; cada outra, 50% mais. Construções de gemas pagam metade disso, em gemas. Vender devolve 50% de tudo o que foi gasto, com as estrelas.
 - **Bônus**: estrelas, decorações (até +25%) e ilha se multiplicam.
-- **Terrenos**: só blocos encostados por um lado. O primeiro custa 5.000 moedas; a cada 5 compras, uma também custa gemas (5, 10, 15...). O tema escolhido multiplica o preço em moedas: Campo 1, Floresta 1,1, Deserto e Pântano 1,2, Neve 1,5 e Água 1,6. Todos existem desde o nível 1, e o tema de um bloco não muda depois da compra.
+- **Terrenos**: só blocos encostados por um lado. O primeiro custa 5.000 moedas; a cada 5 compras, uma também custa gemas (5, 10, 15...). O tema escolhido multiplica o preço em moedas: Campo 1, Floresta 1,1, Deserto 1,2, Neve 1,5 e Água 1,6. Todos existem desde o nível 1, e o tema de um bloco não muda depois da compra.
 - **Ilhas**: a segunda custa 2 milhões, e cada outra 4 vezes mais. Cada ilha tem terra, ruas e habitantes próprios; moedas, gemas e nível são os mesmos. Cada ilha rende 25% a mais que a primeira por posição (+25%, +50%...). As ilhas não visitadas continuam funcionando.
 - **Missões**: três por vez. Primeiro as de `data/missions.json`, conforme o nível; depois, automáticas sem fim, com valores na medida do nível. Uma em cada 4 automáticas dá gemas. Trocar uma missão custa 1 gema.
 - **Baú raro**: o primeiro aparece alguns minutos depois de abrir o jogo no dia; os outros, 30 minutos depois do anterior. Cada um dá 1 ou 2 gemas.

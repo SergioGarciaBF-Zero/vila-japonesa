@@ -21,7 +21,7 @@ export interface WildObject {
   readonly detail: DetailArt;
   /** Chance em relação aos outros objetos do mesmo terreno. */
   readonly weight: number;
-  /** Fica na água ou nas poças, e não no seco. */
+  /** Fica na água, e não no seco. */
   readonly isInWater: boolean;
 }
 
@@ -76,7 +76,6 @@ const SHADOWS: Readonly<Record<SurfaceName, ColorName>> = {
   forest: 'greenDark',
   desert: 'tan',
   snow: 'steel',
-  swamp: 'woodDark',
   water: 'blueDark',
 };
 
@@ -264,7 +263,6 @@ const MAP_COLORS: Readonly<Record<MapTile, readonly [ColorName, ColorName]>> = {
   forest: ['green', 'greenDark'],
   desert: ['cream', 'tan'],
   snow: ['white', 'mist'],
-  swamp: ['greenDark', 'wood'],
   water: ['blue', 'skyLight'],
   beach: ['creamLight', 'creamLight'],
   bank: ['cream', 'cream'],
