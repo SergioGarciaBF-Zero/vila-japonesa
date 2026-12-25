@@ -11318,68 +11318,59 @@
     "footprint": [8, 8],
     "at": [0, 0],
     "art": {
-      "ground": "grass",
+      "ground": "wild",
       "volumes": [],
       "details": [
         {
           "type": "mount_fuji",
-          "at": [62, 62]
+          "at": [60, 60]
         },
         {
           "type": "sakura",
-          "at": [120, 100]
+          "at": [116, 92],
+          "size": 1.1
         },
         {
           "type": "sakura",
-          "at": [108, 116],
-          "size": 1.2
-        },
-        {
-          "type": "sakura",
-          "at": [92, 121]
-        },
-        {
-          "type": "sakura",
-          "at": [119, 84],
+          "at": [106, 104],
           "size": 0.8
         },
         {
           "type": "sakura",
-          "at": [14, 119],
+          "at": [118, 34]
+        },
+        {
+          "type": "matsu",
+          "at": [108, 14]
+        },
+        {
+          "type": "sakura",
+          "at": [20, 114],
           "size": 1.1
         },
         {
           "type": "sakura",
-          "at": [30, 122],
-          "size": 0.9
+          "at": [36, 117],
+          "size": 0.8
         },
         {
           "type": "matsu",
-          "at": [121, 12]
+          "at": [10, 100]
         },
         {
           "type": "sakura",
-          "at": [121, 28]
+          "at": [78, 117],
+          "size": 0.9
         },
         {
           "type": "torii",
-          "at": [119, 119],
+          "at": [112, 113],
           "size": 0.9
         },
         {
           "type": "stone_pagoda",
-          "at": [60, 121],
+          "at": [60, 117],
           "z": 1
-        },
-        {
-          "type": "sakura",
-          "at": [74, 122],
-          "size": 0.9
-        },
-        {
-          "type": "sakura",
-          "at": [120, 62],
-          "size": 1.1
         }
       ]
     }

@@ -143,13 +143,6 @@ export function createToolbar(
   const describeBuilding = (building: PlacedBuilding): Panel => {
     const { catalog, city } = game;
     const def = getBuildingDef(catalog, building.defId);
-    if (def.type === 'landmark') {
-      return {
-        title: def.name,
-        text: 'Patrimônio da ilha: não pode ser vendido nem movido.',
-        actions: [],
-      };
-    }
     const now = game.now();
     const hasRoad = touchesRoad(city, buildingArea(catalog, building));
     const status = buildingStatus(building, def, hasRoad, now);

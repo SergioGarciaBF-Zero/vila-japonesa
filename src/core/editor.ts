@@ -142,7 +142,7 @@ export class Editor {
 
   startMoving(id: number): void {
     const building = findBuilding(this.game.city, id);
-    if (!building || this.selectLandmark(id)) return;
+    if (!building) return;
     this.setMode({
       kind: 'moving',
       buildingId: id,
@@ -152,7 +152,7 @@ export class Editor {
   }
 
   askSale(id: number): void {
-    if (!findBuilding(this.game.city, id) || this.selectLandmark(id)) return;
+    if (!findBuilding(this.game.city, id)) return;
     this.setMode({ kind: 'sell', pendingId: id });
   }
 
@@ -166,7 +166,10 @@ export class Editor {
   /** Toque no mapa: o tile tocado e a construção sob o dedo, se houver. */
   tap(tile: Tile, touchedId: number | null): void {
     const { mode } = this;
-    const buildingId = this.isRoadView ? null : touchedId;
+    // Um marco é paisagem: tocar nele é como tocar no chão.
+    const isScenery =
+      touchedId !== null && isLandmark(this.game.city, this.game.catalog, touchedId);
+    const buildingId = this.isRoadView || isScenery ? null : touchedId;
     switch (mode.kind) {
       case 'idle':
       case 'shop':
@@ -257,13 +260,6 @@ export class Editor {
     if (stroke && interrupted && stroke.tiles <= ACCIDENTAL_STROKE_TILES) {
       this.game.restore(stroke.before);
     }
-  }
-
-  /** Um marco não se move nem se vende: em vez disso, o painel dele explica por quê. */
-  private selectLandmark(id: number): boolean {
-    if (!isLandmark(this.game.city, this.game.catalog, id)) return false;
-    this.setMode({ kind: 'idle', selectedId: id });
-    return true;
   }
 
   private centered(defId: string, center: Tile): Tile {

@@ -28,6 +28,8 @@ export interface Paint {
   readonly tone?: Tone;
   /** Cor exata; ignora material e tom. */
   readonly color?: ColorName;
+  /** Ponto transparente: aparece o chão do mapa, sem contorno em volta. */
+  readonly isClear?: boolean;
   /** Cor deste ponto quando a luz está acesa. */
   readonly glow?: ColorName;
 }
@@ -115,7 +117,7 @@ export function rasterize(parts: readonly Part[], widthA: number, widthB: number
         const paint = part.paint ? part.paint(point, span.normal, tone) : {};
         if (!paint) continue;
         const ramp = MATERIALS[paint.material ?? part.material];
-        data[i] = colorIndex(paint.color ?? ramp[paint.tone ?? tone]);
+        data[i] = paint.isClear ? 0 : colorIndex(paint.color ?? ramp[paint.tone ?? tone]);
         lights[i] = paint.glow ? colorIndex(paint.glow) : 0;
         depth[i] = span.exit;
         owner[i] = partIndex;
@@ -165,8 +167,8 @@ function addOutline(
       const own = owner[i] ?? -1;
       const isEdge = (n: number, isInside: boolean): boolean => {
         // Borda da imagem: a própria peça escurece, senão ficaria sem contorno.
-        if (!isInside) return own >= 0 && !parts[own]?.isGround;
-        const other = owner[n] ?? -1;
+        if (!isInside) return Boolean(data[i]) && !parts[own]?.isGround;
+        const other = data[n] ? (owner[n] ?? -1) : -1;
         if (other < 0 || other === own || parts[other]?.isGround) return false;
         return own < 0 || (depth[n] ?? 0) - (depth[i] ?? 0) > EDGE_DEPTH;
       };

@@ -96,6 +96,7 @@ const GROUND_MATERIALS: Readonly<Record<Ground, MaterialName>> = {
   asphalt: 'gray',
   gravel: 'white',
   moss: 'pine',
+  wild: 'green',
 };
 
 export function groundPart(ground: Ground, lot: Lot): Part {
@@ -105,9 +106,11 @@ export function groundPart(ground: Ground, lot: Lot): Part {
     material: GROUND_MATERIALS[ground],
     isGround: true,
     paint: (p, normal, tone) => {
-      if (normal[2] === 0) return { tone: 2 };
+      if (normal[2] === 0) return ground === 'wild' ? { isClear: true } : { tone: 2 };
       const [a, b] = p;
       switch (ground) {
+        case 'wild':
+          return tone === 0 || noise(a, b, 9) > 0.86 ? { isClear: true } : { tone: 1 };
         case 'grass':
           return { tone: tone === 0 ? (noise(a, b) > 0.93 ? 0 : 1) : 2 };
         case 'sand':

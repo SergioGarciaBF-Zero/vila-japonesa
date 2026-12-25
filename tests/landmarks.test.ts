@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { generateBuilding } from '../src/art/generator';
 import { loadGameData } from '../src/core/data';
 import { Editor } from '../src/core/editor';
 import { Game } from '../src/core/game';
@@ -43,14 +44,38 @@ describe('marcos da ilha', () => {
     expect(game.state).toBe(before);
   });
 
-  it('com Vender ou Mover, o toque só seleciona o marco', () => {
-    for (const tool of ['sell', 'move'] as const) {
+  it('é paisagem: o toque não seleciona, não vende e não move', () => {
+    editor.tap({ col: 3, row: 3 }, 1);
+    expect(editor.mode).toEqual({ kind: 'idle', selectedId: null });
+    for (const [tool, mode] of [
+      ['sell', { kind: 'sell', pendingId: null }],
+      ['move', { kind: 'pick-move' }],
+    ] as const) {
       editor.chooseTool(tool);
       editor.tap({ col: 3, row: 3 }, 1);
-      expect(editor.mode).toEqual({ kind: 'idle', selectedId: 1 });
+      expect(editor.mode).toEqual(mode);
       editor.confirm();
       expect(game.city.buildings).toHaveLength(1);
     }
+  });
+
+  it('o Monte Fuji não tem placa: o sopé acaba na grama do mapa', () => {
+    if (!fuji) throw new Error('Falta o Monte Fuji.');
+    const { width, height, data: pixels } = generateBuilding(fuji.art, fuji.footprint);
+    // Perto das quatro beiras do losango, quase tudo é transparente.
+    let edge = 0;
+    let clear = 0;
+    for (let y = height - 128; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const down = y - (height - 128) + 0.5;
+        const side = (x + 0.5 - 128) / 2;
+        const gap = Math.min(down + side, down - side, 128 - down - side, 128 - down + side);
+        if (gap < 1 || gap > 4) continue;
+        edge++;
+        if (!pixels[y * width + x]) clear++;
+      }
+    }
+    expect(clear / edge).toBeGreaterThan(0.5);
   });
 
   it('não deixa construir nem abrir rua em cima', () => {

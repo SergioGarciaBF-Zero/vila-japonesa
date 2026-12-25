@@ -135,7 +135,9 @@ Regra: `game/` e `iso/` são funções puras, testáveis, sem acesso ao DOM. `re
 
 ### Monte Fuji
 - É um item do tipo `landmark` (marco): 8x8 tiles, o tamanho exato de um terreno. Fica no canto do fundo da primeira ilha, no bloco (0, 0), e ocupa 1 dos 9 blocos iniciais.
-- Não pode ser vendido, movido, comprado, melhorado nem pintado. As regras ficam em `game/actions.ts` e valem para qualquer marco; com Vender ou Mover, tocar nele só abre o painel que explica isso.
+- Não pode ser vendido, movido, comprado, melhorado nem pintado. As regras ficam em `game/actions.ts` e valem para qualquer marco.
+- **É paisagem, como as árvores nativas**: não tem contorno nem losango sob o mouse, não se seleciona e não abre painel. Tocar nele, também com Vender ou Mover, é como tocar no chão.
+- **Não tem placa de chão**: a receita usa `"ground": "wild"`, que deixa ver a grama do mapa e desenha só as sombras. O sopé rareia em tufos até virar essa grama; pontos com `isClear` na pintura são transparentes e sem contorno. Um teste confere que as beiras do bloco ficam livres.
 - Não rende, não dá bônus, não precisa de rua, não aparece na loja e não conta como construção da ilha. As outras ilhas não têm marco.
 - O campo `at` do catálogo diz o tile onde o marco nasce. Se ele faltar em um save, volta ao abrir o jogo.
 - A câmera inicial se afasta e sobe o necessário para mostrar o Fuji inteiro. A prévia de uma construção nova começa no lugar livre mais perto do centro da tela.
@@ -514,7 +516,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Tutorial curto: construir casa, abrir rua, coletar, construir comércio. O passo é deduzido do estado da cidade, dá para pular, e quem já tem cidade não o vê
 - O jogo pode ser instalado e abre sem internet: o build gera um `sw.js` que guarda todos os arquivos e troca tudo a cada versão nova
 - **Tempo de construção ao passar o mouse**: na loja, um balão ao lado do cartão diz quanto a obra leva (ou que fica pronta na hora), com o rendimento e os habitantes por extenso. No mapa, sobre uma obra, diz quanto falta. Em `ui/tooltip.ts`
-- **Contorno ao passar o mouse**: a construção ou decoração sob o mouse ganha um contorno claro em volta do desenho inteiro, por cima dos vizinhos que a escondem. A selecionada tem o mesmo contorno. Nas animadas, ele acompanha cada quadro. Fica em `art/outline.ts`. Vale também com Vender e Mover ligados; na visão das ruas, não
+- **Contorno ao passar o mouse**: a construção ou decoração sob o mouse ganha um contorno claro em volta do desenho inteiro, por cima dos vizinhos que a escondem. A selecionada tem o mesmo contorno. Nas animadas, ele acompanha cada quadro. Fica em `art/outline.ts`. Vale também com Vender e Mover ligados; na visão das ruas e no Monte Fuji, não
 - **Ver ruas** (botão no canto, tecla 6 ou R): as construções ficam meio transparentes e o toque passa por elas até o chão. Os balões somem; só o aviso de "sem rua" continua. Dá para traçar e vender ruas e construir; escolher Mover volta à visão normal. Não é salvo
 - **Coletar ao passar o mouse** (botão Coletar, tecla 5 ou F): ligado, o mouse coleta tudo o que estiver pronto por onde passar, sem clicar; parado sobre uma construção, coleta quando ela ficar pronta. Não age com uma ferramenta ativa, na visão das ruas ou com uma janela aberta. Fica salvo
 - **Ver ou ocultar botões** (botão Ocultar, tecla 7 ou O): somem a barra, a engrenagem, Presente, Ilha, Coletar e Ver ruas. Ficam os contadores, o painel do que está em andamento e o botão Mostrar, que é o único jeito de voltar em telas de toque. As teclas continuam valendo. Fica salvo

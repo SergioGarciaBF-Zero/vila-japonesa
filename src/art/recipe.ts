@@ -42,6 +42,8 @@ export const GROUNDS = [
   'asphalt',
   'gravel',
   'moss',
+  // Sem placa: fica o chão do mapa, só com as sombras.
+  'wild',
 ] as const;
 
 export type RoofType = (typeof ROOF_TYPES)[number];

@@ -10,6 +10,7 @@ import type { LoadedSave } from './core/save';
 import { loadFrom, saveTo } from './core/storage';
 import { getBuildingDef } from './game/catalog';
 import {
+  buildingAt,
   buildingArea,
   findBuilding,
   isLand,
@@ -239,15 +240,24 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     return isLand(game.city, tile) ? tile : null;
   }
 
+  /** Construção em um ponto do mundo. Um marco é paisagem: esconde o que está atrás e não reage. */
+  function pickAt(world: Point): number | null {
+    const id = renderer.pickBuilding(sceneBuildings, world);
+    return id === null || isLandmark(game.city, catalog, id) ? null : id;
+  }
+
   function hoverTile(current: Camera): Tile | null {
-    return hover && !editor.preview ? tileAt(current, hover) : null;
+    if (!hover || editor.preview) return null;
+    const tile = tileAt(current, hover);
+    const owner = tile && buildingAt(game.city, catalog, tile);
+    return owner && isLandmark(game.city, catalog, owner.id) ? null : tile;
   }
 
   /** Construção debaixo do mouse, quando um toque nela faria algo. */
   function hoverBuilding(current: Camera): number | null {
     const canPick = ['idle', 'sell', 'pick-move'].includes(editor.mode.kind);
     if (!hover || !canPick || editor.isRoadView) return null;
-    return renderer.pickBuilding(sceneBuildings, worldAt(current, hover));
+    return pickAt(worldAt(current, hover));
   }
 
   /** Mostra quanto falta para a obra debaixo do mouse terminar. */
@@ -614,7 +624,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       }
       const world = worldAt(camera, position);
       // Na visão das ruas, o toque atravessa as construções e chega ao chão.
-      const buildingId = editor.isRoadView ? null : renderer.pickBuilding(sceneBuildings, world);
+      const buildingId = editor.isRoadView ? null : pickAt(world);
       // Tocar no próprio prédio também coleta, se houver algo pronto.
       if (editor.mode.kind === 'idle' && buildingId !== null && game.collect(buildingId)) return;
       const tile = tileAt(camera, position);
