@@ -1,6 +1,8 @@
 import type { BuildingArt } from '../art/recipe';
+import type { Tile } from '../iso/coords';
+import { ERAS, type Era } from './eras';
 
-export type BuildingType = 'house' | 'business' | 'decoration';
+export type BuildingType = 'house' | 'business' | 'decoration' | 'landmark';
 
 /** Rendimento extra que uma decoração dá às construções próximas. */
 export interface DecorationBonus {
@@ -13,6 +15,8 @@ export interface BuildingDef {
   readonly id: string;
   readonly type: BuildingType;
   readonly name: string;
+  /** Época do Japão que a construção lembra. */
+  readonly era: Era | null;
   readonly level: number;
   /** Colunas e linhas ocupadas na grade. */
   readonly footprint: readonly [cols: number, rows: number];
@@ -27,6 +31,8 @@ export interface BuildingDef {
   readonly xp: number;
   /** Só decorações. */
   readonly bonus: DecorationBonus | null;
+  /** Só marcos: o canto de trás do lugar fixo deles na primeira ilha. */
+  readonly at: Tile | null;
   /** Receita do sprite, já validada. */
   readonly art: BuildingArt;
 }
@@ -91,8 +97,16 @@ function parseItem(
   const type = raw['type'];
   const isHouse = type === 'house';
   const isDecoration = type === 'decoration';
-  if (!isHouse && !isDecoration && type !== 'business') {
-    report('type', '"house", "business" ou "decoration"');
+  const isLandmark = type === 'landmark';
+  if (!isHouse && !isDecoration && !isLandmark && type !== 'business') {
+    report('type', '"house", "business", "decoration" ou "landmark"');
+  }
+  // Decorações e marcos ficam prontos na hora e não rendem por conta própria.
+  const isStill = isDecoration || isLandmark;
+
+  const era = ERAS.find(({ id: eraId }) => eraId === raw['era']) ?? null;
+  if (raw['era'] !== undefined && !era) {
+    report('era', `uma destas épocas: ${ERAS.map(({ id: eraId }) => eraId).join(', ')}`);
   }
 
   const rawFootprint = raw['footprint'];
@@ -108,31 +122,37 @@ function parseItem(
   const rawCost = isObject(raw['cost']) ? raw['cost'] : {};
   const coins = 'coins' in rawCost ? integer(rawCost, 'coins', 1, 'cost.coins') : 0;
   const gems = 'gems' in rawCost ? integer(rawCost, 'gems', 1, 'cost.gems') : 0;
-  if (!('coins' in rawCost) && !('gems' in rawCost))
+  if (!isLandmark && !('coins' in rawCost) && !('gems' in rawCost))
     report('cost', 'um objeto com "coins" ou "gems"');
+
+  const rawAt: unknown[] = Array.isArray(raw['at']) ? raw['at'] : [];
+  const [atCol, atRow] = rawAt;
+  const hasPlace = Number.isInteger(atCol) && Number.isInteger(atRow);
+  if (isLandmark && !hasPlace) report('at', '[coluna, linha], com o lugar fixo do marco');
 
   const rawBonus = isObject(raw['bonus']) ? raw['bonus'] : {};
 
   const item: BuildingDef = {
     id,
-    type: isHouse ? 'house' : isDecoration ? 'decoration' : 'business',
+    type: isHouse ? 'house' : isDecoration ? 'decoration' : isLandmark ? 'landmark' : 'business',
     name,
-    level: integer(raw, 'level', 1),
+    era,
+    level: isLandmark ? 1 : integer(raw, 'level', 1),
     footprint: hasValidFootprint ? [cols, rows] : [1, 1],
     cost: { coins, gems },
-    // Decorações ficam prontas na hora e não rendem por conta própria.
-    buildSeconds: isDecoration ? 0 : integer(raw, 'buildSeconds', 0),
-    cycleSeconds: isDecoration ? 0 : integer(raw, 'cycleSeconds', 1),
-    income: isDecoration ? 0 : integer(raw, 'income', 1),
+    buildSeconds: isStill ? 0 : integer(raw, 'buildSeconds', 0),
+    cycleSeconds: isStill ? 0 : integer(raw, 'cycleSeconds', 1),
+    income: isStill ? 0 : integer(raw, 'income', 1),
     population: isHouse ? integer(raw, 'population', 1) : 0,
     populationRequired: type === 'business' ? integer(raw, 'populationRequired', 0) : 0,
-    xp: integer(raw, 'xp', 1),
+    xp: isLandmark ? 0 : integer(raw, 'xp', 1),
     bonus: isDecoration
       ? {
           percent: integer(rawBonus, 'percent', 1, 'bonus.percent'),
           radius: integer(rawBonus, 'radius', 1, 'bonus.radius'),
         }
       : null,
+    at: isLandmark && hasPlace ? { col: Number(atCol), row: Number(atRow) } : null,
     art: parseArt(raw['art'], hasValidFootprint ? [cols, rows] : [1, 1], report),
   };
   return problems.length === problemsBefore ? item : null;

@@ -56,6 +56,14 @@ export const MATERIALS = {
   teal: ['tealLight', 'teal', 'blueDark'],
   green: ['greenLight', 'green', 'greenDark'],
   leaf: ['greenLight', 'green', 'greenDark'],
+  pine: ['green', 'greenDark', 'greenDark'],
+  sakura: ['white', 'pinkLight', 'pink'],
+  vermilion: ['orange', 'red', 'redDark'],
+  indigo: ['blue', 'blueDark', 'purpleDark'],
+  tile: ['steel', 'slate', 'purpleDark'],
+  copper: ['tealLight', 'teal', 'greenDark'],
+  clay: ['orangeLight', 'amber', 'woodDark'],
+  thatch: ['cream', 'tan', 'wood'],
 } as const satisfies Record<string, Ramp>;
 
 export type MaterialName = keyof typeof MATERIALS;

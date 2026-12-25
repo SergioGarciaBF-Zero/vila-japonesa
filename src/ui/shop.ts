@@ -9,6 +9,7 @@ import type { PurchaseProblem } from '../game/actions';
 import { islandBonus, type Price } from '../game/bonus';
 import { getBuildingDef, type BuildingDef } from '../game/catalog';
 import { buildingArea, createCity, landBounds, type City } from '../game/city';
+import { isLandmark } from '../game/landmarks';
 import { canPay, expansionCost, islandCost } from '../game/expansion';
 import { cityPopulation } from '../game/production';
 import type { RoadType } from '../game/road-types';
@@ -223,6 +224,7 @@ export function createShop(
     if (isPeopleShort) card.classList.add('is-unavailable');
     // Os cartões são curtos; o mouse em cima mostra as frases inteiras e o tempo da obra.
     const lines = [
+      def.era && `Época: ${def.era.name}, ${def.era.years}`,
       buildSeconds > 0
         ? `Tempo de construção: ${formatDuration(buildSeconds * 1000)}`
         : 'Fica pronta na hora',
@@ -322,11 +324,12 @@ export function createShop(
       return bonus > 0 && el('small', 'card-line', `Rende +${bonus}%`);
     };
     const owned = state.cities.map((city, index) => {
+      const built = city.buildings.filter(({ id }) => !isLandmark(city, catalog, id)).length;
       const isHere = index === state.activeCity;
       const people = formatNumber(cityPopulation(city, catalog).total);
       const card = createCard(
         { picture: drawnPicture(city, () => cityPicture(city)), title: `Ilha ${index + 1}` },
-        el('small', 'card-line', plural(city.buildings.length, 'construção', 'construções')),
+        el('small', 'card-line', plural(built, 'construção', 'construções')),
         el('small', 'card-line', iconImage('person'), people),
         bonusLine(index),
         el('span', isHere ? 'card-here' : 'card-go', isHere ? 'Você está aqui' : 'Visitar'),

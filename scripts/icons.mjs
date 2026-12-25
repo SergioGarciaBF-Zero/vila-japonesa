@@ -6,7 +6,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { createServer } from 'vite';
 
 /** Construção que aparece no ícone. */
-const SUBJECT = 'beach_house';
+const SUBJECT = 'cherry_shrine';
 
 function chunk(type, data) {
   const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);

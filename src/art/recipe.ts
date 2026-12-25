@@ -1,4 +1,5 @@
 import { isMaterialName, type MaterialName } from './palette';
+import { JAPANESE_ROOFS } from './roofs';
 
 export const ROOF_TYPES = [
   'gable',
@@ -13,6 +14,7 @@ export const ROOF_TYPES = [
   'shed',
   'flat',
   'none',
+  ...JAPANESE_ROOFS,
 ] as const;
 export const TEXTURES = [
   'plain',
@@ -22,6 +24,12 @@ export const TEXTURES = [
   'stripes',
   'stone',
   'glass',
+  'shoji',
+  'lattice',
+  'timber',
+  'namako',
+  'rampart',
+  'keep',
 ] as const;
 export const GROUNDS = [
   'grass',
@@ -32,6 +40,8 @@ export const GROUNDS = [
   'water',
   'soil',
   'asphalt',
+  'gravel',
+  'moss',
 ] as const;
 
 export type RoofType = (typeof ROOF_TYPES)[number];
@@ -67,8 +77,6 @@ export interface BuildingArt {
   readonly ground: Ground;
   readonly volumes: readonly VolumeArt[];
   readonly details: readonly DetailArt[];
-  /** Ao trocar de cor, muda também os enfeites que têm cor própria, e não só as paredes. */
-  readonly repaintDetails: boolean;
 }
 
 type RawObject = Readonly<Record<string, unknown>>;
@@ -162,7 +170,7 @@ export function parseArt(
     },
   };
 
-  rejectUnknown(source, [...VOLUME_KEYS, 'ground', 'volumes', 'details', 'repaintDetails'], 'art');
+  rejectUnknown(source, [...VOLUME_KEYS, 'ground', 'volumes', 'details'], 'art');
 
   const parseVolume = (own: unknown, path: string): VolumeArt => {
     if (!isObject(own)) report(path, 'um objeto');
@@ -222,6 +230,5 @@ export function parseArt(
         ? [parseVolume({}, 'art')]
         : readList('volumes').map((volume, i) => parseVolume(volume, `art.volumes[${i}]`)),
     details: readList('details').map((detail, i) => parseDetail(detail, `art.details[${i}]`)),
-    repaintDetails: read.flag(source, 'repaintDetails', 'art'),
   };
 }

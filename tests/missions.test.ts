@@ -27,7 +27,7 @@ describe('missões', () => {
     const events: string[] = [];
     game.subscribe((event) => event && events.push(event.type));
     expect(game.claimMission(1)).toBe(false);
-    game.addRoads(Array.from({ length: 6 }, (_, col) => ({ col, row: 3 })));
+    game.addRoads(Array.from({ length: 6 }, (_, col) => ({ col, row: 12 })));
     expect(events).toContain('mission-ready');
     expect(game.readyMissions).toBe(1);
     const { coins } = game.state;

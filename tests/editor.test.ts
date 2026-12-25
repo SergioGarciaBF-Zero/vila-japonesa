@@ -32,10 +32,18 @@ describe('Editor', () => {
   it('não confirma em lugar inválido e mantém a prévia', () => {
     build('big', 4, 4);
     editor.startPlacing('small', { col: 5, row: 5 });
+    editor.movePreviewTo({ col: 5, row: 5 });
     expect(editor.preview?.check).toBe('occupied');
     editor.confirm();
     expect(game.city.buildings).toHaveLength(1);
     expect(editor.mode.kind).toBe('placing');
+  });
+
+  it('começa a prévia no lugar livre mais perto do centro da tela', () => {
+    build('big', 4, 4);
+    editor.startPlacing('small', { col: 7, row: 5 });
+    expect(editor.preview?.check).toBe('ok');
+    expect(editor.preview?.area).toMatchObject({ col: 8, row: 5 });
   });
 
   it('cancelar um movimento deixa a construção no lugar', () => {

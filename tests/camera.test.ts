@@ -38,6 +38,22 @@ describe('createCamera', () => {
     const camera = createCamera(view, grid);
     expect(worldToGridExact(camera.x, camera.y)).toEqual({ col: 12, row: 12 });
   });
+
+  it.each([
+    [1280, 800],
+    [1920, 1080],
+    [1170, 2532],
+    [844, 390],
+    [3840, 2160],
+  ])('com um marco, mostra o topo dele e o centro do mapa em %i x %i', (width, height) => {
+    const size = { width, height };
+    const peak = -40;
+    const camera = createCamera(size, grid, peak);
+    const { min, max } = visibleWorld(camera, size);
+    expect(min.y).toBeLessThan(peak);
+    expect(max.y).toBeGreaterThan(192);
+    expect(camera.zoom).toBeLessThanOrEqual(initialZoom(size));
+  });
 });
 
 describe('worldOrigin', () => {

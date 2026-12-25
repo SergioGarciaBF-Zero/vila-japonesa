@@ -18,6 +18,7 @@ import { openChest, updateChest } from '../game/chest';
 import type { City } from '../game/city';
 import { dayTime, type DayTime } from '../game/daytime';
 import { buyIsland, expandCity, visitIsland } from '../game/expansion';
+import { withLandmarks } from '../game/landmarks';
 import { claimMission, fillMissions, isMissionDone, swapMission } from '../game/missions';
 import { getRoadType } from '../game/road-types';
 import { getTerrain } from '../game/terrains';
@@ -82,7 +83,7 @@ export class Game {
     save: LoadedSave | null = null,
   ) {
     this.catalog = data.catalog;
-    this.current = fillMissions(save?.state ?? createGameState(clock()), data);
+    this.current = this.prepare(save?.state ?? createGameState(clock()));
     this.lastSeen = save?.savedAt ?? clock();
     this.act(null, (state, now) => this.advance(state, now));
   }
@@ -288,7 +289,7 @@ export class Game {
   /** Troca a partida atual pela de um arquivo. Lança `SaveError` se ele for inválido. */
   importSave(text: string): void {
     const save = parseSave(text, this.catalog);
-    this.current = fillMissions(save.state, this.data);
+    this.current = this.prepare(save.state);
     this.lastSeen = save.savedAt;
     this.act(null, (state, now) => this.advance(state, now));
     // Outra cidade inteira: a tela precisa voltar para o centro.
@@ -296,7 +297,12 @@ export class Game {
   }
 
   reset(): void {
-    this.act({ type: 'island' }, (_, now) => createGameState(now));
+    this.act({ type: 'island' }, (_, now) => withLandmarks(createGameState(now), this.catalog));
+  }
+
+  /** Completa uma partida nova ou salva com os marcos da ilha e as missões. */
+  private prepare(state: GameState): GameState {
+    return fillMissions(withLandmarks(state, this.catalog), this.data);
   }
 
   private advance(state: GameState, now: number): GameState {

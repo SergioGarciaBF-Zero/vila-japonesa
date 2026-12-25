@@ -385,3 +385,46 @@ export function panel(min: Vec, max: Vec, facing: 'a' | 'b'): Solid {
   const flatMin: Vec = axis === 0 ? [max[0] - 1, min[1], min[2]] : [min[0], max[1] - 1, min[2]];
   return box(flatMin, max);
 }
+
+/**
+ * Relevo: tudo o que fica abaixo de `height`, dentro da caixa. Serve para telhados curvos,
+ * morros e montanhas, que as formas simples não fazem.
+ */
+export function heightfield(min: Vec, max: Vec, height: (a: number, b: number) => number): Solid {
+  const bounds = box(min, max);
+  return {
+    min,
+    max,
+    span(o, d) {
+      const span = bounds.span(o, d);
+      if (!span) return null;
+      const isInside = (t: number): boolean => {
+        const p = pointAt(o, d, t);
+        return p[2] <= height(p[0], p[1]);
+      };
+      if (isInside(span.exit - 1e-4)) return span;
+      // Vem de fora para dentro até encostar no chão do relevo e depois refina o ponto.
+      const step = 0.7;
+      let near = span.exit;
+      let far = near - step;
+      while (far > span.enter && !isInside(far)) {
+        near = far;
+        far -= step;
+      }
+      if (far <= span.enter) {
+        far = span.enter + 1e-4;
+        if (far >= near || !isInside(far)) return null;
+      }
+      for (let i = 0; i < 5; i++) {
+        const middle = (near + far) / 2;
+        if (isInside(middle)) far = middle;
+        else near = middle;
+      }
+      const [a, b] = pointAt(o, d, far);
+      const reach = 0.4;
+      const slope = (da: number, db: number): number =>
+        (height(a - da, b - db) - height(a + da, b + db)) / (2 * reach);
+      return { enter: span.enter, exit: far, normal: [slope(reach, 0), slope(0, reach), 1] };
+    },
+  };
+}

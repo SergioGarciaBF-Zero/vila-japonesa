@@ -2,7 +2,7 @@
   {
     "id": "meadow",
     "name": "Campo",
-    "description": "Grama fofa, flores e moitas.",
+    "description": "Grama fofa, flores e cerejeiras.",
     "level": 1,
     "priceFactor": 1,
     "art": {
@@ -12,21 +12,25 @@
         { "type": "wildflowers", "weight": 4 },
         { "type": "berry_bush", "size": 0.7, "weight": 2 },
         { "type": "rocks", "size": 0.55, "weight": 1 },
-        { "type": "wildflowers", "color": "purple", "size": 0.9, "weight": 3 }
+        { "type": "wildflowers", "color": "purple", "size": 0.9, "weight": 3 },
+        { "type": "sakura", "size": 0.95, "weight": 3 }
       ]
     }
   },
   {
     "id": "forest",
     "name": "Floresta",
-    "description": "Pinheiros, carvalhos e cogumelos.",
+    "description": "Pinheiros, bambus e bordos.",
     "level": 1,
     "priceFactor": 1.1,
     "art": {
       "surface": "forest",
       "density": 0.42,
       "objects": [
-        { "type": "oak", "weight": 5 },
+        { "type": "oak", "weight": 2 },
+        { "type": "bamboo_grove", "size": 0.9, "weight": 3 },
+        { "type": "maple", "size": 0.95, "weight": 3 },
+        { "type": "matsu", "size": 0.95, "weight": 2 },
         { "type": "pine", "size": 1.05, "color": "green", "weight": 5 },
         { "type": "birch", "size": 0.95, "weight": 2 },
         { "type": "stump", "weight": 1 },

@@ -31,12 +31,22 @@ export function initialZoom(view: ViewSize): number {
   return clampZoom(Math.floor(Math.min(view.width / 320, view.height / 240)));
 }
 
-/** Câmera inicial: centro do mapa, com o zoom adequado à tela. */
-export function createCamera(view: ViewSize, bounds: Area): Camera {
-  return {
-    ...gridToWorld(bounds.col + bounds.cols / 2, bounds.row + bounds.rows / 2),
-    zoom: initialZoom(view),
-  };
+/** Espaço livre, em pixels lógicos, acima do topo do marco e abaixo do centro do mapa. */
+const PEAK_MARGIN = 30;
+const CENTER_MARGIN = 60;
+
+/**
+ * Câmera inicial: centro do mapa, com o zoom adequado à tela. Com `peakY`, a altura do topo de um
+ * marco no mundo, ela se afasta e sobe o necessário para mostrar o marco inteiro e o centro.
+ */
+export function createCamera(view: ViewSize, bounds: Area, peakY: number | null = null): Camera {
+  const center = gridToWorld(bounds.col + bounds.cols / 2, bounds.row + bounds.rows / 2);
+  const zoom = initialZoom(view);
+  if (peakY === null) return { ...center, zoom };
+  const span = center.y - peakY + PEAK_MARGIN + CENTER_MARGIN;
+  const farZoom = clampZoom(Math.min(zoom, Math.floor(view.height / span)));
+  const y = Math.min(center.y, peakY - PEAK_MARGIN + view.height / 2 / farZoom);
+  return clampCamera({ x: center.x, y, zoom: farZoom }, bounds);
 }
 
 /** Posição da origem do mundo na tela, em pixels inteiros do dispositivo. */

@@ -198,7 +198,7 @@ function buildFont(glyphs, ascent, descent) {
       ),
       u16(0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0),
     ]),
-    name: encodeNames('Vila Pixel UI'),
+    name: encodeNames('Vila Japonesa UI'),
     post: Buffer.concat([u32(0x00030000, 0), i16(-100, 100), u32(0, 0, 0, 0, 0)]),
   };
 

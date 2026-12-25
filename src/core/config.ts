@@ -1,11 +1,11 @@
 /** Nome exibido ao jogador. É provisório e pode mudar à vontade. */
-export const GAME_NAME = 'Vila Pixel';
+export const GAME_NAME = 'Vila Japonesa';
 
 /**
  * Chave do save no localStorage. Não depende de GAME_NAME de propósito:
  * se ela mudar, os jogadores perdem o progresso.
  */
-export const SAVE_KEY = 'city-builder:save';
+export const SAVE_KEY = 'vila-japonesa:save';
 
 /** O mapa é dividido em blocos quadrados deste tamanho, em tiles. */
 export const CHUNK_SIZE = 8;

@@ -111,7 +111,10 @@ function goalCounter(state: GameState, catalog: Catalog, { kind, target }: Goal)
     case 'build':
       return Object.entries(state.built).reduce((sum, [id, count]) => {
         const type = catalog.byId.get(id)?.type;
-        const matches = target === null ? type !== 'decoration' : target === id || target === type;
+        const matches =
+          target === null
+            ? type === 'house' || type === 'business'
+            : target === id || target === type;
         return matches ? sum + count : sum;
       }, 0);
     case 'level':

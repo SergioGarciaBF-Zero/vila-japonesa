@@ -1,4 +1,4 @@
-import { block, stem } from './detail-kit';
+import { block } from './detail-kit';
 import { createDetail } from './details';
 import type { Lot } from './generator';
 import type { MaterialName } from './palette';
@@ -26,36 +26,35 @@ const WHEEL: readonly MaterialName[] = [
   'pink',
 ];
 const STEPS = [0, 3, 5, 6];
+/** Telhas de barro, de cobre e esmaltadas; e palhas, da nova à coberta de musgo. */
+const TILES: readonly MaterialName[] = ['tile', 'copper', 'clay', 'indigo'];
+const THATCHES: readonly MaterialName[] = ['straw', 'thatch', 'leaf', 'sand'];
 
-function shiftColor(material: MaterialName, variant: number): MaterialName {
-  const index = WHEEL.indexOf(material === 'straw' ? 'yellow' : material);
-  // Madeira, pedra e branco continuam iguais: só as cores vivas mudam.
-  if (index < 0) return material;
-  return WHEEL[(index + (STEPS[variant % STEPS.length] ?? 0)) % WHEEL.length] ?? material;
+function turn(wheel: readonly MaterialName[], material: MaterialName, by: number): MaterialName {
+  const index = wheel.indexOf(material);
+  // Madeira, pedra e branco continuam iguais: só as cores das rodas mudam.
+  return index < 0 ? material : (wheel[(index + by) % wheel.length] ?? material);
 }
 
-/**
- * Troca as cores vivas de paredes e telhados. Sem paredes, ou com `repaintDetails` na receita,
- * troca as dos enfeites.
- */
+function shiftColor(material: MaterialName, variant: number): MaterialName {
+  const step = STEPS[variant % STEPS.length] ?? 0;
+  return turn(WHEEL, turn(TILES, material, variant), step);
+}
+
+/** Troca as cores de paredes, telhados e enfeites com cor própria; plantas e bichos ficam. */
 export function recolor(art: BuildingArt, variant: number): BuildingArt {
   if (variant === 0) return art;
-  const isPainted = art.volumes.some(
-    ({ wall, roof, roofType }) =>
-      shiftColor(wall, variant) !== wall ||
-      (roofType !== 'none' && shiftColor(roof, variant) !== roof),
-  );
   return {
     ...art,
     volumes: art.volumes.map((volume) => ({
       ...volume,
-      wall: shiftColor(volume.wall, variant),
-      roof: shiftColor(volume.roof, variant),
+      wall: shiftColor(volume.wall === 'vermilion' ? 'red' : volume.wall, variant),
+      roof: shiftColor(turn(THATCHES, volume.roof, variant), variant),
     })),
-    details: art.details.map((detail) => {
-      if (isPainted && !(art.repaintDetails && detail.color)) return detail;
-      return { ...detail, color: shiftColor(detail.color ?? 'red', variant) };
-    }),
+    details: art.details.map((detail) => ({
+      ...detail,
+      color: detail.color && shiftColor(detail.color, variant),
+    })),
   };
 }
 
@@ -96,28 +95,8 @@ export function starParts(
     add(prop('flowers', [4, depth - 4], 'red'));
     add(prop('flowers', [width - 4, 4], 'red'));
   }
-  if (stars >= 3) add(prop('lamp', [width - 3.5, depth - 10], 'yellow'));
-  if (stars >= 4) {
-    // Bandeirinhas coloridas entre dois mastros, na frente.
-    const colors: readonly MaterialName[] = ['red', 'yellow', 'blue', 'green'];
-    extra.push(
-      stem(3, depth - 3, 1, 15, 0.7, 'white'),
-      stem(width - 9, depth - 3, 1, 15, 0.7, 'white'),
-    );
-    const count = Math.floor((width - 14) / 4);
-    for (let i = 0; i < count; i++) {
-      const t = (i + 0.5) / count;
-      const a = 3 + t * (width - 12);
-      const top = 15 - 4 * Math.sin(t * Math.PI);
-      extra.push(
-        block(
-          [a - 1.5, depth - 3.4, top - 3],
-          [a + 1.5, depth - 2.6, top],
-          colors[i % colors.length] ?? 'red',
-        ),
-      );
-    }
-  }
+  if (stars >= 3) add(prop('stone_lantern', [width - 4, depth - 10], null));
+  if (stars >= 4) add(prop('lantern_line', [width / 2, depth - 3], 'red'));
   if (stars >= 5) {
     const [a, b, z] = summit(parts);
     add({ ...prop('star_topper', [a, b], null), z });

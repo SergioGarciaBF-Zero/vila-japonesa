@@ -1,6 +1,6 @@
 /* Cores da paleta de src/art/palette.ts; um teste confere que são as mesmas. */
 @font-face {
-  font-family: 'Vila Pixel UI';
+  font-family: 'Vila Japonesa UI';
   src: url('./assets/pixel.woff') format('woff');
   font-display: block;
 }
@@ -89,7 +89,7 @@ body {
     max(var(--gap), env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left));
   color: var(--ink);
   font:
-    400 var(--text) / 1.1667 'Vila Pixel UI',
+    400 var(--text) / 1.1667 'Vila Japonesa UI',
     monospace;
   font-synthesis: none;
   -webkit-font-smoothing: none;

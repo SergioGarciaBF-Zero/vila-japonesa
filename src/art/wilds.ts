@@ -259,7 +259,8 @@ export function terrainPicture({ surface, objects }: TerrainArt): PixelImage {
 }
 
 /** Um tile da miniatura de uma ilha. */
-export type MapTile = GroundSpot['kind'] | 'road' | 'house' | 'business' | 'decoration';
+export type MapTile =
+  GroundSpot['kind'] | 'road' | 'house' | 'business' | 'decoration' | 'landmark';
 
 const MAP_COLORS: Readonly<Record<MapTile, readonly [ColorName, ColorName]>> = {
   sea: ['teal', 'teal'],
@@ -274,6 +275,7 @@ const MAP_COLORS: Readonly<Record<MapTile, readonly [ColorName, ColorName]>> = {
   house: ['red', 'redLight'],
   business: ['blueDark', 'purple'],
   decoration: ['pink', 'pinkLight'],
+  landmark: ['white', 'blueDark'],
 };
 
 const MAP_WIDTH = 84;

@@ -50,6 +50,9 @@ describe('paleta', () => {
   });
 });
 
+/** Cores das flores de cerejeira. */
+const PETALS = new Set(MATERIALS.sakura.map(colorIndex));
+
 describe('construções', () => {
   it.each(catalog.items)('$id: cores, largura e contorno', (def) => {
     const image = generateBuilding(def.art, def.footprint);
@@ -60,6 +63,9 @@ describe('construções', () => {
 
     // Acima do terreno, todo pixel de borda é da cor do contorno.
     const ink = colorIndex('ink');
+    const hasPetals = def.art.details.some(({ type }) =>
+      ['sakura_falling', 'petal_fall', 'petal_storm'].includes(type),
+    );
     const lotTop = image.height - (cols + rows) * 8;
     for (let y = 0; y < lotTop; y++) {
       for (let x = 0; x < image.width; x++) {
@@ -70,7 +76,8 @@ describe('construções', () => {
           pixel(image, x + 1, y),
           pixel(image, x, y - 1),
         ].includes(0);
-        if (isBorder) expect(value).toBe(ink);
+        // Só pétalas soltas no ar não têm contorno.
+        if (isBorder && !(hasPetals && PETALS.has(value))) expect(value).toBe(ink);
       }
     }
     // O centro do terreno é sempre desenhado: serve de base para o toque.
@@ -85,7 +92,7 @@ describe('construções', () => {
       return lights.some(Boolean);
     });
     expect(lit.filter(({ type }) => type !== 'decoration').length).toBeGreaterThan(24);
-    expect(lit.map(({ id }) => id)).toContain('street_lamp');
+    expect(lit.map(({ id }) => id)).toContain('stone_lantern');
   });
 
   it('gera sempre a mesma imagem', () => {
@@ -100,12 +107,12 @@ describe('construções', () => {
   });
 
   it('a fumaça sai do alto do telhado', () => {
-    const def = getBuildingDef(catalog, 'brick_house');
+    const def = getBuildingDef(catalog, 'kettle_house');
     const [vent] = buildingVents(def.art, def.footprint);
     const { width, height } = generateBuilding(def.art, def.footprint);
     expect(vent?.x).toBeGreaterThan(0);
     expect(vent?.x).toBeLessThan(width);
-    expect(vent?.up).toBeGreaterThan(32);
+    expect(vent?.up).toBeGreaterThan(24);
     expect(vent?.up).toBeLessThan(height + 6);
   });
 

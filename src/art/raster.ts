@@ -89,7 +89,7 @@ export function rasterize(parts: readonly Part[], widthA: number, widthB: number
   const owner = new Int16Array(width * height).fill(-1);
   const casters = parts.filter((part) => !part.isGround).map(({ solid }) => solid);
 
-  parts.forEach((part, partIndex) => {
+  const draw = (part: Part, partIndex: number): void => {
     const { min, max } = part.solid;
     const x0 = Math.max(0, Math.floor(min[0] - max[1] + widthB));
     const x1 = Math.min(width - 1, Math.ceil(max[0] - min[1] + widthB));
@@ -121,7 +121,13 @@ export function rasterize(parts: readonly Part[], widthA: number, widthB: number
         owner[i] = partIndex;
       }
     }
-  });
+  };
+  // O chão vai por último: não se calcula a sombra do que vai ficar escondido.
+  for (const isGround of [false, true]) {
+    parts.forEach((part, i) => {
+      if (Boolean(part.isGround) === isGround) draw(part, i);
+    });
+  }
 
   addOutline(data, lights, depth, owner, parts, width, height);
   return cropTop({ width, height, data, lights, originY });

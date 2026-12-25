@@ -76,7 +76,7 @@
     "id": "coffee_time",
     "level": 5,
     "goal": "build",
-    "target": "cafe",
+    "target": "haniwa_studio",
     "amount": 1,
     "reward": {
       "coins": 500,
@@ -148,7 +148,7 @@
     "id": "farm_life",
     "level": 10,
     "goal": "build",
-    "target": "farm",
+    "target": "rice_terraces",
     "amount": 1,
     "reward": {
       "coins": 3000,
@@ -179,7 +179,7 @@
     "id": "movie_night",
     "level": 14,
     "goal": "build",
-    "target": "cinema",
+    "target": "noh_theater",
     "amount": 1,
     "reward": {
       "coins": 10000,
@@ -220,7 +220,7 @@
     "id": "fun_day",
     "level": 28,
     "goal": "build",
-    "target": "theme_park",
+    "target": "matsuri_festival",
     "amount": 1,
     "reward": {
       "coins": 150000,

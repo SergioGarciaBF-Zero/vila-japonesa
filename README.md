@@ -1,6 +1,6 @@
-# Vila Pixel
+# Vila Japonesa
 
-Jogo de navegador de construção de cidades, em pixel art isométrica. Roda no celular e no computador, não precisa de servidor e, depois da primeira visita, abre sem internet.
+Jogo de navegador de construção de cidades, em pixel art isométrica, com casas, comércios e decorações de todas as épocas do Japão, muitas cerejeiras e o Monte Fuji. Roda no celular e no computador, não precisa de servidor e, depois da primeira visita, abre sem internet.
 
 ## Rodar no computador
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Abra o endereço que aparecer no terminal. Com `?debug=1` no fim do endereço, surge um painel para dar moedas, pular o tempo e mudar de nível.
+Abra http://localhost:5174 no navegador. Com `?debug=1` no fim do endereço, surge um painel para dar dinheiro, pular o tempo e mudar de nível.
 
 | Comando            | O que faz                                                   |
 | ------------------ | ----------------------------------------------------------- |

@@ -1,6 +1,7 @@
 import type { PurchaseProblem } from '../game/actions';
 import { getBuildingDef } from '../game/catalog';
 import { areaFor, checkPlacement, chunkOf, findBuilding, type PlacementCheck } from '../game/city';
+import { isLandmark } from '../game/landmarks';
 import { expansionOptions } from '../game/expansion';
 import type { GameState } from '../game/state';
 import { tileLine, type Area, type Tile } from '../iso/coords';
@@ -35,6 +36,9 @@ export interface Preview {
 
 /** Traço com até este número de tiles é desfeito se virar um gesto de dois dedos. */
 const ACCIDENTAL_STROKE_TILES = 3;
+
+/** Até quantos tiles do centro da tela a prévia procura um lugar livre. */
+const FREE_SEARCH_TILES = 10;
 
 function isSameTile(a: Tile | undefined, b: Tile): boolean {
   return a?.col === b.col && a.row === b.row;
@@ -127,14 +131,18 @@ export class Editor {
     this.setMode({ kind: 'expand', terrainId, chunk: null });
   }
 
-  /** Começa a colocar uma construção, com a prévia centralizada em `center`. */
+  /** Começa a colocar uma construção, com a prévia no lugar livre mais perto de `center`. */
   startPlacing(defId: string, center: Tile): void {
-    this.setMode({ kind: 'placing', defId, tile: this.centered(defId, center) });
+    this.setMode({
+      kind: 'placing',
+      defId,
+      tile: this.nearestFree(defId, this.centered(defId, center)),
+    });
   }
 
   startMoving(id: number): void {
     const building = findBuilding(this.game.city, id);
-    if (!building) return;
+    if (!building || this.selectLandmark(id)) return;
     this.setMode({
       kind: 'moving',
       buildingId: id,
@@ -144,7 +152,8 @@ export class Editor {
   }
 
   askSale(id: number): void {
-    if (findBuilding(this.game.city, id)) this.setMode({ kind: 'sell', pendingId: id });
+    if (!findBuilding(this.game.city, id) || this.selectLandmark(id)) return;
+    this.setMode({ kind: 'sell', pendingId: id });
   }
 
   movePreviewTo(tile: Tile): void {
@@ -250,12 +259,36 @@ export class Editor {
     }
   }
 
+  /** Um marco não se move nem se vende: em vez disso, o painel dele explica por quê. */
+  private selectLandmark(id: number): boolean {
+    if (!isLandmark(this.game.city, this.game.catalog, id)) return false;
+    this.setMode({ kind: 'idle', selectedId: id });
+    return true;
+  }
+
   private centered(defId: string, center: Tile): Tile {
     const { cols, rows } = areaFor(this.game.catalog, defId, center);
     return {
       col: center.col - Math.floor((cols - 1) / 2),
       row: center.row - Math.floor((rows - 1) / 2),
     };
+  }
+
+  /** O tile livre mais próximo para a construção; sem nenhum por perto, o próprio `start`. */
+  private nearestFree(defId: string, start: Tile): Tile {
+    const { city, catalog } = this.game;
+    let best = start;
+    let bestDistance = Infinity;
+    for (let row = start.row - FREE_SEARCH_TILES; row <= start.row + FREE_SEARCH_TILES; row++) {
+      for (let col = start.col - FREE_SEARCH_TILES; col <= start.col + FREE_SEARCH_TILES; col++) {
+        const distance = Math.hypot(col - start.col, row - start.row);
+        if (distance >= bestDistance) continue;
+        if (checkPlacement(city, catalog, areaFor(catalog, defId, { col, row })) !== 'ok') continue;
+        best = { col, row };
+        bestDistance = distance;
+      }
+    }
+    return best;
   }
 
   private setMode(mode: Mode): void {

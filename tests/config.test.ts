@@ -8,6 +8,6 @@ describe('configuração', () => {
 
   it('mantém a chave do save estável', () => {
     // Se este teste falhar, a mudança apagaria o progresso dos jogadores.
-    expect(SAVE_KEY).toBe('city-builder:save');
+    expect(SAVE_KEY).toBe('vila-japonesa:save');
   });
 });

@@ -31,6 +31,7 @@ import {
   type Camera,
   type ViewSize,
 } from './iso/camera';
+import { isLandmark } from './game/landmarks';
 import { gridToWorld, worldToGrid, worldToGridExact, type Point, type Tile } from './iso/coords';
 import { sortBackToFront } from './iso/sorting';
 import { createEffects } from './render/effects';
@@ -117,7 +118,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   const sprites = createSpriteStore(catalog, invalidate);
   const renderer = createWorldRenderer(
     sprites,
-    (defId) => getBuildingDef(catalog, defId).type === 'decoration',
+    (defId) => ['decoration', 'landmark'].includes(getBuildingDef(catalog, defId).type),
     data.roads,
     data.terrains,
     invalidate,
@@ -217,6 +218,15 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     tutorial.update();
     updateTooltip();
     invalidate();
+  }
+
+  /** Topo do marco da ilha no mundo, ou `null` se ela não tem um. */
+  function peakY(): number | null {
+    const { city } = game;
+    const landmark = city.buildings.find(({ id }) => isLandmark(city, catalog, id));
+    if (!landmark) return null;
+    const { col, row, cols, rows } = buildingArea(catalog, landmark);
+    return gridToWorld(col + cols, row + rows).y - sprites.get(landmark.defId).height;
   }
 
   function worldAt(current: Camera, position: Point): Point {
@@ -481,7 +491,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
         break;
       case 'island':
         editor.reset();
-        camera = createCamera(view, bounds);
+        camera = createCamera(view, bounds, peakY());
         invalidate();
         break;
     }
@@ -644,7 +654,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   onChange();
   watchViewport(canvas, (nextView) => {
     view = nextView;
-    camera ??= createCamera(view, bounds);
+    camera ??= createCamera(view, bounds, peakY());
     // Mudar o tamanho apaga o canvas; desenhar já evita um quadro em branco.
     draw();
   });

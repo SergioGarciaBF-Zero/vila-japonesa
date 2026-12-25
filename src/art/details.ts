@@ -10,15 +10,22 @@ import {
   type DetailContext,
   type DetailType,
 } from './detail-kit';
+import { CREATURES } from './creatures';
 import { FLORA } from './flora';
 import { GARDEN } from './garden';
 import { GIANTS } from './giants';
 import { GOODS } from './goods';
 import { LANDMARKS } from './landmarks';
+import { FUJI } from './fuji';
+import { MODERN } from './modern';
 import { MONUMENTS } from './monuments';
 import { PROPS } from './props';
+import { RELICS } from './relics';
+import { SAKURA } from './sakura';
 import { SCENERY } from './scenery';
+import { SHRINE } from './shrine';
 import { SIGNS } from './signs';
+import { WARES } from './wares';
 import { darker, type Part } from './raster';
 import type { DetailArt, VolumeArt } from './recipe';
 import { awning, column, ellipsoid, panel, type Vec } from './solids';
@@ -195,6 +202,13 @@ const DETAILS = {
   ...LANDMARKS,
   ...GARDEN,
   ...MONUMENTS,
+  ...SAKURA,
+  ...SHRINE,
+  ...RELICS,
+  ...WARES,
+  ...CREATURES,
+  ...MODERN,
+  ...FUJI,
 } satisfies Record<string, DetailType>;
 
 export const DETAIL_TYPES: ReadonlySet<string> = new Set(Object.keys(DETAILS));

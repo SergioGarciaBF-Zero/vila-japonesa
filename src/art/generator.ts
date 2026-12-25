@@ -2,6 +2,8 @@ import { createDetail, detailVent, isAnimatedDetail } from './details';
 import { noise } from './noise';
 import { darker, rasterize, type Paint, type Painter, type Part, type Raster } from './raster';
 import type { BuildingArt, Ground, Texture, VolumeArt } from './recipe';
+import { isJapaneseRoof, isThatch, japaneseRoof, roofPainter } from './roofs';
+import { isJapaneseTexture, japaneseWall } from './walls';
 import { PLAIN_LOOK, recolor, starParts, type Look } from './looks';
 import type { MaterialName } from './palette';
 import {
@@ -92,6 +94,8 @@ const GROUND_MATERIALS: Readonly<Record<Ground, MaterialName>> = {
   water: 'teal',
   soil: 'wood',
   asphalt: 'gray',
+  gravel: 'white',
+  moss: 'pine',
 };
 
 export function groundPart(ground: Ground, lot: Lot): Part {
@@ -115,6 +119,13 @@ export function groundPart(ground: Ground, lot: Lot): Part {
           return b % 4 < 1 ? { tone: darker(tone) } : {};
         case 'soil':
           return { tone: b % 5 < 2.5 ? darker(tone) : tone };
+        case 'gravel': {
+          // Areia rastelada: ondas largas que atravessam o terreno.
+          const wave = b + Math.sin(a / 5) * 2;
+          return { tone: wave % 4 < 1 ? 1 : 0 };
+        }
+        case 'moss':
+          return { material: 'green', tone: noise(a / 2, b / 2, 7) > 0.6 ? 2 : 1 };
         case 'asphalt':
           return { tone: darker(tone) };
         case 'water':
@@ -183,6 +194,10 @@ function wallPainter(
     const u = isRound ? length * (0.75 - angle / Math.PI) : facesA ? max[1] - p[1] : p[0] - min[0];
     const v = p[2] - min[2];
     const isLit = tone < 2;
+
+    if (isJapaneseTexture(texture)) {
+      return japaneseWall(texture, u, v, length, height, hasDoor && !facesA, tone);
+    }
 
     if (hasDoor && !facesA) {
       const du = Math.abs(u - length / 2);
@@ -255,6 +270,15 @@ function roofPart(
   const min: Vec = [bodyMin[0] - overhang, bodyMin[1] - overhang, z0];
   const max: Vec = [bodyMax[0] + overhang, bodyMax[1] + overhang, z1];
   const wide = radius + overhang;
+  if (isJapaneseRoof(roofType)) {
+    // Folga em cima para os cantos levantados não serem cortados.
+    const shape = { type: roofType, min, max, isThatch: isThatch(roof) };
+    return {
+      solid: japaneseRoof(shape),
+      material: roof,
+      paint: roofPainter(shape, wall === 'dark' || wall === 'wood' ? 'cream' : 'white'),
+    };
+  }
 
   const solidFor = (): Solid => {
     switch (roofType) {
@@ -331,7 +355,7 @@ function roofPart(
         : Math.min(p[0] - min[0], max[0] - p[0], p[1] - min[1], max[1] - p[1]);
       return { tone: border > 2 ? 1 : 0 };
     }
-    if (roof === 'straw')
+    if (isThatch(roof))
       return noise((p[0] - p[1]) / 1.5, p[2] / 5) > 0.7 ? { tone: darker(tone) } : { tone };
     if (roofType === 'mansard' && normal[2] > 0 && normal[0] === 0 && normal[1] === 0)
       return { tone };

@@ -17,6 +17,7 @@ import {
 import { advanceCity, cityPopulation, cycleMs, cycleProgressMs, shiftCityTime } from './production';
 import { buildXp, collectXp, gainXp, type LevelRewards } from './progression';
 import { canPay, pay } from './expansion';
+import { isLandmark } from './landmarks';
 import type { MissionDef } from './missions';
 import { getRoadType, type RoadType, type RoadTypes } from './road-types';
 import { currentCity, withCity, withStat, type GameState } from './state';
@@ -85,6 +86,7 @@ export function buyBuilding(
 ): GameState | null {
   const def = getBuildingDef(catalog, defId);
   const city = currentCity(state);
+  if (def.type === 'landmark') return null;
   if (checkPlacement(city, catalog, areaFor(catalog, defId, tile)) !== 'ok') return null;
   if (purchaseProblem(state, catalog, def)) return null;
   const buildEndsAt = def.buildSeconds > 0 ? now + def.buildSeconds * 1000 : null;
@@ -109,6 +111,7 @@ export function relocateBuilding(
   now: number,
 ): GameState | null {
   const city = currentCity(state);
+  if (isLandmark(city, catalog, id)) return null;
   const moved = moveBuilding(city, catalog, id, tile);
   return moved === city ? null : advanceState(withCity(state, moved), catalog, now);
 }
@@ -121,7 +124,7 @@ export function sellBuilding(
 ): GameState | null {
   const city = currentCity(state);
   const building = findBuilding(city, id);
-  if (!building) return null;
+  if (!building || isLandmark(city, catalog, id)) return null;
   const refund = sellValue(getBuildingDef(catalog, building.defId), building.stars);
   const paid = { ...state, coins: state.coins + refund.coins, gems: state.gems + refund.gems };
   return advanceState(withCity(paid, removeBuilding(city, id)), catalog, now);
@@ -253,10 +256,15 @@ export function upgradeBuilding(state: GameState, rules: Rules, id: number): Gam
 export const COLOR_VARIANTS = 4;
 
 /** Passa para a próxima combinação de cores. É de graça. */
-export function repaintBuilding(state: GameState, { levels }: Rules, id: number): GameState | null {
+export function repaintBuilding(
+  state: GameState,
+  { catalog, levels }: Rules,
+  id: number,
+): GameState | null {
   const city = currentCity(state);
   const building = findBuilding(city, id);
   if (!building || state.level < levels.features.variants) return null;
+  if (isLandmark(city, catalog, id)) return null;
   return withCity(
     state,
     updateBuilding(city, id, { variant: (building.variant + 1) % COLOR_VARIANTS }),
