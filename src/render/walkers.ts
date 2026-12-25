@@ -1,5 +1,6 @@
 import { CAR_KINDS, carImage, headingOf, RESIDENT_KINDS, residentImage } from '../art/critters';
 import { toCanvas } from '../art/sprites';
+import { streetActivity } from '../game/daytime';
 import { STEPS, isSameStep, type RoadTiles } from '../game/roads';
 import { createTraffic, type Walker } from '../game/traffic';
 import { gridToWorld, type Tile } from '../iso/coords';
@@ -25,8 +26,8 @@ function lazy<T>(create: (key: number) => T): (key: number) => T {
 
 /** Moradores e carros da cidade, com as imagens deles. */
 export function createWalkers(): {
-  /** Avança `seconds`; `frame` escolhe o passo dos moradores. */
-  step(roads: RoadTiles, population: number, seconds: number, frame: number): void;
+  /** Avança `seconds`; `frame` escolhe o passo dos moradores e `hour`, o movimento nas ruas. */
+  step(roads: RoadTiles, population: number, seconds: number, frame: number, hour: number): void;
   /** Todos, de trás para frente. A lista só muda depois de `step`. */
   readonly sprites: readonly WalkerSprite[];
 } {
@@ -65,8 +66,8 @@ export function createWalkers(): {
 
   let current: readonly WalkerSprite[] = [];
   return {
-    step(roads, population, seconds, frame) {
-      traffic.step(roads, population, seconds);
+    step(roads, population, seconds, frame, hour) {
+      traffic.step(roads, population, seconds, streetActivity(hour));
       current = traffic.walkers().map((walker) => spriteOf(walker, frame));
     },
     get sprites() {

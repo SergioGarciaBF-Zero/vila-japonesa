@@ -2,12 +2,34 @@ import { describe, expect, it } from 'vitest';
 import { areLampsLit, areWindowsLit, tintAt } from '../src/art/daylight';
 import { ICONS } from '../src/art/icons';
 import { Game } from '../src/core/game';
-import { clockText, DAY_MS, DAY_PHASES, dayTime, firstMidnight } from '../src/game/daytime';
+import {
+  clockText,
+  DAY_MS,
+  DAY_PHASES,
+  dayTime,
+  firstMidnight,
+  streetActivity,
+} from '../src/game/daytime';
 import { testData, testItem } from './helpers';
 
 const NOW = 1_700_000_000_000;
 const HOUR = DAY_MS / 24;
 const at = (hour: number) => dayTime(0, hour * HOUR);
+
+describe('movimento nas ruas', () => {
+  it('é cheio de dia, baixo à noite e menor ainda de madrugada', () => {
+    for (const hour of [7, 9, 12, 16]) expect(streetActivity(hour)).toBe(1);
+    for (const hour of [18, 20, 23.9]) expect(streetActivity(hour)).toBeLessThanOrEqual(0.3);
+    for (const hour of [0, 3, 4.9]) expect(streetActivity(hour)).toBeCloseTo(0.1);
+  });
+
+  it('muda aos poucos, inclusive na virada do dia', () => {
+    for (let hour = 0; hour < 24; hour += 0.1) {
+      const change = streetActivity((hour + 0.1) % 24) - streetActivity(hour);
+      expect(Math.abs(change)).toBeLessThan(0.06);
+    }
+  });
+});
 
 describe('dia da cidade', () => {
   it('dura 15 minutos', () => {

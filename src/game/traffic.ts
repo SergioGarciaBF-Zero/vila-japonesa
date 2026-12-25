@@ -69,8 +69,11 @@ const SIDE_SPEED = 0.8;
 const INSETS = [0.8 / 16, 1.5 / 16] as const;
 
 export interface Traffic {
-  /** Avança `seconds` e ajusta a quantidade às ruas e à população. */
-  step(roads: RoadTiles, population: number, seconds: number): void;
+  /**
+   * Avança `seconds` e ajusta a quantidade às ruas e à população. `activity`, de 0 a 1, é a
+   * parte dela que está na rua; mesmo baixa, deixa ao menos um de cada onde caberia alguém.
+   */
+  step(roads: RoadTiles, population: number, seconds: number, activity?: number): void;
   /** Todos, de trás para frente. */
   walkers(): readonly Walker[];
 }
@@ -264,12 +267,14 @@ export function createTraffic(kinds: number, random: () => number = Math.random)
   };
 
   return {
-    step(nextRoads, population, seconds) {
+    step(nextRoads, population, seconds, activity = 1) {
       if (nextRoads !== roads) changeRoads(nextRoads);
       const residentGoal = Math.min(MAX_RESIDENTS, roads.size / TILES_PER_RESIDENT, population / 2);
       const carGoal = Math.min(MAX_CARS, roads.size / TILES_PER_CAR, population / 8);
-      adjust(residents.length, Math.floor(residentGoal), addResident, () => residents.shift());
-      adjust(cars.length, Math.floor(carGoal), addCar, () => cars.shift());
+      const goalNow = (goal: number): number =>
+        goal < 1 ? 0 : Math.max(1, Math.floor(goal * activity));
+      adjust(residents.length, goalNow(residentGoal), addResident, () => residents.shift());
+      adjust(cars.length, goalNow(carGoal), addCar, () => cars.shift());
       for (const resident of residents) moveResident(resident, seconds);
       for (const car of cars) moveCar(car, seconds);
       cars = cars.filter((car) => car.waited < MAX_WAIT);

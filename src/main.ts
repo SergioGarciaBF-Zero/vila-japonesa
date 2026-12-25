@@ -405,7 +405,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   const sounds = createSounds(() => game.state.settings.isMuted);
   const debug = isDebugging ? createDebugPanel(ui, game) : null;
   if (isDebugging)
-    Object.assign(window, { debugGame: { game, editor, scene: () => sceneBuildings } });
+    Object.assign(window, { debugGame: { game, editor, scene: () => sceneBuildings, walkers } });
 
   game.subscribe((event) => {
     onChange();
@@ -616,6 +616,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       cityPopulation(game.city, catalog).total,
       AMBIENT_MS / 1000,
       ambientFrame,
+      game.dayTime.hour,
     );
     invalidate();
   }, AMBIENT_MS);

@@ -259,6 +259,24 @@ describe('trânsito', () => {
     }
   });
 
+  it('com pouco movimento, sobram poucos, mas a rua não fica vazia', () => {
+    const count = (roads: ReadonlySet<string>, activity: number): readonly number[] => {
+      const traffic = createTraffic(5, seededRandom(7));
+      for (let i = 0; i < 600; i++) traffic.step(roads, 500, 0.1);
+      for (let i = 0; i < 600; i++) traffic.step(roads, 500, 0.1, activity);
+      const cars = traffic.walkers().filter(({ isCar }) => isCar).length;
+      return [cars, traffic.walkers().length - cars];
+    };
+    const big = roadsFrom(...Array.from({ length: 12 }, () => '############'));
+    const [dayCars = 0, dayResidents = 0] = count(big, 1);
+    const [nightCars = 0, nightResidents = 0] = count(big, 0.2);
+    expect(nightCars).toBeGreaterThan(0);
+    expect(nightCars).toBeLessThanOrEqual(dayCars * 0.2);
+    expect(nightResidents).toBeGreaterThan(0);
+    expect(nightResidents).toBeLessThanOrEqual(dayResidents * 0.2);
+    expect(count(roadsFrom('########'), 0.1)).toEqual([1, 1]);
+  });
+
   it('sem ruas, não há ninguém', () => {
     const traffic = createTraffic(5);
     traffic.step(new Set(), 500, 0.1);

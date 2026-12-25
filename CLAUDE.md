@@ -123,6 +123,7 @@ As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela).
 - Rua sozinha é simples e estreita, sem linhas. Os carros andam pelo centro, nos dois sentidos; quando dois se encontram, cada um encosta na sua direita e eles passam lado a lado. Nas esquinas, um carro por vez.
 - **Duas ruas lado a lado, por pelo menos 2 tiles, viram uma rua de mão dupla**: trânsito pela direita, linha amarela no meio e calçada só por fora. Com 3 ou mais, há várias faixas por sentido, separadas por tracejado claro. Isso vale também para ruas já feitas e se desfaz ao vender uma delas.
 - Cruzamentos não têm linhas. No fim da rua dupla, o carro volta pela outra faixa.
+- O movimento segue a hora (`streetActivity` em `game/daytime.ts`): cheio das 7h às 16h30, cai para 30% até as 18h, segue baixando até 10% na madrugada e volta entre 5h e 7h. Muda aos poucos, e sempre sobra ao menos um carro e um morador onde de dia haveria algum.
 - Cada carro reserva o tile para onde vai (na rua simples, a metade do seu sentido), então dois nunca se tocam. Se um ficar preso por 6 s, some e outro aparece em outro lugar.
 
 ### Tipos de rua
