@@ -637,7 +637,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     invalidate();
   }, AMBIENT_MS);
 
-  startSaving(game, showToast);
+  startSaving(ui, game, showToast);
   sprites.warmUp(game.state.level);
   // Quem está começando vê primeiro a ilha; o presente fica no topo da tela.
   if (game.dailyGems > 0 && game.city.buildings.length > 0) openDailyReward(ui, game);
@@ -655,7 +655,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
 }
 
 /** Salva depois de cada ação, a cada 30 s e ao esconder a aba. */
-function startSaving(game: Game, showToast: (text: string) => void): void {
+function startSaving(ui: HTMLElement, game: Game, showToast: (text: string) => void): void {
   let isPending = false;
   let isActive = true;
   let hasWarned = false;
