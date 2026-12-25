@@ -1,19 +1,19 @@
-import {
-  CORNER,
-  grassTile,
-  roadTile,
-  sandTile,
-  SIDE,
-  TERRAIN_VARIANTS,
-  waterTile,
-} from '../art/terrain';
 import { noise } from '../art/noise';
+import { AROUND, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreStrip } from '../art/sea';
+import { CORNER, grassTile, roadTile, sandTile, SIDE, TERRAIN_VARIANTS } from '../art/terrain';
 import { toCanvas } from '../art/sprites';
 import { CHUNK_SIZE } from '../core/config';
 import { isLand, landBounds, type City } from '../game/city';
 import { buildRoadNetwork, laneLines, STEPS, type LaneLine, type RoadNetwork } from '../game/roads';
 import { getRoadType, type RoadType, type RoadTypes } from '../game/road-types';
-import { gridToWorld, TILE_HEIGHT, TILE_WIDTH, tileKey, type Point } from '../iso/coords';
+import {
+  gridToWorld,
+  TILE_HEIGHT,
+  TILE_WIDTH,
+  tileKey,
+  type Point,
+  type Tile,
+} from '../iso/coords';
 
 interface GroundChunk {
   readonly image: HTMLCanvasElement;
@@ -24,11 +24,27 @@ interface GroundChunk {
 
 export interface GroundLayer {
   chunks(city: City): readonly GroundChunk[];
-  readonly water: HTMLCanvasElement;
+  /** Mar aberto. A textura se repete sem emenda. */
+  sea(frame: number): HTMLCanvasElement;
+  /** Tiles com ondas na beira da praia, para desenhar por cima do chão. */
+  shores(city: City): readonly ShoreTile[];
 }
 
-/** Lado da textura de água, em tiles; ela se repete pelo mar inteiro. */
-const WATER_TILES = 4;
+export interface ShoreTile {
+  /** Canto superior esquerdo do tile, em pixels do mundo. */
+  readonly position: Point;
+  /** Todos os quadros, um embaixo do outro. */
+  readonly strip: HTMLCanvasElement;
+}
+
+/** Altura, na tira, do quadro da praia que deve aparecer agora. */
+export function shoreOffset(frame: number): number {
+  return (Math.floor(frame / SHORE_HOLD) % SHORE_FRAMES) * TILE_HEIGHT;
+}
+
+/** Quadros da animação ambiente (10 por segundo) que cada desenho do mar dura. */
+const SEA_HOLD = 3;
+const SHORE_HOLD = 2;
 
 function lazyTiles(create: (key: number) => HTMLCanvasElement): (key: number) => HTMLCanvasElement {
   const cache = new Map<number, HTMLCanvasElement>();
@@ -37,26 +53,6 @@ function lazyTiles(create: (key: number) => HTMLCanvasElement): (key: number) =>
     cache.set(key, cached);
     return cached;
   };
-}
-
-function createWater(): HTMLCanvasElement {
-  const image = document.createElement('canvas');
-  image.width = WATER_TILES * TILE_WIDTH;
-  image.height = WATER_TILES * TILE_HEIGHT;
-  const context = image.getContext('2d');
-  if (!context) throw new Error('Não foi possível criar a água.');
-  const tiles = Array.from({ length: TERRAIN_VARIANTS }, (_, i) => toCanvas(waterTile(i)));
-  // Duas grades de losangos deslocadas cobrem o retângulo; as bordas dão a volta.
-  for (let y = -1; y < WATER_TILES * 2; y++) {
-    for (let x = -1; x <= WATER_TILES; x++) {
-      const wrapped =
-        ((x + WATER_TILES) % WATER_TILES) + ((y + WATER_TILES * 2) % (WATER_TILES * 2)) * 7;
-      const tile = tiles[Math.floor(noise(wrapped, 3) * tiles.length)];
-      const shift = y % 2 === 0 ? 0 : TILE_WIDTH / 2;
-      if (tile) context.drawImage(tile, x * TILE_WIDTH + shift, (y * TILE_HEIGHT) / 2);
-    }
-  }
-  return image;
 }
 
 /**
@@ -158,8 +154,64 @@ export function createGroundLayer(roadTypes: RoadTypes): GroundLayer {
     return chunk;
   };
 
+  const sea = lazyTiles((frame) => toCanvas(seaImage(frame)));
+  const shoreStrips = lazyTiles((key) =>
+    toCanvas(shoreStrip({ isSand: (key & 1) === 1, isOdd: (key & 2) === 2, ground: key >> 2 })),
+  );
+  let shoreChunks: City['chunks'] | null = null;
+  let shores: readonly ShoreTile[] = [];
+
+  /** A praia tem um tile de largura, e as ondas ocupam mais um de mar. */
+  const buildShores = (city: City): readonly ShoreTile[] => {
+    const ground = new Set<string>();
+    const beach: Tile[] = [];
+    const { col: left, row: top, cols, rows } = landBounds(city);
+    for (let row = top - 1; row <= top + rows; row++) {
+      for (let col = left - 1; col <= left + cols; col++) {
+        const isInland = isLand(city, { col, row });
+        const isBeach =
+          !isInland &&
+          AROUND.some((step) => isLand(city, { col: col + step.col, row: row + step.row }));
+        if (isInland || isBeach) ground.add(tileKey(col, row));
+        if (isBeach) beach.push({ col, row });
+      }
+    }
+    const seen = new Set<string>();
+    const result: ShoreTile[] = [];
+    const add = (col: number, row: number, isSand: boolean): void => {
+      const key = tileKey(col, row);
+      if (seen.has(key)) return;
+      seen.add(key);
+      const around = AROUND.reduce(
+        (bits, step, i) =>
+          ground.has(tileKey(col + step.col, row + step.row)) ? bits | (1 << i) : bits,
+        0,
+      );
+      const { x, y } = gridToWorld(col, row);
+      result.push({
+        position: { x: x - TILE_WIDTH / 2, y },
+        strip: shoreStrips((isSand ? 1 : 0) | (((col + row) & 1) << 1) | (around << 2)),
+      });
+    };
+    for (const { col, row } of beach) {
+      add(col, row, true);
+      for (const step of AROUND) {
+        const near = { col: col + step.col, row: row + step.row };
+        if (!ground.has(tileKey(near.col, near.row))) add(near.col, near.row, false);
+      }
+    }
+    return result;
+  };
+
   return {
-    water: createWater(),
+    sea: (frame) => sea(Math.floor(frame / SEA_HOLD) % SEA_FRAMES),
+    shores(city) {
+      if (shoreChunks !== city.chunks) {
+        shoreChunks = city.chunks;
+        shores = buildShores(city);
+      }
+      return shores;
+    },
     chunks(city) {
       if (lastCity?.roads === city.roads && lastCity.chunks === city.chunks) return current;
       if (lastCity?.roads !== city.roads) network = buildRoadNetwork(city.roads);

@@ -77,13 +77,15 @@ const RGBA = Array.from({ length: Object.keys(PALETTE).length + 1 }, (_, index) 
   return [value >> 16, (value >> 8) & 255, value & 255, 255] as const;
 });
 
+/** As mesmas cores, com os 4 bytes de cada pixel em um número só: copiar fica bem mais rápido. */
+const PIXELS = new Uint32Array(new Uint8Array(RGBA.flat()).buffer);
+
 export function toCanvas(image: PixelImage): HTMLCanvasElement {
   const [canvas, context] = createCanvas(image.width, image.height);
-  const pixels = context.createImageData(image.width, image.height);
-  image.data.forEach((index, i) => {
-    pixels.data.set(RGBA[index] ?? [0, 0, 0, 0], i * 4);
-  });
-  context.putImageData(pixels, 0, 0);
+  const picture = context.createImageData(image.width, image.height);
+  const pixels = new Uint32Array(picture.data.buffer);
+  for (let i = 0; i < image.data.length; i++) pixels[i] = PIXELS[image.data[i] ?? 0] ?? 0;
+  context.putImageData(picture, 0, 0);
   return canvas;
 }
 

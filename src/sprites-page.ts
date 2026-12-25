@@ -3,16 +3,9 @@ import { FRAMES } from './art/frames';
 import { ICONS } from './art/icons';
 import { PALETTE } from './art/palette';
 import { createSpriteStore, toCanvas } from './art/sprites';
+import { AROUND, landPicture, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreTile } from './art/sea';
 import { STEPS } from './game/roads';
-import {
-  grassTile,
-  landPicture,
-  roadPicture,
-  roadTile,
-  sandTile,
-  TERRAIN_VARIANTS,
-  waterTile,
-} from './art/terrain';
+import { grassTile, roadPicture, roadTile, sandTile, TERRAIN_VARIANTS } from './art/terrain';
 import { loadGameData } from './core/data';
 
 const zoom = Number(new URLSearchParams(location.search).get('zoom')) || 4;
@@ -101,7 +94,6 @@ function render(): void {
   const terrain = addSection('Terreno');
   for (let i = 0; i < TERRAIN_VARIANTS; i++) {
     addFigure(terrain, enlarge(toCanvas(grassTile(i))), `grama ${i}`);
-    addFigure(terrain, enlarge(toCanvas(waterTile(i))), `água ${i}`);
   }
   for (const mask of [0, 3, 5, 12, 15]) {
     addFigure(terrain, enlarge(toCanvas(sandTile(mask))), `areia ${mask}`);
@@ -112,6 +104,17 @@ function render(): void {
     addFigure(terrain, enlarge(toCanvas(roadTile({ sides: 11, lines }))), name);
   }
   addFigure(terrain, enlarge(toCanvas(roadTile({ sides: 15, corners: 15 }))), 'cruzamento');
+
+  const sea = addSection('Mar');
+  for (let frame = 0; frame < SEA_FRAMES; frame += SEA_FRAMES / 2) {
+    addFigure(sea, enlarge(toCanvas(seaImage(frame))), `mar aberto ${frame}`);
+  }
+  // Mar e areia encostados: a areia fica atrás do mar, na direção das linhas.
+  const behind = AROUND.reduce((bits, { row }, i) => (row < 0 ? bits | (1 << i) : bits), 0);
+  for (let frame = 0; frame < SHORE_FRAMES; frame += SHORE_FRAMES / 7) {
+    const water = shoreTile({ isSand: false, ground: behind, isOdd: false }, frame);
+    addFigure(sea, enlarge(toCanvas(water)), `onda na praia ${frame}`);
+  }
 
   const samples = addSection('Ruas e terras na loja');
   for (const { name, art } of roads) {

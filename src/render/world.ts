@@ -18,7 +18,7 @@ import {
 } from '../iso/coords';
 import type { RoadTypes } from '../game/road-types';
 import { puff } from './effects';
-import { createGroundLayer } from './ground';
+import { createGroundLayer, shoreOffset } from './ground';
 import { createNightLights } from './night';
 import type { WalkerSprite } from './walkers';
 
@@ -294,10 +294,10 @@ export function createWorldRenderer(
       context.fillStyle = PALETTE.teal;
       context.fillRect(0, 0, view.width, view.height);
 
-      const { water } = ground;
+      const water = ground.sea(scene.frame);
       const { min, max } = shown;
       // O mar inteiro desliza devagar para o lado; a textura se repete, então não há emenda.
-      const drift = Math.floor(scene.frame / 3) % water.width;
+      const drift = Math.floor(scene.frame / 6) % water.width;
       const firstX = Math.floor((min.x - drift) / water.width) * water.width + drift;
       for (let y = Math.floor(min.y / water.height) * water.height; y < max.y; y += water.height) {
         for (let x = firstX; x < max.x; x += water.width) {
@@ -306,6 +306,16 @@ export function createWorldRenderer(
       }
       for (const { image, position } of ground.chunks(city))
         drawImage(image, position.x, position.y);
+      const shoreY = shoreOffset(scene.frame);
+      const tileWidth = TILE_WIDTH * zoom;
+      const tileHeight = TILE_HEIGHT * zoom;
+      for (const { position, strip } of ground.shores(city)) {
+        const x = origin.x + position.x * zoom;
+        const y = origin.y + position.y * zoom;
+        if (x >= view.width || y >= view.height || x + tileWidth <= 0 || y + tileHeight <= 0)
+          continue;
+        context.drawImage(strip, 0, shoreY, TILE_WIDTH, TILE_HEIGHT, x, y, tileWidth, tileHeight);
+      }
 
       if (scene.landOptions.length > 0) {
         landImages ??= {

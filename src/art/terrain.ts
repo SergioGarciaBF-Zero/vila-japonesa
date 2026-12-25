@@ -10,15 +10,21 @@ export const SIDE = { backA: 1, frontA: 2, backB: 4, frontB: 8 } as const;
 
 export const TERRAIN_VARIANTS = 4;
 
-/** Pinta um tile em losango. `a` e `b` vão de 0 a 16, na direção das colunas e das linhas. */
-export function paintTile(colorAt: (a: number, b: number) => ColorName | null): PixelImage {
+/**
+ * Pinta um tile em losango. `a` e `b` vão de 0 a 16, na direção das colunas e das linhas;
+ * `index` é a posição do pixel na imagem.
+ */
+export function paintTile(
+  colorAt: (a: number, b: number, index: number) => ColorName | null,
+): PixelImage {
   const data = new Uint8Array(TILE_WIDTH * TILE_HEIGHT);
   for (let y = 0; y < TILE_HEIGHT; y++) {
     for (let x = 0; x < TILE_WIDTH; x++) {
       const { col, row } = worldToGridExact(x + 0.5 - TILE_WIDTH / 2, y + 0.5);
       if (col < 0 || row < 0 || col >= 1 || row >= 1) continue;
-      const color = colorAt(col * 16, row * 16);
-      if (color) data[y * TILE_WIDTH + x] = colorIndex(color);
+      const index = y * TILE_WIDTH + x;
+      const color = colorAt(col * 16, row * 16, index);
+      if (color) data[index] = colorIndex(color);
     }
   }
   return { width: TILE_WIDTH, height: TILE_HEIGHT, data };
@@ -43,20 +49,12 @@ function edgeDistance(a: number, b: number, mask: number): number {
   return distance;
 }
 
-/** Areia da praia. `mask` marca os lados que encostam em terra ou mais areia. */
+/** Areia da praia, úmida na beira. `mask` marca os lados que encostam em terra ou mais areia. */
 export function sandTile(mask: number): PixelImage {
   return paintTile((a, b) => {
     const distance = edgeDistance(a, b, mask) + noise(a / 4, b / 4, 11) * 2;
-    if (distance < 2.5) return 'white';
-    if (distance < 5) return 'cream';
+    if (distance < 5.5) return 'cream';
     return noise(a / 2, b / 2, 12) > 0.93 ? 'cream' : 'creamLight';
-  });
-}
-
-export function waterTile(variant: number, frame = 0): PixelImage {
-  return paintTile((a, b) => {
-    const wave = noise((a - b + 32) / 6 + frame, (a + b) / 3, variant + 20);
-    return wave > 0.94 ? 'skyLight' : wave > 0.88 ? 'tealLight' : 'teal';
   });
 }
 
@@ -122,7 +120,7 @@ export function roadTile(
 }
 
 /** Junta losangos em uma imagem só, de trás para a frente. `tileAt` recebe a coluna e a linha. */
-function patch(
+export function patch(
   cols: number,
   rows: number,
   tileAt: (col: number, row: number) => PixelImage,
@@ -158,25 +156,6 @@ export function roadPicture(art: RoadArt): PixelImage {
   return patch(2, 2, (col, row) => {
     const shape = roads[row]?.[col];
     return shape ? roadTile(shape, art) : grassTile(0);
-  });
-}
-
-/** Amostra de terra para a loja: um pedaço de ilha com praia e, se `isAtSea`, mar em volta. */
-export function landPicture(isAtSea: boolean): PixelImage {
-  const side = isAtSea ? 5 : 2;
-  const edge = isAtSea ? 1 : 0;
-  return patch(side, side, (col, row) => {
-    const isIn = (c: number, r: number): boolean =>
-      c >= edge && r >= edge && c < side - edge && r < side - edge;
-    if (!isIn(col, row)) return waterTile((col * 3 + row) % TERRAIN_VARIANTS);
-    if (!isAtSea) return grassTile((col + row * 2) % TERRAIN_VARIANTS);
-    if (col === 2 && row === 2) return grassTile(1);
-    const mask =
-      (isIn(col - 1, row) ? SIDE.backA : 0) |
-      (isIn(col + 1, row) ? SIDE.frontA : 0) |
-      (isIn(col, row - 1) ? SIDE.backB : 0) |
-      (isIn(col, row + 1) ? SIDE.frontB : 0);
-    return sandTile(mask);
   });
 }
 

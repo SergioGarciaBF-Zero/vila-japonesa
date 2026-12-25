@@ -1,6 +1,7 @@
 import type { PixelImage } from '../art/raster';
 import { toCanvas, type SpriteStore } from '../art/sprites';
-import { landPicture, roadPicture } from '../art/terrain';
+import { landPicture } from '../art/sea';
+import { roadPicture } from '../art/terrain';
 import type { Editor } from '../core/editor';
 import type { Game } from '../core/game';
 import type { PurchaseProblem } from '../game/actions';

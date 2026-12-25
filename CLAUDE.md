@@ -62,7 +62,7 @@ Medições (Chrome sem placa de vídeo, build de produção, 500 construções; 
 
 | Meta | Medido |
 |------|--------|
-| Menos de 500 KB compactado | cerca de 87 KB no total |
+| Menos de 500 KB compactado | cerca de 90 KB no total |
 | Menos de 2 s em 4G | 1,0 a 1,4 s com cidade nova; 1,6 a 1,9 s com 500 construções, com o computador de teste ocupado |
 | 60 fps (até 16,7 ms de trabalho por quadro) | 95% dos quadros em até 6 ms no computador e 9 ms no celular com o zoom inicial. **No celular com o zoom mais distante, a meta não é cumprida**: metade dos quadros leva até 12 ms, mas os piores 5% passam de 30 ms |
 | Cidade com 100 tipos diferentes | no celular, a tela trava no máximo 0,5 s ao abrir e se completa em cerca de 2 s |
@@ -117,6 +117,12 @@ Regra: `game/` e `iso/` são funções puras, testáveis, sem acesso ao DOM. `re
 - Moradores olham para onde andam (quatro direções) e dão meia-volta no fim da rua
 - Moradores andam só na calçada, contornando os quarteirões; nunca pisam no asfalto nem atravessam a rua
 - Carros têm frente e traseira em quatro direções e ficam sempre no asfalto. Na tela, em geral só o cabelo de um morador na calçada da frente passa sobre a lateral do carro (um teste mede isso); quando dois carros se cruzam na rua simples, pode ser mais, por um instante
+
+### Mar e praia
+Tudo em `art/sea.ts`, só com cores da paleta; `render/ground.ts` guarda as imagens prontas.
+- **Mar aberto**: textura de 512x256 pixels que se repete, com ciclo de 14 quadros. Cada onda sobe, ganha espuma, quebra e se abre em um momento próprio; o conjunto desliza devagar para o lado.
+- **Praia**: em volta da ilha há água rasa, mais clara. Uma linha de espuma chega de longe, quebra, sobe na areia, deixa a beira molhada e volta, em cerca de 3 segundos.
+- Com "menos movimento" ligado, o mar fica parado em um quadro.
 
 ### Ruas e trânsito
 As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela). É só enfeite: não muda a economia nem entra no save.

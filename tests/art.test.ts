@@ -5,7 +5,8 @@ import { carImage, headingOf, residentImage } from '../src/art/critters';
 import { pixelText } from '../src/art/pixel-font';
 import { MATERIALS, PALETTE } from '../src/art/palette';
 import { colorIndex, type PixelImage } from '../src/art/raster';
-import { grassTile, roadPicture, roadTile, sandTile, waterTile } from '../src/art/terrain';
+import { AROUND, landPicture, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreTile } from '../src/art/sea';
+import { grassTile, roadPicture, roadTile, sandTile } from '../src/art/terrain';
 import rawBuildings from '../src/data/buildings.json';
 import { getBuildingDef } from '../src/game/catalog';
 import { testCatalog, testData } from './helpers';
@@ -134,11 +135,54 @@ describe('figuras pequenas', () => {
   });
 });
 
+describe('mar', () => {
+  const white = colorIndex('white');
+  const isOdd = false;
+  /** Areia ou terra em todos os vizinhos de uma linha: -1 é a de trás. */
+  const groundAt = (...rows: number[]): number =>
+    AROUND.reduce((bits, { row }, i) => (rows.includes(row) ? bits | (1 << i) : bits), 0);
+
+  it('todo quadro do mar aberto cobre a textura inteira e é diferente do anterior', () => {
+    for (let frame = 0; frame < SEA_FRAMES; frame++) {
+      const { data } = seaImage(frame);
+      expect(data.includes(0)).toBe(false);
+      expect(data.join()).not.toBe(seaImage((frame + 1) % SEA_FRAMES).data.join());
+    }
+    expect(seaImage(SEA_FRAMES).data.join()).toBe(seaImage(0).data.join());
+  });
+
+  it('a onda molha a areia e volta, com espuma em todos os quadros', () => {
+    const wet: number[] = [];
+    for (let frame = 0; frame < SHORE_FRAMES; frame++) {
+      const sand = shoreTile({ isSand: true, ground: groundAt(-1, 0), isOdd }, frame);
+      const water = shoreTile({ isSand: false, ground: groundAt(-1), isOdd }, frame);
+      expect([...sand.data, ...water.data]).toContain(white);
+      wet.push(sand.data.filter((color) => color > 0).length);
+    }
+    expect(Math.max(...wet)).toBeGreaterThan(Math.min(...wet) + 40);
+    // Nunca cobre a praia inteira.
+    expect(Math.max(...wet)).toBeLessThan(160);
+  });
+
+  it('longe da beira não há onda', () => {
+    const inland = shoreTile({ isSand: true, ground: groundAt(-1, 0, 1), isOdd }, 0);
+    const offshore = shoreTile({ isSand: false, ground: 0, isOdd }, 0);
+    expect(Math.max(...inland.data, ...offshore.data)).toBe(0);
+  });
+
+  it('a amostra das ilhas na loja mostra praia e mar', () => {
+    const colors = new Set(landPicture(true).data);
+    for (const color of ['white', 'teal', 'tealLight', 'creamLight', 'greenLight'] as const) {
+      expect(colors).toContain(colorIndex(color));
+    }
+  });
+});
+
 describe('terreno', () => {
   it('preenche o losango inteiro e nada fora dele', () => {
     const road = roadTile({ sides: 11, corners: 2, lines: [0, 2, 0, 1] });
     const kinds = roadTypes.map(({ art }) => roadTile({ sides: 3 }, art));
-    const tiles = [grassTile(0), waterTile(1), sandTile(0), roadTile({}), road, ...kinds];
+    const tiles = [grassTile(0), sandTile(0), roadTile({}), road, ...kinds];
     for (const tile of tiles) {
       expect(tile.data.filter((value) => value > 0)).toHaveLength(256);
     }
