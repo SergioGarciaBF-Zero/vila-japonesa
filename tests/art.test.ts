@@ -3,7 +3,7 @@ import type { Step } from '../src/game/roads';
 import { buildingVents, generateBuilding, isAnimated } from '../src/art/generator';
 import { carImage, headingOf, residentImage } from '../src/art/critters';
 import { OUTLINE_MARGIN, silhouetteOutline } from '../src/art/outline';
-import { pixelText } from '../src/art/pixel-font';
+import { pixelText, textPlate } from '../src/art/pixel-font';
 import { MATERIALS, PALETTE } from '../src/art/palette';
 import { colorIndex, type PixelImage } from '../src/art/raster';
 import { AROUND, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreTile } from '../src/art/sea';
@@ -122,8 +122,11 @@ describe('figuras pequenas', () => {
   it('texto, moradores e carros usam só a paleta e têm contorno', () => {
     const ink = colorIndex('ink');
     const images = [
-      pixelText('+1.200', 'yellowLight'),
-      pixelText('+12 XP', 'purpleLight'),
+      pixelText('+$1.200', 'greenLight'),
+      textPlate([
+        { text: '+$1.200', color: 'greenLight' },
+        { text: '+12 XP', color: 'purpleLight' },
+      ]),
       residentImage(2, 0),
       residentImage(5, 1),
       carImage(1, { col: 1, row: 0 }),

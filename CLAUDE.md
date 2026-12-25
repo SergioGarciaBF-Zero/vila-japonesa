@@ -180,7 +180,7 @@ Início: 1.000 de dinheiro, 10 gemas, nível 1.
 ### Regras de rendimento
 - Cada construção pronta inicia um ciclo. Ao terminar, surge um balão com uma cédula.
 - Guarda **um** ciclo pendente. O próximo só começa após a coleta.
-- Toque coleta; arrastar sobre vários balões coleta em sequência. O valor ganho e o XP sobem do lugar do balão e somem.
+- Toque coleta; arrastar sobre vários balões coleta em sequência. O valor ganho, em verde e com cifrão ("+$125"), e o XP, em roxo, sobem do lugar do balão em uma plaquinha escura e somem.
 - Tempo calculado por `timestamp` salvo, então funciona com o jogo fechado.
 - Se o relógio voltar no tempo, tratar o tempo decorrido como zero.
 - Sem rua ou sem habitantes, o ciclo pausa e guarda o tempo já cumprido; continua de onde parou.

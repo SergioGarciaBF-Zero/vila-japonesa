@@ -399,7 +399,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     if (!building) return;
     if (event.type === 'collected') {
       const gains = [
-        { text: `+${formatNumber(event.coins)}`, color: 'yellowLight' },
+        { text: `+$${formatNumber(event.coins)}`, color: 'greenLight' },
         { text: `+${formatNumber(event.xp)} XP`, color: 'purpleLight' },
       ] as const;
       effects.float(renderer.topOf(building), gains, now);
