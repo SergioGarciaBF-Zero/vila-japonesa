@@ -2,7 +2,7 @@ import { TILE_HEIGHT, TILE_WIDTH, type Tile } from '../iso/coords';
 import { noise } from './noise';
 import type { ColorName } from './palette';
 import { colorIndex, type PixelImage } from './raster';
-import { grassTile, paintTile, patch, sandTile, SIDE, TERRAIN_VARIANTS } from './terrain';
+import { paintTile } from './terrain';
 
 /** Quadros do mar aberto, em ciclo. */
 export const SEA_FRAMES = 14;
@@ -154,28 +154,4 @@ export function shoreTile(shape: ShoreShape, frame: number): PixelImage {
   const start = (frame % SHORE_FRAMES) * size;
   const data = shoreStrip(shape).data.slice(start, start + size);
   return { width: TILE_WIDTH, height: TILE_HEIGHT, data };
-}
-
-/** Amostra de terra para a loja: um pedaço de ilha com praia e, se `isAtSea`, mar em volta. */
-export function landPicture(isAtSea: boolean): PixelImage {
-  if (!isAtSea) return patch(2, 2, (col, row) => grassTile((col + row * 2) % TERRAIN_VARIANTS));
-  const isGround = (col: number, row: number): boolean => col > 0 && row > 0 && col < 4 && row < 4;
-  return patch(5, 5, (col, row) => {
-    if (col === 2 && row === 2) return grassTile(1);
-    const isSand = isGround(col, row);
-    const ground = AROUND.reduce(
-      (bits, step, i) => (isGround(col + step.col, row + step.row) ? bits | (1 << i) : bits),
-      0,
-    );
-    const mask =
-      (isGround(col - 1, row) ? SIDE.backA : 0) |
-      (isGround(col + 1, row) ? SIDE.frontA : 0) |
-      (isGround(col, row - 1) ? SIDE.backB : 0) |
-      (isGround(col, row + 1) ? SIDE.frontB : 0);
-    const base = isSand ? sandTile(mask) : paintTile(() => 'teal');
-    shoreTile({ isSand, ground, isOdd: (col + row) % 2 === 1 }, 5).data.forEach((color, i) => {
-      if (color > 0) base.data[i] = color;
-    });
-    return base;
-  });
 }

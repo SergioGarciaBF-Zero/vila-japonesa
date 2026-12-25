@@ -62,7 +62,7 @@ Medições (Chrome sem placa de vídeo, build de produção, 500 construções; 
 
 | Meta | Medido |
 |------|--------|
-| Menos de 500 KB compactado | cerca de 90 KB no total |
+| Menos de 500 KB compactado | cerca de 100 KB no total |
 | Menos de 2 s em 4G | 1,0 a 1,4 s com cidade nova; 1,6 a 1,9 s com 500 construções, com o computador de teste ocupado |
 | 60 fps (até 16,7 ms de trabalho por quadro) | 95% dos quadros em até 6 ms no computador e 9 ms no celular com o zoom inicial. **No celular com o zoom mais distante, a meta não é cumprida**: metade dos quadros leva até 12 ms, mas os piores 5% passam de 30 ms |
 | Cidade com 100 tipos diferentes | no celular, a tela trava no máximo 0,5 s ao abrir e se completa em cerca de 2 s |
@@ -81,7 +81,7 @@ src/
   game/              economia, construção, níveis, missões (sem DOM)
   input/             mouse, toque, teclado
   ui/                HUD, loja, painéis
-  data/              buildings.json, roads.json, levels.json, missions.json
+  data/              buildings.json, roads.json, terrains.json, levels.json, missions.json
 public/sprites/      PNGs opcionais que substituem os sprites gerados
 tests/
 ```
@@ -124,6 +124,15 @@ Tudo em `art/sea.ts`, só com cores da paleta; `render/ground.ts` guarda as imag
 - **Praia**: em volta da ilha há água rasa, mais clara. Uma linha de espuma chega de longe, quebra, sobe na areia, deixa a beira molhada e volta, em cerca de 3 segundos.
 - Com "menos movimento" ligado, o mar fica parado em um quadro.
 
+### Terrenos
+Ficam em `data/terrains.json`: Campo (o de toda ilha nova), Floresta, Deserto, Pântano, Neve e Água. O tema muda só a aparência e o preço; dá para construir igual em todos.
+- **Chão** (`art/ground-art.ts`): pintado ponto a ponto, uma imagem por bloco, com texturas que se repetem a cada dois blocos. Inclui enfeites rentes ao chão: flores, folhas, rachaduras, pegadas, conchas.
+- **Divisas**: até 4 tiles para cada lado, os dois chãos se misturam em manchas cada vez menores, só com cores da paleta. A água faz margem: areia molhada, espuma, raso e fundo. Na beira da ilha, o terreno avança sobre a areia. Testes conferem que a mudança é aos poucos e sem emenda entre blocos.
+- **Objetos** (`art/flora.ts` e `art/wilds.ts`): árvores, cactos, pedras, bonecos de neve, vitórias-régias. Nascem sozinhos nos tiles livres, sempre os mesmos no mesmo lugar, somem embaixo de ruas e construções e na visão das ruas. São só enfeite: não dão bônus nem respondem ao toque.
+- **Água**: construções e ruas ganham um deck com estacas; a lagoa tem marolas.
+- Um bloco novo leva alguns milissegundos para ser desenhado: aparece antes em uma cor só, e os que estão na tela ficam prontos primeiro, com limite de tempo por quadro.
+- Criar um terreno com um chão que já existe (`surface`) é só acrescentar um item no JSON, com preço, densidade e objetos. Um chão novo precisa de pintura em `art/ground-art.ts`.
+
 ### Ruas e trânsito
 As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela). É só enfeite: não muda a economia nem entra no save.
 - Rua sozinha é simples e estreita, sem linhas. Os carros andam pelo centro, nos dois sentidos; quando dois se encontram, cada um encosta na sua direita e eles passam lado a lado. Nas esquinas, um carro por vez.
@@ -133,7 +142,7 @@ As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela).
 - Cada carro reserva o tile para onde vai (na rua simples, a metade do seu sentido), então dois nunca se tocam. Se um ficar preso por 6 s, some e outro aparece em outro lugar.
 
 ### Tipos de rua
-- Ficam em `data/roads.json`; a aba "Ruas e terras" da loja mostra cada um com uma amostra do piso. Criar um tipo é só acrescentar um item ali, sem mexer no código.
+- Ficam em `data/roads.json`; a aba Ruas da loja mostra cada um com uma amostra do piso. Criar um tipo é só acrescentar um item ali, sem mexer no código.
 - A pintura (`art/road-art.ts`) tem um piso (`smooth` liso, `tracks` com marcas de roda ou `cobbles` com pedras) e quatro cores da paleta: pista, detalhe, calçada e borda. Só tipos com `lines: true` ganham as linhas da mão dupla.
 - O tipo muda só a aparência e o preço. Trânsito, mão dupla e a regra de encostar valem igual para todos, inclusive misturados.
 
@@ -374,7 +383,7 @@ Ficam prontas na hora, não precisam de rua e não rendem sozinhas. O bônus val
 - Níveis que liberam recursos ficam em `features` de `data/levels.json`: cores no 3, melhorias no 10, ilhas no 30.
 - **Melhorias**: a primeira estrela custa o preço da construção; cada outra, 50% mais. Construções de gemas pagam metade disso, em gemas. Vender devolve 50% de tudo o que foi gasto, com as estrelas.
 - **Bônus**: estrelas, decorações (até +25%) e ilha se multiplicam.
-- **Terrenos**: só blocos encostados por um lado. O primeiro custa 5.000 moedas; a cada 5 compras, uma também custa gemas (5, 10, 15...).
+- **Terrenos**: só blocos encostados por um lado. O primeiro custa 5.000 moedas; a cada 5 compras, uma também custa gemas (5, 10, 15...). O tema escolhido multiplica o preço em moedas: Campo 1, Floresta 1,1, Deserto e Pântano 1,2, Neve 1,5 e Água 1,6. Todos existem desde o nível 1, e o tema de um bloco não muda depois da compra.
 - **Ilhas**: a segunda custa 2 milhões, e cada outra 4 vezes mais. Cada ilha tem terra, ruas e habitantes próprios; moedas, gemas e nível são os mesmos. Cada ilha rende 25% a mais que a primeira por posição (+25%, +50%...). As ilhas não visitadas continuam funcionando.
 - **Missões**: três por vez. Primeiro as de `data/missions.json`, conforme o nível; depois, automáticas sem fim, com valores na medida do nível. Uma em cada 4 automáticas dá gemas. Trocar uma missão custa 1 gema.
 - **Baú raro**: o primeiro aparece alguns minutos depois de abrir o jogo no dia; os outros, 30 minutos depois do anterior. Cada um dá 1 ou 2 gemas.
@@ -399,7 +408,9 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Canto superior direito: engrenagem dos Ajustes
 - Base, na ordem dos números do teclado: Construir, Vender, Mover, Missões. Com mouse, cada botão mostra a letra da sua tecla; em telas de toque, a letra não aparece
 - Canto inferior direito: Coletar (só com mouse), Ver ruas e Ocultar
-- Loja com abas Casas, Empreendimentos, Decoração, Ruas e terras; todo cartão tem uma imagem do item
+- Loja com abas Casas, Empreendimentos, Decoração, Ruas, Expansão e Ilhas; todo cartão tem uma imagem do item
+- **Expansão**: um cartão por terreno. Depois de escolher, tocar em um bloco marcado no mar mostra como ele fica, já misturado com os vizinhos, antes de comprar
+- **Ilhas**: um cartão por ilha, com a miniatura do mapa dela, para visitar; o último compra a próxima, com confirmação. O botão com o nome da ilha, no topo, abre essa aba
 - Ao posicionar: prévia fantasma, verde se válido e vermelho se não, com confirmar e cancelar
 - Toque em construção: nome, rendimento, tempo restante, acelerar, mover, melhorar, vender (devolve 50%, com confirmação)
 - Números sempre completos, com pontos (1.234.567), sem abreviação
@@ -436,7 +447,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 Coletas em sequência sobem de tom. Não há música.
 
 ## 14. Salvamento
-- Estado com `version` e funções de migração (versão atual: 8; as ruas de saves antigos viram asfalto)
+- Estado com `version` e funções de migração (versão atual: 9; em saves antigos, as ruas viram asfalto e a terra vira campo)
 - Salvar a cada ação relevante, a cada 30 s e ao ocultar a aba
 - Exportar e importar o save como arquivo
 - Save corrompido: guardar cópia e avisar antes de começar outro

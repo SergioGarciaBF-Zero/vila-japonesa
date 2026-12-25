@@ -21,8 +21,8 @@ export type Mode =
       readonly tile: Tile;
     }
   | { readonly kind: 'road'; readonly typeId: string }
-  /** Escolhendo terra para comprar; `chunk` é o bloco tocado, à espera da confirmação. */
-  | { readonly kind: 'expand'; readonly chunk: Tile | null }
+  /** Escolhendo onde pôr um terreno; `chunk` é o bloco tocado, à espera da confirmação. */
+  | { readonly kind: 'expand'; readonly terrainId: string; readonly chunk: Tile | null }
   | { readonly kind: 'sell'; readonly pendingId: number | null };
 
 export interface Preview {
@@ -123,8 +123,8 @@ export class Editor {
     this.setMode({ kind: 'road', typeId });
   }
 
-  startExpanding(): void {
-    this.setMode({ kind: 'expand', chunk: null });
+  startExpanding(terrainId = this.game.data.terrains[0].id): void {
+    this.setMode({ kind: 'expand', terrainId, chunk: null });
   }
 
   /** Começa a colocar uma construção, com a prévia centralizada em `center`. */
@@ -178,7 +178,7 @@ export class Editor {
         const isOption = expansionOptions(this.game.city).some((option) =>
           isSameTile(option, chunk),
         );
-        this.setMode({ kind: 'expand', chunk: isOption ? chunk : null });
+        this.setMode({ ...mode, chunk: isOption ? chunk : null });
         break;
       }
       case 'sell':
@@ -211,7 +211,7 @@ export class Editor {
       this.game.sell(mode.pendingId);
       this.setMode({ kind: 'sell', pendingId: null });
     } else if (mode.kind === 'expand' && mode.chunk) {
-      if (this.game.expand(mode.chunk)) this.setMode({ kind: 'expand', chunk: null });
+      if (this.game.expand(mode.chunk, mode.terrainId)) this.setMode({ ...mode, chunk: null });
     }
   }
 
@@ -221,7 +221,7 @@ export class Editor {
     if (mode.kind === 'sell' && mode.pendingId !== null) {
       this.setMode({ kind: 'sell', pendingId: null });
     } else if (mode.kind === 'expand' && mode.chunk) {
-      this.setMode({ kind: 'expand', chunk: null });
+      this.setMode({ ...mode, chunk: null });
     } else {
       this.setMode(IDLE);
     }

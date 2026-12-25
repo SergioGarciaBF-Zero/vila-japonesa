@@ -5,8 +5,8 @@ import { carImage, headingOf, residentImage } from '../src/art/critters';
 import { pixelText } from '../src/art/pixel-font';
 import { MATERIALS, PALETTE } from '../src/art/palette';
 import { colorIndex, type PixelImage } from '../src/art/raster';
-import { AROUND, landPicture, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreTile } from '../src/art/sea';
-import { grassTile, roadPicture, roadTile, sandTile } from '../src/art/terrain';
+import { AROUND, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreTile } from '../src/art/sea';
+import { grassTile, roadPicture, roadTile } from '../src/art/terrain';
 import rawBuildings from '../src/data/buildings.json';
 import { getBuildingDef } from '../src/game/catalog';
 import { testCatalog, testData } from './helpers';
@@ -169,20 +169,13 @@ describe('mar', () => {
     const offshore = shoreTile({ isSand: false, ground: 0, isOdd }, 0);
     expect(Math.max(...inland.data, ...offshore.data)).toBe(0);
   });
-
-  it('a amostra das ilhas na loja mostra praia e mar', () => {
-    const colors = new Set(landPicture(true).data);
-    for (const color of ['white', 'teal', 'tealLight', 'creamLight', 'greenLight'] as const) {
-      expect(colors).toContain(colorIndex(color));
-    }
-  });
 });
 
 describe('terreno', () => {
   it('preenche o losango inteiro e nada fora dele', () => {
     const road = roadTile({ sides: 11, corners: 2, lines: [0, 2, 0, 1] });
     const kinds = roadTypes.map(({ art }) => roadTile({ sides: 3 }, art));
-    const tiles = [grassTile(0), sandTile(0), roadTile({}), road, ...kinds];
+    const tiles = [grassTile(), roadTile({}), road, ...kinds];
     for (const tile of tiles) {
       expect(tile.data.filter((value) => value > 0)).toHaveLength(256);
     }

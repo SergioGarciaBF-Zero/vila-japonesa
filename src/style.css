@@ -459,6 +459,16 @@ body {
   filter: grayscale(1);
 }
 
+.card-go,
+.card-here {
+  margin-top: auto;
+  color: var(--blue-dark);
+}
+
+.card-here {
+  color: inherit;
+}
+
 .card-lock {
   display: flex;
   align-items: center;

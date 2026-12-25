@@ -32,7 +32,7 @@ function isFree(city: City, catalog: Catalog, tile: Tile): boolean {
 }
 
 function pickSpot(city: City, catalog: Catalog, seed: number): Tile | null {
-  const chunks = [...city.chunks].map(parseTileKey);
+  const chunks = [...city.chunks.keys()].map(parseTileKey);
   for (let attempt = 0; attempt < 40; attempt++) {
     const chunk = chunks[Math.floor(hashToUnit(seed, attempt, 1) * chunks.length)];
     if (!chunk) return null;

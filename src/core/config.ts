@@ -12,3 +12,6 @@ export const CHUNK_SIZE = 8;
 
 /** A ilha começa com este número de blocos em cada lado. */
 export const START_CHUNKS_PER_SIDE = 3;
+
+/** Terreno do começo de toda ilha. Precisa existir em data/terrains.json. */
+export const START_TERRAIN = 'meadow';

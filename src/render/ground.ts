@@ -1,11 +1,19 @@
-import { noise } from '../art/noise';
+import {
+  CHUNK_IMAGE,
+  chunkImage,
+  plainChunkImage,
+  surfacesAround,
+  SURFACES,
+  type SurfaceMap,
+} from '../art/ground-art';
 import { AROUND, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreStrip } from '../art/sea';
-import { CORNER, grassTile, roadTile, sandTile, SIDE, TERRAIN_VARIANTS } from '../art/terrain';
+import { CORNER, roadTile, SIDE } from '../art/terrain';
 import { toCanvas } from '../art/sprites';
 import { CHUNK_SIZE } from '../core/config';
 import { isLand, landBounds, type City } from '../game/city';
 import { buildRoadNetwork, laneLines, STEPS, type LaneLine, type RoadNetwork } from '../game/roads';
 import { getRoadType, type RoadType, type RoadTypes } from '../game/road-types';
+import { getTerrain, type Terrains } from '../game/terrains';
 import {
   gridToWorld,
   TILE_HEIGHT,
@@ -15,15 +23,29 @@ import {
   type Tile,
 } from '../iso/coords';
 
+/** Tempo de cada quadro que pode ir para desenhar blocos novos. */
+const FRAME_BUDGET_MS = 8;
+/** Intervalo entre os blocos desenhados antes de aparecerem na tela. */
+const SPARE_MS = 150;
+
 interface GroundChunk {
-  readonly image: HTMLCanvasElement;
+  /** `null` enquanto uma praia nova não fica pronta. */
+  readonly image: HTMLCanvasElement | null;
   readonly signature: string;
   /** Canto superior esquerdo da imagem, em pixels do mundo. */
   readonly position: Point;
 }
 
 export interface GroundLayer {
-  chunks(city: City): readonly GroundChunk[];
+  /**
+   * Os blocos da ilha e da praia. Desenhar um bloco novo leva alguns milissegundos: os que estão
+   * à vista ficam prontos primeiro, aos poucos, e `onPending` pede outro quadro para continuar.
+   */
+  chunks(
+    city: City,
+    isInView: (position: Point) => boolean,
+    onPending: () => void,
+  ): readonly GroundChunk[];
   /** Mar aberto. A textura se repete sem emenda. */
   sea(frame: number): HTMLCanvasElement;
   /** Tiles com ondas na beira da praia, para desenhar por cima do chão. */
@@ -35,6 +57,14 @@ export interface ShoreTile {
   readonly position: Point;
   /** Todos os quadros, um embaixo do outro. */
   readonly strip: HTMLCanvasElement;
+}
+
+/** O chão de cada bloco de uma cidade. */
+export function surfaceMap(city: City, terrains: Terrains): SurfaceMap {
+  return (col, row) => {
+    const id = city.chunks.get(tileKey(col, row));
+    return id === undefined ? null : getTerrain(terrains, id).art.surface;
+  };
 }
 
 /** Altura, na tira, do quadro da praia que deve aparecer agora. */
@@ -59,9 +89,7 @@ function lazyTiles(create: (key: number) => HTMLCanvasElement): (key: number) =>
  * Chão pronto em imagens, uma por bloco de 8x8 tiles. Só os blocos em que algo mudou
  * são redesenhados, então mover o mapa custa poucos desenhos por quadro.
  */
-export function createGroundLayer(roadTypes: RoadTypes): GroundLayer {
-  const grass = lazyTiles((variant) => toCanvas(grassTile(variant)));
-  const sand = lazyTiles((mask) => toCanvas(sandTile(mask)));
+export function createGroundLayer(roadTypes: RoadTypes, terrains: Terrains): GroundLayer {
   const road = lazyTiles((key) =>
     toCanvas(
       roadTile(
@@ -78,80 +106,95 @@ export function createGroundLayer(roadTypes: RoadTypes): GroundLayer {
   let lastCity: City | null = null;
   let network: RoadNetwork = new Map();
   let current: readonly GroundChunk[] = [];
+  let nextSpare = 0;
 
-  const tileImage = (city: City, col: number, row: number): readonly [string, number] | null => {
+  /** Imagens do chão sem ruas. Blocos com os mesmos vizinhos usam a mesma. */
+  const bases = new Map<string, HTMLCanvasElement>();
+  let usedBases = new Set<string>();
+  const plain = lazyTiles((index) => toCanvas(plainChunkImage(SURFACES[index] ?? 'meadow')));
+  /** Blocos que ainda não foram desenhados: a posição deles em `current` e como desenhar. */
+  let pending = new Map<number, () => GroundChunk>();
+
+  /** Desenho da rua de um tile, em um número, ou `null` se não há rua. */
+  const roadKey = (city: City, col: number, row: number): number | null => {
     const sides = (matches: (col: number, row: number) => boolean): number =>
       (matches(col - 1, row) ? SIDE.backA : 0) |
       (matches(col + 1, row) ? SIDE.frontA : 0) |
       (matches(col, row - 1) ? SIDE.backB : 0) |
       (matches(col, row + 1) ? SIDE.frontB : 0);
-    const land = (c: number, r: number): boolean => isLand(city, { col: c, row: r });
-    const isSand = (c: number, r: number): boolean => {
-      if (land(c, r)) return false;
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) if (land(c + dc, r + dr)) return true;
-      }
-      return false;
-    };
     const road = network.get(tileKey(col, row));
-    if (road) {
-      const typeAt = (c: number, r: number): RoadType =>
-        getRoadType(roadTypes, city.roads.get(tileKey(c, r)));
-      const type = typeAt(col, row);
-      const isRoad = (c: number, r: number): boolean => network.has(tileKey(c, r));
-      const corner = (dc: number, dr: number, bit: number): number =>
-        isRoad(col + dc, row) && isRoad(col, row + dr) && !isRoad(col + dc, row + dr) ? bit : 0;
-      const corners =
-        corner(-1, -1, CORNER.backAbackB) |
-        corner(1, -1, CORNER.frontAbackB) |
-        corner(-1, 1, CORNER.backAfrontB) |
-        corner(1, 1, CORNER.frontAfrontB);
-      const lines = laneLines(network, road).reduce<number>((bits, line, i) => {
-        // Só há linha onde os dois lados são de um piso que aceita pintura.
-        const { col: dc = 0, row: dr = 0 } = STEPS[i] ?? {};
-        const isPainted = type.art.hasLines && typeAt(col + dc, row + dr).art.hasLines;
-        return isPainted ? bits | (line << (8 + i * 2)) : bits;
-      }, 0);
-      const kind = roadTypes.indexOf(type) << 16;
-      return ['road', sides(isRoad) | (corners << 4) | lines | kind];
-    }
-    if (land(col, row)) return ['grass', Math.floor(noise(col, row) * TERRAIN_VARIANTS)];
-    if (isSand(col, row)) return ['sand', sides((c, r) => land(c, r) || isSand(c, r))];
-    return null;
+    if (!road) return null;
+    const typeAt = (c: number, r: number): RoadType =>
+      getRoadType(roadTypes, city.roads.get(tileKey(c, r)));
+    const type = typeAt(col, row);
+    const isRoad = (c: number, r: number): boolean => network.has(tileKey(c, r));
+    const corner = (dc: number, dr: number, bit: number): number =>
+      isRoad(col + dc, row) && isRoad(col, row + dr) && !isRoad(col + dc, row + dr) ? bit : 0;
+    const corners =
+      corner(-1, -1, CORNER.backAbackB) |
+      corner(1, -1, CORNER.frontAbackB) |
+      corner(-1, 1, CORNER.backAfrontB) |
+      corner(1, 1, CORNER.frontAfrontB);
+    const lines = laneLines(network, road).reduce<number>((bits, line, i) => {
+      // Só há linha onde os dois lados são de um piso que aceita pintura.
+      const { col: dc = 0, row: dr = 0 } = STEPS[i] ?? {};
+      const isPainted = type.art.hasLines && typeAt(col + dc, row + dr).art.hasLines;
+      return isPainted ? bits | (line << (8 + i * 2)) : bits;
+    }, 0);
+    const kind = roadTypes.indexOf(type) << 16;
+    return sides(isRoad) | (corners << 4) | lines | kind;
   };
 
-  const buildChunk = (city: City, chunkCol: number, chunkRow: number): GroundChunk | null => {
-    const tiles: { col: number; row: number; kind: string; key: number }[] = [];
+  const buildChunk = (
+    city: City,
+    surfaces: SurfaceMap,
+    chunkCol: number,
+    chunkRow: number,
+  ): { readonly chunk: GroundChunk; readonly finish?: () => GroundChunk } | null => {
+    const around = surfacesAround(surfaces, chunkCol, chunkRow);
+    if (!around.some(Boolean)) return null;
+    // A textura se repete a cada dois blocos: além dos vizinhos, só importa ser par ou ímpar.
+    const baseKey = [chunkCol & 1, chunkRow & 1, ...around].join();
+    usedBases.add(baseKey);
+    const roadTiles: { col: number; row: number; key: number }[] = [];
     for (let row = chunkRow * CHUNK_SIZE; row < (chunkRow + 1) * CHUNK_SIZE; row++) {
       for (let col = chunkCol * CHUNK_SIZE; col < (chunkCol + 1) * CHUNK_SIZE; col++) {
-        const tile = tileImage(city, col, row);
-        if (tile) tiles.push({ col, row, kind: tile[0], key: tile[1] });
+        const key = roadKey(city, col, row);
+        if (key !== null) roadTiles.push({ col, row, key });
       }
     }
-    if (tiles.length === 0) return null;
-    const signature = tiles.map(({ col, row, kind, key }) => `${col},${row}${kind}${key}`).join();
+    const signature = `${baseKey};${roadTiles.map(({ col, row, key }) => `${col},${row}:${key}`).join()}`;
     const cacheKey = tileKey(chunkCol, chunkRow);
     const cached = cache.get(cacheKey);
-    if (cached?.signature === signature) return cached;
+    if (cached?.signature === signature) return { chunk: cached };
 
-    const image = document.createElement('canvas');
-    image.width = CHUNK_SIZE * TILE_WIDTH;
-    image.height = CHUNK_SIZE * TILE_HEIGHT;
-    const context = image.getContext('2d');
-    if (!context) throw new Error('Não foi possível criar o chão.');
     const top = gridToWorld(chunkCol * CHUNK_SIZE, chunkRow * CHUNK_SIZE);
-    const position = { x: top.x - image.width / 2, y: top.y };
-    const sources: Record<string, (key: number) => HTMLCanvasElement> = { grass, sand, road };
-    for (const { col, row, kind, key } of tiles) {
-      const source = sources[kind];
-      const world = gridToWorld(col, row);
-      if (source) {
-        context.drawImage(source(key), world.x - TILE_WIDTH / 2 - position.x, world.y - position.y);
+    const position = { x: top.x - CHUNK_IMAGE.width / 2, y: top.y };
+    const finish = (): GroundChunk => {
+      const base = bases.get(baseKey) ?? toCanvas(chunkImage(surfaces, chunkCol, chunkRow));
+      bases.set(baseKey, base);
+      let image = base;
+      if (roadTiles.length > 0) {
+        image = document.createElement('canvas');
+        image.width = CHUNK_IMAGE.width;
+        image.height = CHUNK_IMAGE.height;
+        const context = image.getContext('2d');
+        if (!context) throw new Error('Não foi possível criar o chão.');
+        context.drawImage(base, 0, 0);
+        for (const { col, row, key } of roadTiles) {
+          const world = gridToWorld(col, row);
+          context.drawImage(road(key), world.x - TILE_WIDTH / 2 - position.x, world.y - position.y);
+        }
       }
-    }
-    const chunk = { image, signature, position };
-    cache.set(cacheKey, chunk);
-    return chunk;
+      const chunk = { image, signature, position };
+      cache.set(cacheKey, chunk);
+      return chunk;
+    };
+    if (bases.has(baseKey)) return { chunk: finish() };
+    // Enquanto isso, fica o desenho de antes ou, se o bloco é novo, uma cor só.
+    const own = surfaces(chunkCol, chunkRow);
+    const image = cached?.image ?? (own ? plain(SURFACES.indexOf(own)) : null);
+    return { chunk: { image, signature: '', position }, finish };
   };
 
   const sea = lazyTiles((frame) => toCanvas(seaImage(frame)));
@@ -203,6 +246,30 @@ export function createGroundLayer(roadTypes: RoadTypes): GroundLayer {
     return result;
   };
 
+  /** Refaz a lista de blocos depois de uma mudança na ilha ou nas ruas. */
+  const arrange = (city: City): void => {
+    if (lastCity?.roads !== city.roads) network = buildRoadNetwork(city.roads);
+    lastCity = city;
+    const bounds = landBounds(city);
+    const surfaces = surfaceMap(city, terrains);
+    usedBases = new Set();
+    pending = new Map();
+    const result: GroundChunk[] = [];
+    // Um bloco a mais em cada lado, para a praia.
+    const firstCol = bounds.col / CHUNK_SIZE - 1;
+    const firstRow = bounds.row / CHUNK_SIZE - 1;
+    for (let row = firstRow; row <= firstRow + bounds.rows / CHUNK_SIZE + 1; row++) {
+      for (let col = firstCol; col <= firstCol + bounds.cols / CHUNK_SIZE + 1; col++) {
+        const built = buildChunk(city, surfaces, col, row);
+        if (!built) continue;
+        if (built.finish) pending.set(result.length, built.finish);
+        result.push(built.chunk);
+      }
+    }
+    for (const key of bases.keys()) if (!usedBases.has(key)) bases.delete(key);
+    current = result;
+  };
+
   return {
     sea: (frame) => sea(Math.floor(frame / SEA_HOLD) % SEA_FRAMES),
     shores(city) {
@@ -212,22 +279,27 @@ export function createGroundLayer(roadTypes: RoadTypes): GroundLayer {
       }
       return shores;
     },
-    chunks(city) {
-      if (lastCity?.roads === city.roads && lastCity.chunks === city.chunks) return current;
-      if (lastCity?.roads !== city.roads) network = buildRoadNetwork(city.roads);
-      lastCity = city;
-      const bounds = landBounds(city);
-      const result: GroundChunk[] = [];
-      // Um bloco a mais em cada lado, para a praia.
-      const firstCol = bounds.col / CHUNK_SIZE - 1;
-      const firstRow = bounds.row / CHUNK_SIZE - 1;
-      for (let row = firstRow; row <= firstRow + bounds.rows / CHUNK_SIZE + 1; row++) {
-        for (let col = firstCol; col <= firstCol + bounds.cols / CHUNK_SIZE + 1; col++) {
-          const chunk = buildChunk(city, col, row);
-          if (chunk) result.push(chunk);
-        }
+    chunks(city, isInView, onPending) {
+      if (lastCity?.roads !== city.roads || lastCity.chunks !== city.chunks) arrange(city);
+      if (pending.size === 0) return current;
+      const now = performance.now();
+      const deadline = now + FRAME_BUDGET_MS;
+      const next = [...current];
+      const waiting = [...pending].filter(([index]) => {
+        const position = next[index]?.position;
+        return position && isInView(position);
+      });
+      // Com a tela pronta, os blocos de fora dela são desenhados um por vez, com folga.
+      if (waiting.length === 0 && now < nextSpare) return current;
+      nextSpare = now + SPARE_MS;
+      const queue = waiting.length > 0 ? waiting : [...pending].slice(0, 1);
+      for (const [index, finish] of queue) {
+        if (performance.now() >= deadline) break;
+        next[index] = finish();
+        pending.delete(index);
       }
-      return (current = result);
+      if (waiting.some(([index]) => pending.has(index))) onPending();
+      return (current = next);
     },
   };
 }

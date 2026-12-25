@@ -8,7 +8,8 @@ import { MAX_CHESTS_PER_DAY } from '../src/game/chest';
 import { buildingArea } from '../src/game/city';
 import { expansionCost, expansionOptions, islandCost } from '../src/game/expansion';
 import { currentCity } from '../src/game/state';
-import { testData, testItem, withOldRoads } from './helpers';
+import { getTerrain } from '../src/game/terrains';
+import { testData, testItem, withOldGround } from './helpers';
 
 const HOUR = 3_600_000;
 const NOON = Date.UTC(2026, 0, 10, 15);
@@ -122,6 +123,22 @@ describe('terrenos', () => {
     expect(game.state.stats.expand).toBe(1);
   });
 
+  it('têm temas com preços próprios', () => {
+    const { game } = newGame();
+    const [plain, ...themed] = data.terrains;
+    const base = expansionCost(game.city, plain.priceFactor).coins;
+    expect(base).toBe(expansionCost(game.city).coins);
+    for (const { priceFactor } of themed) {
+      expect(expansionCost(game.city, priceFactor).coins).toBeGreaterThan(base);
+    }
+    const snow = getTerrain(data.terrains, 'snow');
+    const { coins } = game.state;
+    expect(game.expand({ col: 3, row: 0 }, 'snow')).toBe(true);
+    expect(coins - game.state.coins).toBe(Math.round(base * snow.priceFactor));
+    expect(game.city.chunks.get('3,0')).toBe('snow');
+    expect(game.city.chunks.get('0,0')).toBe(plain.id);
+  });
+
   it('a cada cinco, uma também custa gemas', () => {
     const { game } = newGame();
     const gems = Array.from({ length: 10 }, (_, i) => {
@@ -210,7 +227,7 @@ describe('save da versão 2', () => {
     const [city] = old['cities'] as { buildings: Record<string, unknown>[] }[];
     delete city?.buildings[0]?.['stars'];
     delete city?.buildings[0]?.['variant'];
-    const { state } = parseSave(JSON.stringify(withOldRoads(old)), data.catalog);
+    const { state } = parseSave(JSON.stringify(withOldGround(old)), data.catalog);
     expect(currentCity(state).buildings[0]).toMatchObject({ stars: 0, variant: 0 });
     expect(new Game(data, () => NOON, { state, savedAt: NOON }).state.missions.active).toHaveLength(
       3,

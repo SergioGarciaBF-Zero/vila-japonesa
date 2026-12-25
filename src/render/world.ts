@@ -17,10 +17,12 @@ import {
   type Tile,
 } from '../iso/coords';
 import type { RoadTypes } from '../game/road-types';
+import type { Terrains } from '../game/terrains';
 import { puff } from './effects';
 import { createGroundLayer, shoreOffset } from './ground';
 import { createNightLights } from './night';
 import type { WalkerSprite } from './walkers';
+import { createWilds, depthOf } from './wilds';
 
 export interface SceneBuilding {
   readonly id: number;
@@ -126,8 +128,12 @@ export function createWorldRenderer(
   /** Construções que ficam acesas a noite toda. */
   isLamp: (defId: string) => boolean,
   roadTypes: RoadTypes,
+  terrains: Terrains,
+  /** Pede outro quadro, para terminar o que ainda está sendo desenhado. */
+  onPending: () => void,
 ): WorldRenderer {
-  const ground = createGroundLayer(roadTypes);
+  const ground = createGroundLayer(roadTypes, terrains);
+  const wilds = createWilds(terrains);
   const hoverSprite = toCanvas(outlineTile('white'));
   const validTile = toCanvas(checkerTile('greenDark'));
   const invalidTile = toCanvas(checkerTile('red'));
@@ -156,8 +162,28 @@ export function createWorldRenderer(
       ? sprites.construction(area.cols, area.rows)
       : sprites.forMap(defId, look, isInView(area));
 
-  /** Moradores e carros por posição na lista de construções; -1 é depois de todas. */
-  let passersBy = new Map<number, WalkerSprite[]>();
+  /**
+   * Quem é desenhado entre as construções: em cada posição da lista delas, o que fica logo atrás
+   * daquela construção; -1 é depois de todas.
+   */
+  type Between = ReadonlyMap<number, readonly WalkerSprite[]>;
+  let passersBy: Between = new Map();
+  /** O mesmo, só com árvores, pedras e plantas, que quase nunca mudam. */
+  let wildsBetween: Between = new Map();
+  let lastWilds: readonly WalkerSprite[] | null = null;
+  const placeBetween = (
+    sprites: readonly WalkerSprite[],
+    buildings: readonly SceneBuilding[],
+  ): Map<number, WalkerSprite[]> => {
+    const result = new Map<number, WalkerSprite[]>();
+    for (const sprite of sprites) {
+      const next = buildings.findIndex(({ area }) => isInFront(area, sprite.tile));
+      const list = result.get(next);
+      if (list) list.push(sprite);
+      else result.set(next, [sprite]);
+    }
+    return result;
+  };
   let lastWalkers: readonly WalkerSprite[] | null = null;
   let lastBuildings: readonly SceneBuilding[] | null = null;
 
@@ -304,8 +330,14 @@ export function createWorldRenderer(
           drawImage(water, x, y);
         }
       }
-      for (const { image, position } of ground.chunks(city))
-        drawImage(image, position.x, position.y);
+      const isChunkInView = ({ x, y }: Point): boolean =>
+        x < max.x &&
+        y < max.y &&
+        x + CHUNK_SIZE * TILE_WIDTH > min.x &&
+        y + CHUNK_SIZE * TILE_HEIGHT > min.y;
+      for (const { image, position } of ground.chunks(city, isChunkInView, onPending)) {
+        if (image) drawImage(image, position.x, position.y);
+      }
       const shoreY = shoreOffset(scene.frame);
       const tileWidth = TILE_WIDTH * zoom;
       const tileHeight = TILE_HEIGHT * zoom;
@@ -317,10 +349,17 @@ export function createWorldRenderer(
         context.drawImage(strip, 0, shoreY, TILE_WIDTH, TILE_HEIGHT, x, y, tileWidth, tileHeight);
       }
 
+      const { objects, piers, ripples } = wilds.of(city, buildings);
+      for (const { x, y, phase } of ripples) {
+        const image = wilds.ripple(scene.frame, phase);
+        if (image) drawImage(image, x, y);
+      }
+      for (const { image, x, y } of piers) drawImage(image, x, y);
+
       if (scene.landOptions.length > 0) {
         landImages ??= {
-          option: toCanvas(plotDiamond(CHUNK_SIZE, 'creamLight', false)),
-          selected: toCanvas(plotDiamond(CHUNK_SIZE, 'yellowLight', true)),
+          option: toCanvas(plotDiamond(CHUNK_SIZE, 'creamLight', true)),
+          selected: toCanvas(plotDiamond(CHUNK_SIZE, 'yellowLight', false)),
         };
         for (const option of scene.landOptions) {
           const { selectedChunk } = scene;
@@ -328,22 +367,27 @@ export function createWorldRenderer(
           const image = isSelected ? landImages.selected : landImages.option;
           const top = gridToWorld(option.col * CHUNK_SIZE, option.row * CHUNK_SIZE);
           drawImage(image, top.x - image.width / 2, top.y);
-          drawImage(plusIcon, top.x - 6, top.y + image.height / 2 - 6);
+          if (!isSelected) drawImage(plusIcon, top.x - 6, top.y + image.height / 2 - 6);
         }
       }
       if (hoverTile) drawTile(hoverSprite, hoverTile.col, hoverTile.row);
 
       // Cada um é desenhado logo antes da primeira construção que está na frente dele.
-      if (scene.walkers !== lastWalkers || buildings !== lastBuildings) {
+      const isNewLayout = buildings !== lastBuildings || objects !== lastWilds;
+      if (isNewLayout) wildsBetween = placeBetween(objects, buildings);
+      if (isNewLayout || scene.walkers !== lastWalkers) {
+        const merged = placeBetween(scene.walkers, buildings);
+        for (const [next, plants] of wildsBetween) {
+          const others = merged.get(next) ?? [];
+          // Só mistura de novo quando há dos dois.
+          const list = [...plants, ...others];
+          if (others.length > 0) list.sort((one, other) => depthOf(one) - depthOf(other));
+          merged.set(next, list);
+        }
+        passersBy = merged;
         lastWalkers = scene.walkers;
         lastBuildings = buildings;
-        passersBy = new Map();
-        for (const walker of scene.walkers) {
-          const next = buildings.findIndex(({ area }) => isInFront(area, walker.tile));
-          const list = passersBy.get(next);
-          if (list) list.push(walker);
-          else passersBy.set(next, [walker]);
-        }
+        lastWilds = objects;
       }
       const drawPassersBy = (next: number): void => {
         for (const { image, x, y } of passersBy.get(next) ?? []) drawImage(image, x, y);

@@ -2,8 +2,11 @@ import { readArt } from '../src/art/sprites';
 import type { GameData } from '../src/core/data';
 import { parseCatalog, type Catalog } from '../src/game/catalog';
 import { parseRoadArt } from '../src/art/road-art';
+import { readTerrainArt } from '../src/art/wilds';
 import rawRoads from '../src/data/roads.json';
+import rawTerrains from '../src/data/terrains.json';
 import { parseRoadTypes } from '../src/game/road-types';
+import { parseTerrains } from '../src/game/terrains';
 import { parseLevels } from '../src/game/progression';
 
 export function testData(raw: unknown): GameData {
@@ -16,6 +19,7 @@ export function testData(raw: unknown): GameData {
     }),
     missions: [],
     roads: parseRoadTypes(rawRoads, parseRoadArt),
+    terrains: parseTerrains(rawTerrains, readTerrainArt),
   };
 }
 
@@ -47,12 +51,16 @@ export function testItem(
   };
 }
 
-/** Põe em um save atual o formato antigo das ruas: até a versão 5, uma lista só, sem tipos. */
-export function withOldRoads(save: Record<string, unknown>): Record<string, unknown> {
-  const cities = save['cities'] as { roads: Record<string, string[]> }[];
+/** Põe em um save atual o formato antigo de terras e ruas: listas só, sem tipos. */
+export function withOldGround(save: Record<string, unknown>): Record<string, unknown> {
+  const cities = save['cities'] as Record<'roads' | 'chunks', Record<string, string[]>>[];
   return {
     ...save,
-    cities: cities.map((city) => ({ ...city, roads: Object.values(city.roads).flat() })),
+    cities: cities.map((city) => ({
+      ...city,
+      roads: Object.values(city.roads).flat(),
+      chunks: Object.values(city.chunks).flat(),
+    })),
   };
 }
 

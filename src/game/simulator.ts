@@ -12,8 +12,8 @@ import {
 import type { Tile } from '../iso/coords';
 import { upgradeCost } from './bonus';
 import { getBuildingDef, type BuildingDef } from './catalog';
-import { CHUNK_SIZE, START_CHUNKS_PER_SIDE } from '../core/config';
-import { createCity, type PlacedBuilding } from './city';
+import { CHUNK_SIZE, START_CHUNKS_PER_SIDE, START_TERRAIN } from '../core/config';
+import { createCity, withChunk, type PlacedBuilding } from './city';
 import { canPay, expansionCost, pay } from './expansion';
 import { cityPopulation, cycleMs, cycleProgressMs } from './production';
 import { createGameState, currentCity, type GameState } from './state';
@@ -183,11 +183,11 @@ export function simulate(rules: Rules, profile: PlayerProfile, days: number): Si
   /** Com dinheiro sobrando, compra terra e depois estrelas, como um jogador faria. */
   const invest = (): void => {
     // O preço da terra é calculado sobre uma ilha do tamanho da do jogador simulado.
-    const chunks = [
-      ...createCity().chunks,
-      ...Array.from({ length: expansions }, (_, i) => `${i + 9},0`),
-    ];
-    const landPrice = expansionCost({ ...createCity(), chunks: new Set(chunks) });
+    const start = createCity();
+    const land = Array.from({ length: expansions }, (_, i) => ({ col: i + 9, row: 0 }));
+    const landPrice = expansionCost(
+      land.reduce((city, chunk) => withChunk(city, chunk, START_TERRAIN), start),
+    );
     if (state.coins > landPrice.coins * 2 && canPay(state, landPrice)) {
       state = pay(state, landPrice);
       expansions++;

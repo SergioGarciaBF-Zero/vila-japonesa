@@ -1,0 +1,78 @@
+import type { TerrainArt } from '../art/wilds';
+
+/** Um tipo de terreno. Todos servem igual às construções; mudam preço e aparência. */
+export interface Terrain {
+  readonly id: string;
+  readonly name: string;
+  /** Frase curta para o cartão da loja. */
+  readonly description: string;
+  readonly level: number;
+  /** Multiplica o preço em moedas do bloco. */
+  readonly priceFactor: number;
+  readonly art: TerrainArt;
+}
+
+/** Terrenos, na ordem da loja. O primeiro é o padrão. */
+export type Terrains = readonly [Terrain, ...Terrain[]];
+
+/** Lê e valida o campo "art"; quem conhece os desenhos é a camada de arte. */
+export type TerrainArtParser = (
+  raw: unknown,
+  report: (field: string, expected: string) => void,
+) => TerrainArt;
+
+/** Valida o conteúdo de terrains.json e lista todos os problemas de uma vez. */
+export function parseTerrains(raw: unknown, parseArt: TerrainArtParser): Terrains {
+  const problems: string[] = [];
+  const list: unknown[] = Array.isArray(raw) ? raw : [];
+  const terrains = list.map((entry, i): Terrain => {
+    const source = (typeof entry === 'object' && entry !== null ? entry : {}) as Readonly<
+      Record<string, unknown>
+    >;
+    const report = (field: string, expected: string): void => {
+      problems.push(`item ${i + 1}: "${field}" deve ser ${expected}.`);
+    };
+    const text = (key: string, pattern: RegExp, expected: string): string => {
+      const value = source[key];
+      if (typeof value === 'string' && pattern.test(value)) return value;
+      report(key, expected);
+      return '';
+    };
+    const number = (key: string, isValid: (value: number) => boolean, expected: string): number => {
+      const value = source[key];
+      if (typeof value === 'number' && isValid(value)) return value;
+      report(key, expected);
+      return 1;
+    };
+    return {
+      id: text('id', /^[a-z][a-z0-9_]*$/, 'um texto em minúsculas, como "forest"'),
+      name: text('name', /\S/, 'um texto não vazio'),
+      description: text('description', /\S/, 'um texto não vazio'),
+      level: number(
+        'level',
+        (value) => Number.isSafeInteger(value) && value >= 1,
+        'um número inteiro a partir de 1',
+      ),
+      priceFactor: number(
+        'priceFactor',
+        (value) => Number.isFinite(value) && value >= 1,
+        'um número a partir de 1',
+      ),
+      art: parseArt(source['art'], report),
+    };
+  });
+  if (new Set(terrains.map(({ id }) => id)).size < terrains.length) {
+    problems.push('há "id" repetido.');
+  }
+  const [first, ...rest] = terrains;
+  if (!first) problems.push('a lista está vazia.');
+  if (!first || problems.length > 0) {
+    throw new Error(`Problemas em terrains.json:\n- ${problems.join('\n- ')}`);
+  }
+  return [first, ...rest];
+}
+
+/** Terreno de um bloco do mapa. Um que saiu do jogo vira o padrão. */
+export function getTerrain(terrains: Terrains, id: string | undefined): Terrain {
+  return terrains.find((terrain) => terrain.id === id) ?? terrains[0];
+}

@@ -3,13 +3,15 @@ import { FRAMES } from './art/frames';
 import { ICONS } from './art/icons';
 import { PALETTE } from './art/palette';
 import { createSpriteStore, toCanvas } from './art/sprites';
-import { AROUND, landPicture, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreTile } from './art/sea';
+import { chunkImage, SURFACES } from './art/ground-art';
+import { AROUND, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreTile } from './art/sea';
 import { STEPS } from './game/roads';
-import { grassTile, roadPicture, roadTile, sandTile, TERRAIN_VARIANTS } from './art/terrain';
+import { roadPicture, roadTile } from './art/terrain';
+import { terrainPicture, wildImage } from './art/wilds';
 import { loadGameData } from './core/data';
 
 const zoom = Number(new URLSearchParams(location.search).get('zoom')) || 4;
-const { catalog, roads } = loadGameData();
+const { catalog, roads, terrains } = loadGameData();
 const main = document.querySelector('main') ?? document.body;
 
 function addSection(title: string): HTMLElement {
@@ -91,12 +93,24 @@ function render(): void {
     addFigure(frames, enlarge(toCanvas(frame)), name);
   }
 
-  const terrain = addSection('Terreno');
-  for (let i = 0; i < TERRAIN_VARIANTS; i++) {
-    addFigure(terrain, enlarge(toCanvas(grassTile(i))), `grama ${i}`);
+  const lands = addSection('Terrenos');
+  for (const { name, art } of terrains) {
+    addFigure(lands, enlarge(toCanvas(terrainPicture(art))), `${name}, na loja`);
+    for (const object of art.objects) {
+      addFigure(lands, enlarge(toCanvas(wildImage(object, art.surface))), object.detail.type);
+    }
   }
+
+  // Um bloco de cada chão, com outro chão atrás e a praia nos lados que sobram.
+  const borders = addSection('Divisas entre terrenos');
+  SURFACES.forEach((surface, i) => {
+    const other = SURFACES[(i + 1) % SURFACES.length] ?? surface;
+    const image = chunkImage((_, row) => (row === 0 ? surface : row < 0 ? other : null), 0, 0);
+    addFigure(borders, enlarge(toCanvas(image)), `${surface} e ${other}`);
+  });
+
+  const terrain = addSection('Ruas');
   for (const mask of [0, 3, 5, 12, 15]) {
-    addFigure(terrain, enlarge(toCanvas(sandTile(mask))), `areia ${mask}`);
     addFigure(terrain, enlarge(toCanvas(roadTile({ sides: mask }))), `rua ${mask}`);
   }
   const lanes = { 'mão dupla': [0, 2, 0, 0], 'duas faixas': [0, 1, 0, 0] } as const;
@@ -116,13 +130,11 @@ function render(): void {
     addFigure(sea, enlarge(toCanvas(water)), `onda na praia ${frame}`);
   }
 
-  const samples = addSection('Ruas e terras na loja');
+  const samples = addSection('Ruas na loja');
   for (const { name, art } of roads) {
     addFigure(samples, enlarge(toCanvas(roadPicture(art))), name);
     addFigure(samples, enlarge(toCanvas(roadTile({ sides: 10 }, art))), `${name}, curva`);
   }
-  addFigure(samples, enlarge(toCanvas(landPicture(false))), 'Novo terreno');
-  addFigure(samples, enlarge(toCanvas(landPicture(true))), 'Ilhas');
 
   const palette = addSection(`Paleta (${Object.keys(PALETTE).length} cores)`);
   for (const [name, hex] of Object.entries(PALETTE)) {

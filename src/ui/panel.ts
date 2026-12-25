@@ -19,6 +19,7 @@ import {
   type PlacementCheck,
 } from '../game/city';
 import { canPay, expansionCost } from '../game/expansion';
+import { getTerrain } from '../game/terrains';
 import { getRoadType } from '../game/road-types';
 import { buildingStatus, cycleMs, cycleProgressMs } from '../game/production';
 import { button, el, iconImage, type Action } from './dom';
@@ -261,12 +262,13 @@ export function createToolbar(
         };
       }
       case 'expand': {
-        const cost = expansionCost(game.city);
-        const title = `Novo terreno: ${priceText(cost)}`;
+        const terrain = getTerrain(game.data.terrains, mode.terrainId);
+        const cost = expansionCost(game.city, terrain.priceFactor);
+        const title = `${terrain.name}: ${priceText(cost)}`;
         if (!mode.chunk) {
           return {
             title,
-            text: 'Toque em um dos blocos marcados no mar.',
+            text: 'Toque em um dos blocos marcados no mar para ver como fica.',
             actions: [cancel('Concluir')],
           };
         }

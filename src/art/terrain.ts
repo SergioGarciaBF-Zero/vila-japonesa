@@ -1,5 +1,6 @@
 import type { ColorName } from './palette';
 import { colorIndex, type PixelImage } from './raster';
+import { samplePoint } from './ground-art';
 import { noise } from './noise';
 import { SIDEWALK, type LaneLine } from '../game/roads';
 import { PLAIN_ROAD, type RoadArt } from './road-art';
@@ -7,8 +8,6 @@ import { TILE_HEIGHT, TILE_WIDTH, worldToGridExact } from '../iso/coords';
 
 /** Vizinhos de um tile, em bits: qual lado encosta em algo do mesmo tipo. */
 export const SIDE = { backA: 1, frontA: 2, backB: 4, frontB: 8 } as const;
-
-export const TERRAIN_VARIANTS = 4;
 
 /**
  * Pinta um tile em losango. `a` e `b` vão de 0 a 16, na direção das colunas e das linhas;
@@ -30,13 +29,11 @@ export function paintTile(
   return { width: TILE_WIDTH, height: TILE_HEIGHT, data };
 }
 
-export function grassTile(variant: number): PixelImage {
-  return paintTile((a, b) => {
-    // Tufos em forma de "v": dois pixels claros e um escuro.
-    const tuft = noise(a / 3, b / 3, variant * 7 + 1);
-    if (tuft > 0.99) return 'greenDark';
-    return tuft > 0.93 ? 'green' : 'greenLight';
-  });
+/** Um tile de campo, para amostras pequenas. A coluna e a linha escolhem o trecho da textura. */
+export function grassTile(col = 0, row = 0): PixelImage {
+  return paintTile(
+    (a, b) => samplePoint('meadow', a + col * 16, b + row * 16, TILE_WIDTH * 4).color,
+  );
 }
 
 /** Distância até a borda mais próxima cujo lado não está em `mask`. */
@@ -47,15 +44,6 @@ function edgeDistance(a: number, b: number, mask: number): number {
   if (!(mask & SIDE.backB)) distance = Math.min(distance, b);
   if (!(mask & SIDE.frontB)) distance = Math.min(distance, 16 - b);
   return distance;
-}
-
-/** Areia da praia, úmida na beira. `mask` marca os lados que encostam em terra ou mais areia. */
-export function sandTile(mask: number): PixelImage {
-  return paintTile((a, b) => {
-    const distance = edgeDistance(a, b, mask) + noise(a / 4, b / 4, 11) * 2;
-    if (distance < 5.5) return 'cream';
-    return noise(a / 2, b / 2, 12) > 0.93 ? 'cream' : 'creamLight';
-  });
 }
 
 /** Esquinas de um tile, em bits: em quais há calçada entre duas ruas. */
@@ -155,7 +143,7 @@ export function roadPicture(art: RoadArt): PixelImage {
   ];
   return patch(2, 2, (col, row) => {
     const shape = roads[row]?.[col];
-    return shape ? roadTile(shape, art) : grassTile(0);
+    return shape ? roadTile(shape, art) : grassTile(col, row);
   });
 }
 
@@ -165,14 +153,13 @@ export function outlineTile(color: ColorName): PixelImage {
 }
 
 /**
- * Losango grande, do tamanho de `side` x `side` tiles, com borda tracejada e pontos no meio.
- * Marca os blocos de terra à venda.
+ * Losango grande, do tamanho de `side` x `side` tiles, com borda tracejada e, se `hasDots`,
+ * pontos no meio. Marca os blocos de terra à venda.
  */
-export function plotDiamond(side: number, color: ColorName, isDense: boolean): PixelImage {
+export function plotDiamond(side: number, color: ColorName, hasDots: boolean): PixelImage {
   const width = side * TILE_WIDTH;
   const height = side * TILE_HEIGHT;
   const data = new Uint8Array(width * height);
-  const step = isDense ? 2 : 4;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const { col, row } = worldToGridExact(x + 0.5 - width / 2, y + 0.5);
@@ -180,7 +167,7 @@ export function plotDiamond(side: number, color: ColorName, isDense: boolean): P
       if (border < 0) continue;
       const isDash =
         border > 3 && border < 6 && (Math.floor(col + 0.5) + Math.floor(row)) % 2 === 0;
-      if (isDash || (border > 8 && x % step === (y % step === 0 ? 0 : -1))) {
+      if (isDash || (hasDots && border > 8 && x % 4 === 0 && y % 4 === 0)) {
         data[y * width + x] = colorIndex(color);
       }
     }

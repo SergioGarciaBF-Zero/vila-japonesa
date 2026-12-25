@@ -20,6 +20,7 @@ import { canPay, pay } from './expansion';
 import type { MissionDef } from './missions';
 import { getRoadType, type RoadType, type RoadTypes } from './road-types';
 import { currentCity, withCity, withStat, type GameState } from './state';
+import type { Terrains } from './terrains';
 
 /** Dados do jogo de que as regras precisam. */
 export interface Rules {
@@ -28,6 +29,7 @@ export interface Rules {
   /** Missões escritas; depois delas, o jogo cria as próprias. */
   readonly missions: readonly MissionDef[];
   readonly roads: RoadTypes;
+  readonly terrains: Terrains;
 }
 
 /** Uma gema acelera até este tempo de obra. */

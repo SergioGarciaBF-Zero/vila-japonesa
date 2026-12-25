@@ -10,6 +10,7 @@ import {
   type DetailContext,
   type DetailType,
 } from './detail-kit';
+import { FLORA } from './flora';
 import { GIANTS } from './giants';
 import { GOODS } from './goods';
 import { LANDMARKS } from './landmarks';
@@ -188,6 +189,7 @@ const DETAILS = {
   ...GOODS,
   ...SIGNS,
   ...SCENERY,
+  ...FLORA,
   ...LANDMARKS,
 } satisfies Record<string, DetailType>;
 

@@ -1,4 +1,4 @@
-import { CHUNK_SIZE, START_CHUNKS_PER_SIDE } from '../core/config';
+import { CHUNK_SIZE, START_CHUNKS_PER_SIDE, START_TERRAIN } from '../core/config';
 import {
   areaContains,
   areasOverlap,
@@ -28,8 +28,8 @@ export interface PlacedBuilding {
 
 /** Estado da cidade. É imutável: cada ação devolve uma cidade nova. */
 export interface City {
-  /** Blocos de terra comprados, no formato de `tileKey`. */
-  readonly chunks: ReadonlySet<string>;
+  /** Terreno de cada bloco da ilha; as chaves são de `tileKey`, em blocos. */
+  readonly chunks: ReadonlyMap<string, string>;
   readonly buildings: readonly PlacedBuilding[];
   /** Tipo da rua em cada tile que tem uma; as chaves são de `tileKey`. */
   readonly roads: ReadonlyMap<string, string>;
@@ -39,9 +39,11 @@ export interface City {
 export type PlacementCheck = 'ok' | 'outside' | 'occupied';
 
 export function createCity(chunksPerSide = START_CHUNKS_PER_SIDE): City {
-  const chunks = new Set<string>();
+  const chunks = new Map<string, string>();
   for (let row = 0; row < chunksPerSide; row++) {
-    for (let col = 0; col < chunksPerSide; col++) chunks.add(tileKey(col, row));
+    for (let col = 0; col < chunksPerSide; col++) {
+      chunks.set(tileKey(col, row), START_TERRAIN);
+    }
   }
   return { chunks, buildings: [], roads: new Map(), nextId: 1 };
 }
@@ -55,9 +57,15 @@ export function isLand(city: City, tile: Tile): boolean {
   return city.chunks.has(tileKey(chunk.col, chunk.row));
 }
 
+/** A cidade com um bloco a mais. `chunk` está em blocos, não em tiles. */
+export function withChunk(city: City, chunk: Tile, terrainId: string): City {
+  const chunks = new Map(city.chunks).set(tileKey(chunk.col, chunk.row), terrainId);
+  return { ...city, chunks };
+}
+
 /** Menor retângulo de tiles que contém toda a terra. */
 export function landBounds(city: City): Area {
-  const chunks = [...city.chunks].map(parseTileKey);
+  const chunks = [...city.chunks.keys()].map(parseTileKey);
   const cols = chunks.map((chunk) => chunk.col);
   const rows = chunks.map((chunk) => chunk.row);
   const col = Math.min(...cols);

@@ -4,7 +4,7 @@ import { Game } from '../src/core/game';
 import { parseSave, SaveError } from '../src/core/save';
 import { loadFrom, saveTo } from '../src/core/storage';
 import { dayTime } from '../src/game/daytime';
-import { testCatalog, testData, testItem, withOldRoads } from './helpers';
+import { testCatalog, testData, testItem, withOldGround } from './helpers';
 
 const data = testData([testItem('house', 2, 2, { cost: { coins: 100 }, buildSeconds: 9 })]);
 const { catalog } = data;
@@ -46,19 +46,36 @@ describe('save', () => {
     const old = edit((save) => {
       save['version'] = 4;
       delete save['midnight'];
-      return withOldRoads(save);
+      return withOldGround(save);
     });
     const { state, savedAt } = parseSave(old, catalog);
     expect(dayTime(state.midnight, savedAt)).toMatchObject({ day: 1, phase: { id: 'morning' } });
   });
 
   it('ruas de antes dos tipos viram asfalto', () => {
-    const old = edit((save) => ({ ...withOldRoads(save), version: 5 }));
+    const old = edit((save) => ({ ...withOldGround(save), version: 5 }));
     const { state } = parseSave(old, catalog);
     expect(Object.fromEntries(state.cities[0]?.roads ?? [])).toEqual({
       '3,3': 'asphalt',
       '4,3': 'asphalt',
     });
+  });
+
+  it('terra de antes dos terrenos vira campo', () => {
+    const old = edit((save) => ({ ...withOldGround(save), version: 5 }));
+    const { chunks } = parseSave(old, catalog).state.cities[0] ?? {};
+    expect(chunks?.size).toBe(9);
+    expect(new Set(chunks?.values())).toEqual(new Set(['meadow']));
+  });
+
+  it('guarda o terreno de cada bloco', () => {
+    const game = sampleGame();
+    game.grant({ coins: 100_000 });
+    game.expand({ col: 3, row: 0 }, 'snow');
+    game.expand({ col: 3, row: 1 }, 'water');
+    const { chunks } = parseSave(game.serialize(), catalog).state.cities[0] ?? {};
+    expect(chunks).toEqual(game.city.chunks);
+    expect(chunks?.get('3,1')).toBe('water');
   });
 
   it.each([
@@ -71,7 +88,13 @@ describe('save', () => {
     ['moedas em texto', edit((save) => (save['coins'] = '100'))],
     ['sem ilhas', edit((save) => (save['cities'] = []))],
     ['ilha inexistente', edit((save) => (save['activeCity'] = 3))],
-    ['ruas inválidas', edit((save) => (save['cities'] = [{ chunks: ['0,0'], roads: ['a'] }]))],
+    ['ilha sem terra', edit((save) => (save['cities'] = [{ chunks: {}, roads: {} }]))],
+    [
+      'ruas inválidas',
+      edit(
+        (save) => (save['cities'] = [{ chunks: { meadow: ['0,0'] }, roads: { asphalt: ['a'] } }]),
+      ),
+    ],
   ])('recusa com explicação: %s', (_, text) => {
     expect(() => parseSave(text, catalog)).toThrow(SaveError);
   });

@@ -6,9 +6,10 @@ import type { Tile } from '../iso/coords';
 import { GOAL_KINDS, NO_MISSIONS, type ActiveMission, type MissionState } from '../game/missions';
 import type { GameState } from '../game/state';
 import { firstMidnight } from '../game/daytime';
+import { START_TERRAIN } from './config';
 
 /** Versão do formato do save. Ao mudar o formato, some 1 e acrescente uma migração. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 type RawObject = Record<string, unknown>;
 
@@ -57,6 +58,14 @@ const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {
     ...save,
     settings: { ...asObject(save['settings'], 'settings'), areButtonsHidden: false },
   }),
+  // 9: tipos de terreno. Antes, tudo era campo.
+  8: (save) => ({
+    ...save,
+    cities: asList(save['cities'], 'cities').map((city) => {
+      const raw = asObject(city, 'cities');
+      return { ...raw, chunks: { [START_TERRAIN]: asList(raw['chunks'], 'chunks') } };
+    }),
+  }),
 };
 
 export class SaveError extends Error {
@@ -69,10 +78,10 @@ export interface LoadedSave {
   readonly savedAt: number;
 }
 
-/** Tiles agrupados por tipo de rua: ocupa menos espaço que repetir o tipo em cada um. */
-function roadsByType(roads: City['roads']): Record<string, string[]> {
+/** Posições agrupadas por tipo: ocupa menos espaço que repetir o tipo em cada uma. */
+function groupByType(places: ReadonlyMap<string, string>): Record<string, string[]> {
   const groups: Record<string, string[]> = {};
-  for (const [key, type] of roads) (groups[type] ??= []).push(key);
+  for (const [key, type] of places) (groups[type] ??= []).push(key);
   return groups;
 }
 
@@ -83,8 +92,8 @@ export function serializeState(state: GameState, now: number): string {
     ...state,
     cities: state.cities.map((city) => ({
       ...city,
-      chunks: [...city.chunks],
-      roads: roadsByType(city.roads),
+      chunks: groupByType(city.chunks),
+      roads: groupByType(city.roads),
     })),
   });
 }
@@ -128,7 +137,7 @@ function asTileKeys(value: unknown, path: string): ReadonlySet<string> {
   );
 }
 
-function readRoads(value: unknown, path: string): City['roads'] {
+function readGroups(value: unknown, path: string): ReadonlyMap<string, string> {
   return new Map(
     Object.entries(asObject(value, path)).flatMap(([type, tiles]) =>
       [...asTileKeys(tiles, `${path}.${type}`)].map((key) => [key, type] as const),
@@ -211,8 +220,8 @@ function readBuilding(value: unknown, path: string): PlacedBuilding {
 
 function readCity(value: unknown, path: string, catalog: Catalog): City {
   const raw = asObject(value, path);
-  const chunks = asTileKeys(raw['chunks'], `${path}.chunks`);
-  if (chunks.size === 0) fail(`${path}.chunks`, 'uma lista com terra');
+  const chunks = readGroups(raw['chunks'], `${path}.chunks`);
+  if (chunks.size === 0) fail(`${path}.chunks`, 'um mapa com terra');
   const buildings = asList(raw['buildings'], `${path}.buildings`)
     .map((building, i) => readBuilding(building, `${path}.buildings[${i}]`))
     // Uma construção retirada do catálogo some do mapa, sem invalidar o save inteiro.
@@ -220,7 +229,7 @@ function readCity(value: unknown, path: string, catalog: Catalog): City {
   const lastId = buildings.reduce((max, { id }) => Math.max(max, id), 0);
   return {
     chunks,
-    roads: readRoads(raw['roads'], `${path}.roads`),
+    roads: readGroups(raw['roads'], `${path}.roads`),
     buildings,
     nextId: Math.max(lastId + 1, asInteger(raw['nextId'], `${path}.nextId`, 1)),
   };

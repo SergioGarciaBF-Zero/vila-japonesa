@@ -1,0 +1,107 @@
+[
+  {
+    "id": "meadow",
+    "name": "Campo",
+    "description": "Grama fofa, flores e moitas.",
+    "level": 1,
+    "priceFactor": 1,
+    "art": {
+      "surface": "meadow",
+      "density": 0.09,
+      "objects": [
+        { "type": "wildflowers", "weight": 4 },
+        { "type": "berry_bush", "size": 0.7, "weight": 2 },
+        { "type": "rocks", "size": 0.55, "weight": 1 },
+        { "type": "wildflowers", "color": "purple", "size": 0.9, "weight": 3 }
+      ]
+    }
+  },
+  {
+    "id": "forest",
+    "name": "Floresta",
+    "description": "Pinheiros, carvalhos e cogumelos.",
+    "level": 1,
+    "priceFactor": 1.1,
+    "art": {
+      "surface": "forest",
+      "density": 0.42,
+      "objects": [
+        { "type": "oak", "weight": 5 },
+        { "type": "pine", "size": 1.05, "color": "green", "weight": 5 },
+        { "type": "birch", "size": 0.95, "weight": 2 },
+        { "type": "stump", "weight": 1 },
+        { "type": "berry_bush", "size": 0.8, "color": "blue", "weight": 2 }
+      ]
+    }
+  },
+  {
+    "id": "desert",
+    "name": "Deserto",
+    "description": "Dunas, cactos e rochas em camadas.",
+    "level": 1,
+    "priceFactor": 1.2,
+    "art": {
+      "surface": "desert",
+      "density": 0.16,
+      "objects": [
+        { "type": "cactus", "size": 1.15, "weight": 4 },
+        { "type": "mesa", "size": 0.95, "weight": 2 },
+        { "type": "prickly_pear", "weight": 3 },
+        { "type": "agave", "size": 0.9, "weight": 3 },
+        { "type": "dead_tree", "size": 0.75, "color": "cream", "weight": 1 }
+      ]
+    }
+  },
+  {
+    "id": "swamp",
+    "name": "Pântano",
+    "description": "Poças, taboas e árvores de raízes altas.",
+    "level": 1,
+    "priceFactor": 1.2,
+    "art": {
+      "surface": "swamp",
+      "density": 0.4,
+      "objects": [
+        { "type": "mangrove", "weight": 4 },
+        { "type": "dead_tree", "size": 0.95, "color": "wood", "weight": 2 },
+        { "type": "lily_pads", "size": 0.8, "color": "purple", "weight": 3, "inWater": true },
+        { "type": "cattails", "weight": 2, "inWater": true },
+        { "type": "cattails", "size": 0.9, "weight": 2 }
+      ]
+    }
+  },
+  {
+    "id": "snow",
+    "name": "Neve",
+    "description": "Pinheiros nevados, gelo e bonecos de neve.",
+    "level": 1,
+    "priceFactor": 1.5,
+    "art": {
+      "surface": "snow",
+      "density": 0.22,
+      "objects": [
+        { "type": "snow_pine", "size": 1.05, "weight": 7 },
+        { "type": "snowman", "size": 0.8, "weight": 0.5 },
+        { "type": "ice_spikes", "size": 0.85, "weight": 2 },
+        { "type": "snow_rock", "size": 0.8, "weight": 2 }
+      ]
+    }
+  },
+  {
+    "id": "water",
+    "name": "Água",
+    "description": "Lagoa rasa. As construções ficam em cima de decks.",
+    "level": 1,
+    "priceFactor": 1.6,
+    "art": {
+      "surface": "water",
+      "density": 0.2,
+      "objects": [
+        { "type": "lily_pads", "weight": 5, "inWater": true },
+        { "type": "rowboat", "size": 0.8, "weight": 1, "inWater": true },
+        { "type": "water_rock", "size": 0.85, "weight": 3, "inWater": true },
+        { "type": "cattails", "size": 0.9, "weight": 2, "inWater": true }
+      ]
+    }
+  }
+]

@@ -15,7 +15,7 @@ import {
   xpForNextLevel,
 } from '../src/game/progression';
 import { createGameState } from '../src/game/state';
-import { testData, testItem, withOldRoads } from './helpers';
+import { testData, testItem, withOldGround } from './helpers';
 
 const data = testData([
   testItem('small', 2, 2, { xp: 16, cost: { coins: 10 }, buildSeconds: 0, cycleSeconds: 10 }),
@@ -119,7 +119,7 @@ it('atualiza um save da versão 1', () => {
   const game = new Game(data, () => 0);
   const save = JSON.parse(game.serialize()) as Record<string, unknown>;
   for (const key of ['level', 'xp', 'built', 'daily']) Reflect.deleteProperty(save, key);
-  const { state } = parseSave(JSON.stringify({ ...withOldRoads(save), version: 1 }), data.catalog);
+  const { state } = parseSave(JSON.stringify({ ...withOldGround(save), version: 1 }), data.catalog);
   // Quem já jogava não vê o tutorial.
   const fresh = createGameState();
   expect(state).toEqual({ ...fresh, settings: { ...fresh.settings, isTutorialDone: true } });

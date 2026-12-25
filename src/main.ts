@@ -9,7 +9,15 @@ import type { ShortcutId } from './core/shortcuts';
 import type { LoadedSave } from './core/save';
 import { loadFrom, saveTo } from './core/storage';
 import { getBuildingDef } from './game/catalog';
-import { buildingArea, findBuilding, isLand, landBounds, touchesRoad } from './game/city';
+import {
+  buildingArea,
+  findBuilding,
+  isLand,
+  landBounds,
+  touchesRoad,
+  withChunk,
+  type City,
+} from './game/city';
 import { expansionOptions } from './game/expansion';
 import { buildingStatus, cityPopulation } from './game/production';
 import { attachKeyboard } from './input/keyboard';
@@ -33,7 +41,6 @@ import { createDebugPanel } from './ui/debug';
 import { openDialog, showFatalError } from './ui/dialogs';
 import { formatNumber, plural } from './ui/format';
 import { createHud } from './ui/hud';
-import { openIslands } from './ui/islands';
 import { createMissions } from './ui/missions';
 import { createToolbar } from './ui/panel';
 import { downloadText, openSettings, saveFileName } from './ui/settings';
@@ -111,6 +118,8 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     sprites,
     (defId) => getBuildingDef(catalog, defId).type === 'decoration',
     data.roads,
+    data.terrains,
+    invalidate,
   );
   let bounds = landBounds(game.city);
 
@@ -286,6 +295,19 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     return building ?? PLAIN_LOOK;
   }
 
+  let expanded: { source: City; key: string; city: City } | null = null;
+  /** A cidade na tela: com um bloco escolhido para comprar, ele já aparece no lugar. */
+  function shownCity(): City {
+    const { mode } = editor;
+    const { city } = game;
+    if (mode.kind !== 'expand' || !mode.chunk) return city;
+    const key = `${mode.terrainId}:${mode.chunk.col},${mode.chunk.row}`;
+    if (expanded?.source !== city || expanded.key !== key) {
+      expanded = { source: city, key, city: withChunk(city, mode.chunk, mode.terrainId) };
+    }
+    return expanded.city;
+  }
+
   function draw(): void {
     if (!camera) return;
     const { mode, preview } = editor;
@@ -294,7 +316,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     renderer.draw(context, {
       camera,
       view,
-      city: game.city,
+      city: shownCity(),
       buildings: sceneBuildings,
       hoverTile: hoverTile(camera),
       selectedId,
@@ -361,9 +383,6 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   }
 
   const showToast = createToasts(requireElement('#top', HTMLElement));
-  const showIslands = (): void => {
-    openIslands(ui, game);
-  };
   const showSettings = (): void => {
     openSettings(ui, game, showToast);
   };
@@ -373,17 +392,14 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     () => {
       openDailyReward(ui, game);
     },
-    showIslands,
+    () => {
+      shop.open('island');
+    },
     showSettings,
   );
   const missions = createMissions(ui, game);
-  const shop = createShop(
-    ui,
-    game,
-    editor,
-    sprites,
-    () => (camera ? worldToGrid(camera.x, camera.y) : { col: 0, row: 0 }),
-    showIslands,
+  const shop = createShop(ui, game, editor, sprites, () =>
+    camera ? worldToGrid(camera.x, camera.y) : { col: 0, row: 0 },
   );
   ui.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('button')) sounds.play('tap');

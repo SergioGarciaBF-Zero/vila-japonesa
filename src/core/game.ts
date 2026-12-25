@@ -20,6 +20,7 @@ import { dayTime, type DayTime } from '../game/daytime';
 import { buyIsland, expandCity, visitIsland } from '../game/expansion';
 import { claimMission, fillMissions, isMissionDone, swapMission } from '../game/missions';
 import { getRoadType } from '../game/road-types';
+import { getTerrain } from '../game/terrains';
 import {
   claimDaily,
   dailyGems,
@@ -200,8 +201,9 @@ export class Game {
   }
 
   /** Compra um bloco de terra vizinho. `chunk` está em blocos, não em tiles. */
-  expand(chunk: Tile): boolean {
-    return this.act({ type: 'expanded' }, (state) => expandCity(state, chunk));
+  expand(chunk: Tile, terrainId?: string): boolean {
+    const terrain = getTerrain(this.data.terrains, terrainId);
+    return this.act({ type: 'expanded' }, (state) => expandCity(state, chunk, terrain));
   }
 
   buyIsland(): boolean {
