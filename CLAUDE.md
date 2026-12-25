@@ -391,7 +391,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Topo: moedas, nível e barra de XP com o valor escrito (XP atual/XP para o próximo nível), gemas, população livre/total, relógio da cidade com ícone e nome da fase (de 10 em 10 minutos; o número do dia aparece ao parar o mouse em cima)
 - Canto superior direito: engrenagem dos Ajustes
 - Base, na ordem dos números do teclado: Construir, Vender, Mover, Missões. Com mouse, cada botão mostra a letra da sua tecla; em telas de toque, a letra não aparece
-- Canto inferior direito: Coletar (só com mouse) e Ver ruas
+- Canto inferior direito: Coletar (só com mouse), Ver ruas e Ocultar
 - Loja com abas Casas, Empreendimentos, Decoração, Ruas e terras; todo cartão tem uma imagem do item
 - Ao posicionar: prévia fantasma, verde se válido e vermelho se não, com confirmar e cancelar
 - Toque em construção: nome, rendimento, tempo restante, acelerar, mover, melhorar, vender (devolve 50%, com confirmação)
@@ -400,6 +400,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - O jogo pode ser instalado e abre sem internet: o build gera um `sw.js` que guarda todos os arquivos e troca tudo a cada versão nova
 - **Ver ruas** (botão no canto ou tecla R): as construções ficam meio transparentes e o toque passa por elas até o chão. Os balões somem; só o aviso de "sem rua" continua. Dá para traçar e vender ruas e construir; escolher Mover volta à visão normal. Não é salvo
 - **Coletar ao passar o mouse** (botão Coletar ou tecla F): ligado, o mouse coleta tudo o que estiver pronto por onde passar, sem clicar; parado sobre uma construção, coleta quando ela ficar pronta. Não age com uma ferramenta ativa, na visão das ruas ou com uma janela aberta. Fica salvo
+- **Ver ou ocultar botões** (botão Ocultar ou tecla O): somem a barra, a engrenagem, Presente, Ilha, Coletar e Ver ruas. Ficam os contadores, o painel do que está em andamento e o botão Mostrar, que é o único jeito de voltar em telas de toque. As teclas continuam valendo. Fica salvo
 - Teclado (as teclas ficam em `core/shortcuts.ts`; com uma janela aberta, só Esc funciona, e fecha a janela):
 
 | Tecla | Ação |
@@ -412,6 +413,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 | 4 ou N | abre as Missões |
 | F | liga ou desliga a coleta ao passar o mouse |
 | R | mostra as ruas |
+| O | mostra ou oculta os botões |
 | Enter | confirma |
 | Esc | larga a ferramenta ou a seleção; sem nada em andamento, abre os Ajustes |
 
@@ -426,7 +428,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 Coletas em sequência sobem de tom. Não há música.
 
 ## 14. Salvamento
-- Estado com `version` e funções de migração (versão atual: 7; as ruas de saves antigos viram asfalto)
+- Estado com `version` e funções de migração (versão atual: 8; as ruas de saves antigos viram asfalto)
 - Salvar a cada ação relevante, a cada 30 s e ao ocultar a aba
 - Exportar e importar o save como arquivo
 - Save corrompido: guardar cópia e avisar antes de começar outro

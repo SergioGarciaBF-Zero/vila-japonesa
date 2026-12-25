@@ -701,12 +701,25 @@ body {
   pointer-events: auto;
 }
 
-@media (width >= 700px) {
+/* Com mouse são três botões, e só cabem ao lado da barra em telas mais largas. */
+@media (width >= 880px), (width >= 700px) and (hover: none) {
   .switches {
     position: absolute;
     right: max(var(--gap), env(safe-area-inset-right));
     bottom: max(var(--gap), env(safe-area-inset-bottom));
   }
+}
+
+/* Botões ocultos: ficam os contadores, os painéis do que está em andamento e o olho. */
+.hide-buttons .tools,
+.hide-buttons .settings,
+.hide-buttons .gift,
+.hide-buttons .switches .button:not(.buttons-switch) {
+  display: none;
+}
+
+.hide-buttons #hud {
+  padding-left: 0;
 }
 
 /* Barra de rolagem de madeira. O Firefox só aceita cores. */

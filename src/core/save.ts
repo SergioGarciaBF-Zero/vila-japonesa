@@ -8,7 +8,7 @@ import type { GameState } from '../game/state';
 import { firstMidnight } from '../game/daytime';
 
 /** Versão do formato do save. Ao mudar o formato, some 1 e acrescente uma migração. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 type RawObject = Record<string, unknown>;
 
@@ -51,6 +51,11 @@ const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {
   6: (save) => ({
     ...save,
     settings: { ...asObject(save['settings'], 'settings'), isHoverCollect: false },
+  }),
+  // 8: botões à vista até o jogador escondê-los.
+  7: (save) => ({
+    ...save,
+    settings: { ...asObject(save['settings'], 'settings'), areButtonsHidden: false },
   }),
 };
 
@@ -268,6 +273,7 @@ export function parseSave(text: string, catalog: Catalog): LoadedSave {
         isMuted: asBoolean(settings['isMuted'], 'settings.isMuted'),
         isTutorialDone: asBoolean(settings['isTutorialDone'], 'settings.isTutorialDone'),
         isHoverCollect: asBoolean(settings['isHoverCollect'], 'settings.isHoverCollect'),
+        areButtonsHidden: asBoolean(settings['areButtonsHidden'], 'settings.areButtonsHidden'),
       },
       midnight: asNumber(raw['midnight'], 'midnight'),
     },

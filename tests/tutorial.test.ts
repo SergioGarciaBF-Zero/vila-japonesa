@@ -51,6 +51,7 @@ describe('tutorial', () => {
       isMuted: true,
       isTutorialDone: true,
       isHoverCollect: false,
+      areButtonsHidden: false,
     });
   });
 });

@@ -456,6 +456,9 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     'hover-collect': () => {
       game.setHoverCollect(!game.state.settings.isHoverCollect);
     },
+    buttons: () => {
+      game.setButtonsHidden(!game.state.settings.areButtonsHidden);
+    },
   };
 
   const keyboard = attachKeyboard({

@@ -9,6 +9,7 @@ describe('atalhos do teclado', () => {
     ['missions', ['KeyN', 'Digit4', 'Numpad4']],
     ['roads', ['KeyR']],
     ['hover-collect', ['KeyF']],
+    ['buttons', ['KeyO']],
   ])('%s', (id, codes) => {
     expect(codes.map(shortcutFor)).toEqual(codes.map(() => id));
   });

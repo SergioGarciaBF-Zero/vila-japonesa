@@ -257,6 +257,10 @@ export class Game {
     this.act(null, (state) => ({ ...state, settings: { ...state.settings, isHoverCollect } }));
   }
 
+  setButtonsHidden(areButtonsHidden: boolean): void {
+    this.act(null, (state) => ({ ...state, settings: { ...state.settings, areButtonsHidden } }));
+  }
+
   finishTutorial(): void {
     this.act(null, (state) => ({
       ...state,

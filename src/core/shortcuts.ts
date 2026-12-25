@@ -1,5 +1,6 @@
 /** Botões que também têm tecla. Esc fica de fora: cancela ou abre os Ajustes. */
-export type ShortcutId = 'build' | 'sell' | 'move' | 'missions' | 'roads' | 'hover-collect';
+export type ShortcutId =
+  'build' | 'sell' | 'move' | 'missions' | 'roads' | 'hover-collect' | 'buttons';
 
 export interface Shortcut {
   /** Letra mostrada no botão. */
@@ -15,6 +16,7 @@ export const SHORTCUTS: Readonly<Record<ShortcutId, Shortcut>> = {
   missions: { letter: 'N', digit: 4 },
   roads: { letter: 'R' },
   'hover-collect': { letter: 'F' },
+  buttons: { letter: 'O' },
 };
 
 const BY_CODE: ReadonlyMap<string, ShortcutId> = new Map<string, ShortcutId>(

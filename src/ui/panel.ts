@@ -21,7 +21,7 @@ import {
 import { canPay, expansionCost } from '../game/expansion';
 import { getRoadType } from '../game/road-types';
 import { buildingStatus, cycleMs, cycleProgressMs } from '../game/production';
-import { button, el, type Action } from './dom';
+import { button, el, iconImage, type Action } from './dom';
 import { formatDuration, formatNumber, plural } from './format';
 import { problemText } from './shop';
 
@@ -91,7 +91,28 @@ export function createToolbar(
     },
   });
   hoverCollect.classList.add('hover-collect');
-  root.append(el('div', 'switches', hoverCollect, roadView), panel, tools);
+  const buttonsSwitch = button({
+    label: '',
+    shortcut: 'buttons',
+    hint: 'Ver ou ocultar os botões',
+    run: () => {
+      game.setButtonsHidden(!game.state.settings.areButtonsHidden);
+    },
+  });
+  // Este fica sempre à vista: sem teclado, é o único jeito de trazer os outros de volta.
+  buttonsSwitch.classList.add('buttons-switch');
+  let shownHidden: boolean | null = null;
+  const updateButtonsSwitch = (): void => {
+    const { areButtonsHidden } = game.state.settings;
+    if (areButtonsHidden === shownHidden) return;
+    shownHidden = areButtonsHidden;
+    document.body.classList.toggle('hide-buttons', areButtonsHidden);
+    buttonsSwitch.replaceChildren(
+      iconImage(areButtonsHidden ? 'eye' : 'eyeClosed'),
+      areButtonsHidden ? 'Mostrar' : 'Ocultar',
+    );
+  };
+  root.append(el('div', 'switches', hoverCollect, roadView, buttonsSwitch), panel, tools);
 
   const cancel = (label = 'Cancelar'): Action => ({
     label,
@@ -298,6 +319,7 @@ export function createToolbar(
 
   let shownActions = '';
   const update = (): void => {
+    updateButtonsSwitch();
     roadView.setAttribute('aria-pressed', String(editor.isRoadView));
     hoverCollect.setAttribute('aria-pressed', String(game.state.settings.isHoverCollect));
     for (const { tool, element } of toolButtons) {
