@@ -33,7 +33,14 @@ export function createHud(
 ): { update(): void } {
   const level = el('span', 'counter-value');
   const xpBar = el('progress', 'xp-bar');
-  const levelBox = el('div', 'counter', iconImage('star'), level, xpBar);
+  const xpText = el('span', 'xp-text');
+  const levelBox = el(
+    'div',
+    'counter',
+    iconImage('star'),
+    level,
+    el('div', 'xp-meter', xpBar, xpText),
+  );
   const gift = button({ label: 'Presente', icon: 'gift', style: 'primary', run: openDaily });
   gift.classList.add('gift');
   const island = button({ label: 'Ilha 1', run: openIslands });
@@ -44,7 +51,8 @@ export function createHud(
   const time = el('span', 'counter-value');
   const clock = el('div', 'counter clock', iconImage(game.dayTime.phase.id), time);
   let shownPhase = game.dayTime.phase;
-  root.append(levelBox, coins.element, gems.element, people.element, clock, island, gift);
+  // As moedas vêm primeiro: o valor cresce muito e precisa de espaço.
+  root.append(coins.element, levelBox, gems.element, people.element, clock, island, gift);
 
   const updateClock = (): void => {
     const { day, hour, phase } = game.dayTime;
@@ -66,6 +74,8 @@ export function createHud(
     level.textContent = String(state.level);
     xpBar.max = needed;
     xpBar.value = state.xp;
+    const xp = `${formatNumber(state.xp)}/${formatNumber(needed)} XP`;
+    if (xpText.textContent !== xp) xpText.textContent = xp;
     levelBox.title = `Nível ${state.level}: ${formatNumber(state.xp)} de ${formatNumber(needed)} XP`;
     xpBar.setAttribute('aria-label', levelBox.title);
     gift.hidden = game.dailyGems === 0;

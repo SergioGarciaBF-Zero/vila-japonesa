@@ -277,7 +277,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 ```
 
 ## 12. Interface e controles
-- Topo: nível e barra de XP, moedas, gemas, população livre/total, relógio da cidade com ícone e nome da fase (de 10 em 10 minutos; o número do dia aparece ao parar o mouse em cima)
+- Topo: moedas, nível e barra de XP com o valor escrito (XP atual/XP para o próximo nível), gemas, população livre/total, relógio da cidade com ícone e nome da fase (de 10 em 10 minutos; o número do dia aparece ao parar o mouse em cima)
 - Base: Construir, Mover, Vender, Missões, Ajustes
 - Loja com abas Casas, Empreendimentos, Ruas, Decoração
 - Ao posicionar: prévia fantasma, verde se válido e vermelho se não, com confirmar e cancelar

@@ -467,6 +467,36 @@ body {
   appearance: none;
 }
 
+/* No topo, o valor fica escrito por cima da barra, que cresce com ele. */
+.xp-meter {
+  display: grid;
+  align-items: center;
+}
+
+.xp-meter > * {
+  grid-area: 1 / 1;
+}
+
+.xp-meter .xp-bar {
+  width: 100%;
+  height: calc(14 * var(--px));
+}
+
+.xp-meter .xp-bar::-webkit-progress-value {
+  background: var(--purple-light);
+}
+
+.xp-meter .xp-bar::-moz-progress-bar {
+  background: var(--purple-light);
+}
+
+.xp-text {
+  z-index: 1;
+  padding: 0 calc(4 * var(--px));
+  text-align: center;
+  white-space: nowrap;
+}
+
 .xp-bar::-webkit-progress-bar {
   background: none;
 }
