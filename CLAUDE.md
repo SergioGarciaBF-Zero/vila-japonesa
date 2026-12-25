@@ -399,7 +399,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Tutorial curto: construir casa, abrir rua, coletar, construir comércio. O passo é deduzido do estado da cidade, dá para pular, e quem já tem cidade não o vê
 - O jogo pode ser instalado e abre sem internet: o build gera um `sw.js` que guarda todos os arquivos e troca tudo a cada versão nova
 - **Ver ruas** (botão no canto ou tecla R): as construções ficam meio transparentes e o toque passa por elas até o chão. Os balões somem; só o aviso de "sem rua" continua. Dá para traçar e vender ruas e construir; escolher Mover volta à visão normal. Não é salvo
-- **Coletar ao passar o mouse** (botão Coletar ou tecla H): ligado, o mouse coleta tudo o que estiver pronto por onde passar, sem clicar; parado sobre uma construção, coleta quando ela ficar pronta. Não age com uma ferramenta ativa, na visão das ruas ou com uma janela aberta. Fica salvo
+- **Coletar ao passar o mouse** (botão Coletar ou tecla F): ligado, o mouse coleta tudo o que estiver pronto por onde passar, sem clicar; parado sobre uma construção, coleta quando ela ficar pronta. Não age com uma ferramenta ativa, na visão das ruas ou com uma janela aberta. Fica salvo
 - Teclado (as teclas ficam em `core/shortcuts.ts`; com uma janela aberta, só Esc funciona, e fecha a janela):
 
 | Tecla | Ação |
@@ -410,7 +410,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 | 2 ou V | liga ou desliga Vender |
 | 3 ou B | liga ou desliga Mover |
 | 4 ou N | abre as Missões |
-| H | liga ou desliga a coleta ao passar o mouse |
+| F | liga ou desliga a coleta ao passar o mouse |
 | R | mostra as ruas |
 | Enter | confirma |
 | Esc | larga a ferramenta ou a seleção; sem nada em andamento, abre os Ajustes |

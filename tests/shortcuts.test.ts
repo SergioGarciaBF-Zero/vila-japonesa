@@ -8,7 +8,7 @@ describe('atalhos do teclado', () => {
     ['move', ['KeyB', 'Digit3', 'Numpad3']],
     ['missions', ['KeyN', 'Digit4', 'Numpad4']],
     ['roads', ['KeyR']],
-    ['hover-collect', ['KeyH']],
+    ['hover-collect', ['KeyF']],
   ])('%s', (id, codes) => {
     expect(codes.map(shortcutFor)).toEqual(codes.map(() => id));
   });
@@ -16,7 +16,7 @@ describe('atalhos do teclado', () => {
   it('não usa as letras que movem o mapa nem repete tecla', () => {
     const letters = Object.values(SHORTCUTS).map(({ letter }) => letter);
     expect(new Set(letters).size).toBe(letters.length);
-    for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Digit5', 'Escape']) {
+    for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyH', 'Digit5', 'Escape']) {
       expect(shortcutFor(code)).toBeNull();
     }
   });

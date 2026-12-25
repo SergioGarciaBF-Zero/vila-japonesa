@@ -14,7 +14,7 @@ export const SHORTCUTS: Readonly<Record<ShortcutId, Shortcut>> = {
   move: { letter: 'B', digit: 3 },
   missions: { letter: 'N', digit: 4 },
   roads: { letter: 'R' },
-  'hover-collect': { letter: 'H' },
+  'hover-collect': { letter: 'F' },
 };
 
 const BY_CODE: ReadonlyMap<string, ShortcutId> = new Map<string, ShortcutId>(
