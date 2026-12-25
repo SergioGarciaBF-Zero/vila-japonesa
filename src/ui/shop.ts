@@ -20,6 +20,7 @@ import { surfaceMap } from '../render/ground';
 import { closeAction, openDialog, type OpenDialog } from './dialogs';
 import { amount, cardPicture, el, iconImage } from './dom';
 import { toUnits } from './skin';
+import { createTooltip } from './tooltip';
 import { formatDuration, formatNumber, plural } from './format';
 
 type TabId = 'house' | 'business' | 'decoration' | 'road' | 'terrain' | 'island';
@@ -57,7 +58,7 @@ function byInterest(level: number): (a: BuildingDef, b: BuildingDef) => number {
 
 function priceNodes({ coins, gems }: Price): HTMLElement[] {
   return [
-    ...(coins > 0 ? [amount('coin', formatNumber(coins), 'Preço em moedas')] : []),
+    ...(coins > 0 ? [amount('cash', formatNumber(coins), 'Preço em moedas')] : []),
     ...(gems > 0 ? [amount('gem', formatNumber(gems), 'Preço em gemas')] : []),
   ];
 }
@@ -126,6 +127,7 @@ export function createShop(
   centerTile: () => Tile,
 ): { update(): void; open(tab: TabId): void } {
   let open: OpenDialog | null = null;
+  const tooltip = createTooltip(root);
   let activeTab: TabId = 'house';
   /** Aba pedida por outro botão da tela, que vale só para a próxima abertura. */
   let requestedTab: TabId | null = null;
@@ -198,7 +200,7 @@ export function createShop(
 
   const itemCard = (def: BuildingDef): HTMLElement => {
     const problem = game.problemWith(def.id);
-    const { income, cycleSeconds, bonus, population, populationRequired } = def;
+    const { income, cycleSeconds, buildSeconds, bonus, population, populationRequired } = def;
     const duration = formatDuration(cycleSeconds * 1000);
     const people = population > 0 ? `+${formatNumber(population)}` : `Exige ${populationRequired}`;
     const peopleLine =
@@ -219,17 +221,26 @@ export function createShop(
       bonus && el('small', 'card-line', `Alcance ${plural(bonus.radius, 'tile', 'tiles')}`),
     );
     if (isPeopleShort) card.classList.add('is-unavailable');
-    // Os cartões são curtos; parar o mouse em cima mostra as frases inteiras.
-    card.title = [
+    // Os cartões são curtos; o mouse em cima mostra as frases inteiras e o tempo da obra.
+    const lines = [
+      buildSeconds > 0
+        ? `Tempo de construção: ${formatDuration(buildSeconds * 1000)}`
+        : 'Fica pronta na hora',
       income > 0 && `Rende ${formatNumber(income)} a cada ${duration}`,
       population > 0 && `Traz ${plural(population, 'habitante', 'habitantes')}`,
       populationRequired > 0 &&
         `Precisa de ${plural(populationRequired, 'habitante', 'habitantes')}`,
       bonus && `+${bonus.percent}% de rendimento a até ${plural(bonus.radius, 'tile', 'tiles')}`,
       problem && problemText(problem),
-    ]
-      .filter(Boolean)
-      .join('; ');
+    ].filter((line) => typeof line === 'string');
+    card.setAttribute('aria-description', lines.join('; '));
+    const showDetails = (event: PointerEvent): void => {
+      if (event.pointerType !== 'mouse') return;
+      tooltip.show(event.clientX, event.clientY, def.name, lines);
+    };
+    card.addEventListener('pointerenter', showDetails);
+    card.addEventListener('pointermove', showDetails);
+    card.addEventListener('pointerleave', tooltip.hide);
     card.addEventListener('click', () => {
       editor.startPlacing(def.id, centerTile());
     });
@@ -244,7 +255,7 @@ export function createShop(
       {
         picture: drawnPicture(type, () => roadPicture(type.art)),
         title: type.name,
-        price: [amount('coin', formatNumber(type.cost), 'Preço por tile')],
+        price: [amount('cash', formatNumber(type.cost), 'Preço por tile')],
         isShort: game.state.coins < type.cost,
         ...lockOf(type.level),
       },
@@ -355,7 +366,7 @@ export function createShop(
           closeAction('Agora não'),
           {
             label: 'Comprar',
-            icon: 'coin',
+            icon: 'cash',
             style: 'primary',
             run: () => {
               game.buyIsland();
@@ -400,6 +411,7 @@ export function createShop(
       }
       observer?.disconnect();
       pending.clear();
+      tooltip.hide();
       list.replaceChildren(...cardsOf[id]());
       list.scrollTop = 0;
     };
@@ -428,6 +440,7 @@ export function createShop(
       actions: [closeAction()],
       onClose: () => {
         open = null;
+        tooltip.hide();
         window.removeEventListener('resize', refresh);
         observer?.disconnect();
         pending.clear();

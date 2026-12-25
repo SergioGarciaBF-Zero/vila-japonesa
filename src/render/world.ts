@@ -3,7 +3,7 @@ import { ICONS } from '../art/icons';
 import { PALETTE, type ColorName } from '../art/palette';
 import { toCanvas, type BuildingSprite, type SpriteStore } from '../art/sprites';
 import type { Look } from '../art/looks';
-import { checkerTile, outlineTile, plotDiamond } from '../art/terrain';
+import { areaOutline, checkerTile, OUTLINE_MARGIN, outlineTile, plotDiamond } from '../art/terrain';
 import { CHUNK_SIZE } from '../core/config';
 import type { City } from '../game/city';
 import type { BuildingStatus } from '../game/production';
@@ -56,6 +56,8 @@ export interface WorldScene {
   /** Já em ordem de desenho, de trás para frente. */
   readonly buildings: readonly SceneBuilding[];
   readonly hoverTile: Tile | null;
+  /** Construção debaixo do mouse: a base dela ganha um contorno. */
+  readonly hoverId: number | null;
   readonly selectedId: number | null;
   readonly preview: {
     readonly defId: string;
@@ -84,7 +86,7 @@ export interface WorldRenderer {
   draw(context: CanvasRenderingContext2D, scene: WorldScene): void;
   /** Construção cujo desenho cobre o ponto do mundo; a da frente tem prioridade. */
   pickBuilding(buildings: readonly SceneBuilding[], world: Point): number | null;
-  /** Construção cujo balão de moeda está a até `margin` pixels lógicos do ponto. */
+  /** Construção cujo balão de coleta está a até `margin` pixels lógicos do ponto. */
   pickBubble(buildings: readonly SceneBuilding[], world: Point, margin: number): number | null;
   /** Ponto do mundo no alto do desenho de uma construção. */
   topOf(building: SceneBuilding): Point;
@@ -139,11 +141,20 @@ export function createWorldRenderer(
   const invalidTile = toCanvas(checkerTile('red'));
   const noRoadIcon = toCanvas(ICONS.noRoad);
   const noPeopleIcon = toCanvas(ICONS.noPeople);
-  const bubble = toCanvas(ICONS.coinBubble);
+  const bubble = toCanvas(ICONS.cashBubble);
   const chestImage = toCanvas(ICONS.chest);
   const plusIcon = toCanvas(ICONS.plus);
   // Imagens grandes e pouco usadas: criadas só na primeira compra de terreno.
   let landImages: { option: HTMLCanvasElement; selected: HTMLCanvasElement } | null = null;
+
+  const outlines = new Map<string, HTMLCanvasElement>();
+  /** Contorno da base, um por tamanho, feito na primeira vez que aparece. */
+  const outlineOf = ({ cols, rows }: Area, isDotted: boolean): HTMLCanvasElement => {
+    const key = `${cols}x${rows}:${isDotted}`;
+    const image = outlines.get(key) ?? toCanvas(areaOutline(cols, rows, isDotted));
+    outlines.set(key, image);
+    return image;
+  };
 
   /** Trecho do mundo na tela no último quadro. */
   let shown: { min: Point; max: Point } = { min: { x: 0, y: 0 }, max: { x: 0, y: 0 } };
@@ -284,7 +295,7 @@ export function createWorldRenderer(
     },
 
     draw(context, scene) {
-      const { camera, view, city, buildings, hoverTile, selectedId, preview } = scene;
+      const { camera, view, city, buildings, hoverTile, hoverId, selectedId, preview } = scene;
       const { zoom } = camera;
       const origin = worldOrigin(camera, view);
       shown = visibleWorld(camera, view);
@@ -403,6 +414,11 @@ export function createWorldRenderer(
         drawImage(paintFaded(buildings, left, top, width, height), left, top);
         context.globalAlpha = 1;
       }
+      const drawOutline = (area: Area, isDotted: boolean): void => {
+        const { x, y } = gridToWorld(area.col, area.row);
+        const left = x - area.rows * (TILE_WIDTH / 2) - OUTLINE_MARGIN * 2;
+        drawImage(outlineOf(area, isDotted), left, y - OUTLINE_MARGIN);
+      };
       const solidBuildings = scene.isRoadView ? [] : buildings;
       solidBuildings.forEach((building, index) => {
         drawPassersBy(index);
@@ -410,6 +426,7 @@ export function createWorldRenderer(
         const sprite = spriteOf(building);
         const { x, y } = spritePosition(sprite, area);
         const isSelected = id === selectedId;
+        if (id === hoverId) drawOutline(area, false);
         // O contorno da seleção foi feito para o primeiro quadro.
         const phase = isSelected ? 0 : (Math.floor(scene.frame / 3) + id) % sprite.frames.length;
         const image = sprite.frames[phase] ?? sprite.image;
@@ -427,6 +444,9 @@ export function createWorldRenderer(
         }
       });
       if (!scene.isRoadView) drawPassersBy(-1);
+      // O que o prédio e os vizinhos escondem aparece pontilhado: dá para ver a base inteira.
+      const hovered = solidBuildings.find(({ id }) => id === hoverId);
+      if (hovered) drawOutline(hovered.area, true);
 
       // A luz do dia tinge só o mapa: balões, avisos e a prévia continuam bem visíveis.
       const tint = tintAt(scene.hour);

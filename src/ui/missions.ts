@@ -44,7 +44,7 @@ export function goalText({ kind, target, amount: count }: Goal, catalog: Catalog
 
 function rewardNodes({ coins, gems, xp }: MissionReward): HTMLElement[] {
   return [
-    ...(coins > 0 ? [amount('coin', formatNumber(coins), 'Moedas')] : []),
+    ...(coins > 0 ? [amount('cash', formatNumber(coins), 'Moedas')] : []),
     ...(gems > 0 ? [amount('gem', formatNumber(gems), 'Gemas')] : []),
     ...(xp > 0 ? [el('span', '', `${formatNumber(xp)} XP`)] : []),
   ];

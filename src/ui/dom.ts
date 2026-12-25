@@ -26,7 +26,7 @@ export interface Action {
   readonly run: () => void;
   /** Número em destaque no botão; 0 esconde. Só na barra de ferramentas. */
   readonly badge?: () => number;
-  /** Tecla que faz o mesmo que o botão; a letra aparece nele. */
+  /** Tecla que faz o mesmo que o botão; o número aparece nele. */
   readonly shortcut?: ShortcutId;
   /** Explicação que aparece ao parar o mouse em cima. */
   readonly hint?: string;
@@ -48,8 +48,8 @@ export function button({
   if (hint) element.title = hint;
   if (shortcut) {
     const { letter, digit } = SHORTCUTS[shortcut];
-    const keys = [digit, letter].filter((key) => key !== undefined);
-    element.dataset['key'] = letter;
+    const keys = [digit, letter];
+    element.dataset['key'] = String(digit);
     element.title = `${hint ?? label} (${keys.join(' ou ')})`;
     element.setAttribute('aria-keyshortcuts', keys.join(' '));
   }
@@ -94,7 +94,7 @@ export function buildingPicture({ image, url }: BuildingSprite): HTMLImageElemen
   return cardPicture(image, url);
 }
 
-/** Ícone seguido de texto, como em "moeda 120". */
+/** Ícone seguido de texto, como em "cédulas 120". */
 export function amount(icon: IconName, text: string, label: string): HTMLSpanElement {
   const element = el('span', 'amount', iconImage(icon), text);
   element.title = label;

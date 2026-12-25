@@ -39,7 +39,7 @@ import { createWalkers } from './render/walkers';
 import { createWorldRenderer, type SceneBuilding } from './render/world';
 import { createDebugPanel } from './ui/debug';
 import { openDialog, showFatalError } from './ui/dialogs';
-import { formatNumber, plural } from './ui/format';
+import { formatDuration, formatNumber, plural } from './ui/format';
 import { createHud } from './ui/hud';
 import { createMissions } from './ui/missions';
 import { createToolbar } from './ui/panel';
@@ -49,6 +49,7 @@ import { createShop } from './ui/shop';
 import { installSkin } from './ui/skin';
 import { createSounds, type SoundName } from './ui/sounds';
 import { createToasts } from './ui/toasts';
+import { createTooltip } from './ui/tooltip';
 import { createTutorial } from './ui/tutorial';
 
 /** Velocidade do teclado, em pixels CSS por segundo. */
@@ -138,6 +139,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
 
   const walkers = createWalkers();
   const effects = createEffects();
+  const tooltip = createTooltip(ui);
   /** Quadro das animações ambiente; não anda se o jogador pediu menos movimento. */
   let ambientFrame = 0;
   /** Cor da luz no último desenho, para redesenhar quando ela mudar mesmo sem animação. */
@@ -213,6 +215,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     shop.update();
     missions.update();
     tutorial.update();
+    updateTooltip();
     invalidate();
   }
 
@@ -228,6 +231,29 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
 
   function hoverTile(current: Camera): Tile | null {
     return hover && !editor.preview ? tileAt(current, hover) : null;
+  }
+
+  /** Construção debaixo do mouse, quando um toque nela faria algo. */
+  function hoverBuilding(current: Camera): number | null {
+    const canPick = ['idle', 'sell', 'pick-move'].includes(editor.mode.kind);
+    if (!hover || !canPick || editor.isRoadView) return null;
+    return renderer.pickBuilding(sceneBuildings, worldAt(current, hover));
+  }
+
+  /** Mostra quanto falta para a obra debaixo do mouse terminar. */
+  function updateTooltip(): void {
+    const id = camera && !isDialogOpen() ? hoverBuilding(camera) : null;
+    const building = id === null ? null : findBuilding(game.city, id);
+    const left = (building?.buildEndsAt ?? 0) - game.now();
+    if (!hover || !building || left <= 0) {
+      tooltip.hide();
+      return;
+    }
+    const ratio = canvas.clientWidth / canvas.width;
+    const { name } = getBuildingDef(catalog, building.defId);
+    tooltip.show(hover.x * ratio, hover.y * ratio, name, [
+      `Em obra: faltam ${formatDuration(left)}`,
+    ]);
   }
 
   /** Quanto falta, em pixels do mundo, para algo de `size` pixels ter o tamanho de um dedo. */
@@ -285,6 +311,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     camera = next;
     // O mapa andou debaixo do mouse parado.
     collectUnderMouse();
+    updateTooltip();
     invalidate();
   }
 
@@ -313,12 +340,15 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     const { mode, preview } = editor;
     const selectedId =
       mode.kind === 'idle' ? mode.selectedId : mode.kind === 'sell' ? mode.pendingId : null;
+    const hoverId = hoverBuilding(camera);
     renderer.draw(context, {
       camera,
       view,
       city: shownCity(),
       buildings: sceneBuildings,
-      hoverTile: hoverTile(camera),
+      // Sobre uma construção, o destaque é a base dela, e não um tile só.
+      hoverTile: hoverId === null ? hoverTile(camera) : null,
+      hoverId,
       selectedId,
       frame: ambientFrame,
       walkers: walkers.sprites,
@@ -583,12 +613,15 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     },
     onHover(position, isPressed) {
       const before = camera && hoverTile(camera);
+      const beforeId = camera && hoverBuilding(camera);
       const from = hover ?? position;
       hover = position;
       if (!isPressed) collectUnderMouse(from);
       const after = camera && hoverTile(camera);
-      // Mover o mouse dentro do mesmo tile não muda nada na tela.
-      if (before?.col !== after?.col || before?.row !== after?.row) invalidate();
+      updateTooltip();
+      // Mover o mouse dentro do mesmo tile ou da mesma construção não muda nada na tela.
+      const isSameTile = before?.col === after?.col && before?.row === after?.row;
+      if (!isSameTile || beforeId !== (camera && hoverBuilding(camera))) invalidate();
     },
     onPinch(center, scale, isStart) {
       updateCamera((current) => {
@@ -619,6 +652,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     hud.update();
     // Algo pode ter ficado pronto debaixo do mouse parado.
     collectUnderMouse();
+    updateTooltip();
   }
   window.setInterval(() => {
     if (!document.hidden) update();

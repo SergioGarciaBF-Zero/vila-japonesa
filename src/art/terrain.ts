@@ -193,6 +193,31 @@ export function outlineTile(color: ColorName): PixelImage {
   return paintTile((a, b) => (Math.min(a, b, 16 - a, 16 - b) < 1 ? color : null));
 }
 
+/** Folga em volta do contorno da base, para a linha passar por fora do terreno. */
+export const OUTLINE_MARGIN = 2;
+
+/**
+ * Contorno da base de uma construção. `isDotted` deixa falhas: serve para o trecho que passa por
+ * trás do prédio, visto através dele.
+ */
+export function areaOutline(cols: number, rows: number, isDotted: boolean): PixelImage {
+  const width = (cols + rows) * 16 + OUTLINE_MARGIN * 4;
+  const height = (cols + rows) * 8 + OUTLINE_MARGIN * 2;
+  const data = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const { col, row } = worldToGridExact(
+        x + 0.5 - rows * 16 - OUTLINE_MARGIN * 2,
+        y + 0.5 - OUTLINE_MARGIN,
+      );
+      const border = Math.min(col, row, cols - col, rows - row) * 16;
+      if (border < -2 || border >= 1 || (isDotted && x % 6 >= 3)) continue;
+      data[y * width + x] = colorIndex(border < -1 ? 'ink' : 'white');
+    }
+  }
+  return { width, height, data };
+}
+
 /**
  * Losango grande, do tamanho de `side` x `side` tiles, com borda tracejada e, se `hasDots`,
  * pontos no meio. Marca os blocos de terra à venda.

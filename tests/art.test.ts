@@ -6,7 +6,7 @@ import { pixelText } from '../src/art/pixel-font';
 import { MATERIALS, PALETTE } from '../src/art/palette';
 import { colorIndex, type PixelImage } from '../src/art/raster';
 import { AROUND, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreTile } from '../src/art/sea';
-import { grassTile, roadPicture, roadTile } from '../src/art/terrain';
+import { areaOutline, grassTile, roadPicture, roadTile } from '../src/art/terrain';
 import rawBuildings from '../src/data/buildings.json';
 import { getBuildingDef } from '../src/game/catalog';
 import { testCatalog, testData } from './helpers';
@@ -239,5 +239,38 @@ describe('moradores', () => {
       expect(rowsOf(left)).toEqual(rowsOf(right).map((row) => row.reverse()));
       expect(left.data).not.toEqual(right.data);
     }
+  });
+});
+
+describe('contorno da base', () => {
+  it.each([
+    [1, 1],
+    [2, 2],
+    [4, 3],
+    [4, 1],
+  ])('dá a volta inteira em uma área de %ix%i, sem falhas', (cols, rows) => {
+    const image = areaOutline(cols, rows, false);
+    const { width, height } = image;
+    // Anda pelos pixels vazios a partir do meio: se a linha tiver um furo, chega à borda da imagem.
+    const middle = Math.floor(height / 2) * width + Math.floor(width / 2);
+    const seen = new Set([middle]);
+    for (const i of seen) {
+      const x = i % width;
+      const y = Math.floor(i / width);
+      expect(x > 0 && y > 0 && x < width - 1 && y < height - 1).toBe(true);
+      for (const next of [i - 1, i + 1, i - width, i + width]) {
+        if (image.data[next] === 0) seen.add(next);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(cols * rows * 100);
+  });
+
+  it('tracejado, tem só parte da mesma linha', () => {
+    const solid = areaOutline(3, 2, false);
+    const dotted = areaOutline(3, 2, true);
+    const count = (image: PixelImage): number => image.data.filter((color) => color !== 0).length;
+    expect(dotted.data.every((color, i) => color === 0 || color === solid.data[i])).toBe(true);
+    expect(count(dotted)).toBeGreaterThan(count(solid) * 0.4);
+    expect(count(dotted)).toBeLessThan(count(solid) * 0.6);
   });
 });

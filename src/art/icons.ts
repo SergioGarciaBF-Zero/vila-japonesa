@@ -57,16 +57,28 @@ function stack(base: PixelImage, top: PixelImage, x: number, y: number): PixelIm
   return { ...base, data };
 }
 
-const coin = draw(
-  '..kkkkk..',
-  '.kyyyyYk.',
-  'kywyyyYYk',
-  'kyyyaYYak',
-  'kyyyaYYak',
-  'kyyyaYYak',
-  'kyyYYYYak',
-  '.kYYYaak.',
-  '..kkkkk..',
+/** Cédula de dinheiro. */
+const note = draw(
+  'kkkkkkkkkkk',
+  'knnnnnnnnNk',
+  'knMnwwwnMNk',
+  'knnwwMwwnNk',
+  'knMnwwwnMNk',
+  'knNNNNNNNNk',
+  'kkkkkkkkkkk',
+);
+
+/** Duas cédulas, uma sobre a outra: o símbolo das moedas do jogo. */
+const cash = draw(
+  '..kkkkkkkkkkk',
+  '..kNNNNNNNNMk',
+  'kkkkkkkkkkkMk',
+  'knnnnnnnnNkMk',
+  'knMnwwwnMNkMk',
+  'knnwwMwwnNkMk',
+  'knMnwwwnMNkkk',
+  'knNNNNNNNNk..',
+  'kkkkkkkkkkk..',
 );
 
 const person = draw(
@@ -101,7 +113,7 @@ const bubble = draw(
 );
 
 export const ICONS = {
-  coin,
+  cash,
   gem: draw(
     '..kkkkk..',
     '.kgwgbbk.',
@@ -391,7 +403,7 @@ export const ICONS = {
     '.kkkkSkkkk.',
     '....kkk....',
   ),
-  coinBubble: stack(bubble, coin, 3, 2),
+  cashBubble: stack(bubble, note, 2, 3),
 } as const;
 
 export type IconName = keyof typeof ICONS;

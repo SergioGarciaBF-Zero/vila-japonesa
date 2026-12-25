@@ -111,7 +111,7 @@ Regra: `game/` e `iso/` são funções puras, testáveis, sem acesso ao DOM. `re
 - 3 tons por material (luz, base, sombra); sem degradês suaves, sem textura realista
 - Paleta fixa de 32 cores em `art/palette.ts`; nenhuma cor fora dela
 - Cada construção deve ser reconhecível pela silhueta e por um detalhe marcante
-- Animações de 2 a 4 quadros: fumaça, água, bandeiras, moedas, poeira de obra
+- Animações de 2 a 4 quadros: fumaça, água, bandeiras, balões de coleta, poeira de obra
 - Vida na cidade: pessoas e carros pequenos andando pelas ruas
 - A animação de fundo roda a 10 quadros por segundo e para com a aba oculta ou com "menos movimento" ligado no aparelho
 - Moradores olham para onde andam (quatro direções) e dão meia-volta no fim da rua
@@ -164,6 +164,7 @@ As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela).
 
 ## 8. Economia
 ### Moedas
+- O símbolo das moedas são cédulas verdes (`cash` em `art/icons.ts`); nos textos, o nome continua Moedas.
 - **Moedas**: rendimento das construções, coletas e missões. Usadas em construções e expansões.
 - **Gemas**: +3 por nível, recompensa diária (1 a 5), missões especiais, baú raro na cidade (no máximo 3 por dia). Usadas para acelerar obras (1 gema a cada 5 min restantes, arredondando para cima), construções exclusivas e expansões grandes.
 - Sem compras com dinheiro real.
@@ -177,7 +178,7 @@ Início: 1.000 moedas, 10 gemas, nível 1.
 - É só visual: não muda rendimento, obras, missões nem a recompensa diária, que segue o calendário do aparelho.
 
 ### Regras de rendimento
-- Cada construção pronta inicia um ciclo. Ao terminar, surge um balão de moeda.
+- Cada construção pronta inicia um ciclo. Ao terminar, surge um balão com uma cédula.
 - Guarda **um** ciclo pendente. O próximo só começa após a coleta.
 - Toque coleta; arrastar sobre vários balões coleta em sequência.
 - Tempo calculado por `timestamp` salvo, então funciona com o jogo fechado.
@@ -460,8 +461,8 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 ## 12. Interface e controles
 - Topo: moedas, nível e barra de XP com o valor escrito (XP atual/XP para o próximo nível), gemas, população livre/total, relógio da cidade com ícone e nome da fase (de 10 em 10 minutos; o número do dia aparece ao parar o mouse em cima)
 - Canto superior direito: engrenagem dos Ajustes
-- Base, na ordem dos números do teclado: Construir, Vender, Mover, Missões. Com mouse, cada botão mostra a letra da sua tecla; em telas de toque, a letra não aparece
-- Canto inferior direito: Coletar (só com mouse), Ver ruas e Ocultar
+- Base, na ordem dos números do teclado: Construir, Vender, Mover, Missões. Todos têm o mesmo tamanho. Com mouse, cada botão mostra o número da sua tecla; em telas de toque, o número não aparece
+- Canto inferior direito: Coletar (só com mouse), Ver ruas e Ocultar, com os números 5, 6 e 7 e o mesmo tamanho dos botões da base
 - Loja com abas Casas, Empreendimentos, Decoração, Ruas, Expansão e Ilhas; todo cartão tem uma imagem do item
 - A janela da loja tem **sempre o mesmo tamanho**, em qualquer aba; só a lista rola. Nela cabem duas linhas de cartões da mesma altura, e a rolagem para sempre em linha cheia: cada clique da roda do mouse anda uma linha. Em telas largas e baixas, a imagem fica ao lado do texto. "Fechar" fica no alto, à direita
 - Os textos dos cartões são curtos, para caber: rendimento e ciclo ("+61.000 / 3h"), habitantes com o ícone de pessoa ("+235" ou "Exige 110"). O que falta aparece em vermelho, e o nível exigido, em um selo sobre a imagem. A frase inteira aparece ao parar o mouse em cima
@@ -472,9 +473,11 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Números sempre completos, com pontos (1.234.567), sem abreviação
 - Tutorial curto: construir casa, abrir rua, coletar, construir comércio. O passo é deduzido do estado da cidade, dá para pular, e quem já tem cidade não o vê
 - O jogo pode ser instalado e abre sem internet: o build gera um `sw.js` que guarda todos os arquivos e troca tudo a cada versão nova
-- **Ver ruas** (botão no canto ou tecla R): as construções ficam meio transparentes e o toque passa por elas até o chão. Os balões somem; só o aviso de "sem rua" continua. Dá para traçar e vender ruas e construir; escolher Mover volta à visão normal. Não é salvo
-- **Coletar ao passar o mouse** (botão Coletar ou tecla F): ligado, o mouse coleta tudo o que estiver pronto por onde passar, sem clicar; parado sobre uma construção, coleta quando ela ficar pronta. Não age com uma ferramenta ativa, na visão das ruas ou com uma janela aberta. Fica salvo
-- **Ver ou ocultar botões** (botão Ocultar ou tecla O): somem a barra, a engrenagem, Presente, Ilha, Coletar e Ver ruas. Ficam os contadores, o painel do que está em andamento e o botão Mostrar, que é o único jeito de voltar em telas de toque. As teclas continuam valendo. Fica salvo
+- **Tempo de construção ao passar o mouse**: na loja, um balão ao lado do cartão diz quanto a obra leva (ou que fica pronta na hora), com o rendimento e os habitantes por extenso. No mapa, sobre uma obra, diz quanto falta. Em `ui/tooltip.ts`
+- **Contorno ao passar o mouse**: a construção ou decoração sob o mouse tem toda a área da base contornada, com linha cheia onde o chão aparece e tracejada onde o prédio a esconde. Vale também com Vender e Mover ligados; na visão das ruas, não
+- **Ver ruas** (botão no canto, tecla 6 ou R): as construções ficam meio transparentes e o toque passa por elas até o chão. Os balões somem; só o aviso de "sem rua" continua. Dá para traçar e vender ruas e construir; escolher Mover volta à visão normal. Não é salvo
+- **Coletar ao passar o mouse** (botão Coletar, tecla 5 ou F): ligado, o mouse coleta tudo o que estiver pronto por onde passar, sem clicar; parado sobre uma construção, coleta quando ela ficar pronta. Não age com uma ferramenta ativa, na visão das ruas ou com uma janela aberta. Fica salvo
+- **Ver ou ocultar botões** (botão Ocultar, tecla 7 ou O): somem a barra, a engrenagem, Presente, Ilha, Coletar e Ver ruas. Ficam os contadores, o painel do que está em andamento e o botão Mostrar, que é o único jeito de voltar em telas de toque. As teclas continuam valendo. Fica salvo
 - Teclado (as teclas ficam em `core/shortcuts.ts`; com uma janela aberta, só Esc funciona, e fecha a janela):
 
 | Tecla | Ação |
@@ -485,9 +488,9 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 | 2 ou V | liga ou desliga Vender |
 | 3 ou B | liga ou desliga Mover |
 | 4 ou N | abre as Missões |
-| F | liga ou desliga a coleta ao passar o mouse |
-| R | mostra as ruas |
-| O | mostra ou oculta os botões |
+| 5 ou F | liga ou desliga a coleta ao passar o mouse |
+| 6 ou R | mostra as ruas |
+| 7 ou O | mostra ou oculta os botões |
 | Enter | confirma |
 | Esc | larga a ferramenta ou a seleção; sem nada em andamento, abre os Ajustes |
 

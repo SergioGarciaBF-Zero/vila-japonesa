@@ -3,10 +3,10 @@ export type ShortcutId =
   'build' | 'sell' | 'move' | 'missions' | 'roads' | 'hover-collect' | 'buttons';
 
 export interface Shortcut {
-  /** Letra mostrada no botão. */
+  /** Número mostrado no botão, na ordem em que eles aparecem na tela. */
+  readonly digit: number;
+  /** Letra com o mesmo efeito. */
   readonly letter: string;
-  /** Número com o mesmo efeito, na ordem da barra de ferramentas. */
-  readonly digit?: number;
 }
 
 export const SHORTCUTS: Readonly<Record<ShortcutId, Shortcut>> = {
@@ -14,20 +14,16 @@ export const SHORTCUTS: Readonly<Record<ShortcutId, Shortcut>> = {
   sell: { letter: 'V', digit: 2 },
   move: { letter: 'B', digit: 3 },
   missions: { letter: 'N', digit: 4 },
-  roads: { letter: 'R' },
-  'hover-collect': { letter: 'F' },
-  buttons: { letter: 'O' },
+  'hover-collect': { letter: 'F', digit: 5 },
+  roads: { letter: 'R', digit: 6 },
+  buttons: { letter: 'O', digit: 7 },
 };
 
 const BY_CODE: ReadonlyMap<string, ShortcutId> = new Map<string, ShortcutId>(
   (Object.entries(SHORTCUTS) as [ShortcutId, Shortcut][]).flatMap(([id, { letter, digit }]) => [
     [`Key${letter}`, id] as const,
-    ...(digit === undefined
-      ? []
-      : ([
-          [`Digit${digit}`, id],
-          [`Numpad${digit}`, id],
-        ] as const)),
+    [`Digit${digit}`, id] as const,
+    [`Numpad${digit}`, id] as const,
   ]),
 );
 

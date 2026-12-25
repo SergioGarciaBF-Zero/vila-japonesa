@@ -180,7 +180,7 @@ export function createToolbar(
       const cost = upgradeCost(def, building.stars);
       list.push({
         label: `Melhorar (${formatNumber(cost.coins || cost.gems)})`,
-        icon: cost.coins > 0 ? 'coin' : 'gem',
+        icon: cost.coins > 0 ? 'cash' : 'gem',
         style: 'primary',
         isDisabled: !canPay(game.state, cost),
         run: () => {

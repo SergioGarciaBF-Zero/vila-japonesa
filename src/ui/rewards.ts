@@ -34,7 +34,7 @@ export function showLevelUp(
         'Você ganhou ',
         amount('gem', formatNumber(reward.gems), 'Gemas'),
         reward.coins > 0 && ' e ',
-        reward.coins > 0 && amount('coin', formatNumber(reward.coins), 'Moedas'),
+        reward.coins > 0 && amount('cash', formatNumber(reward.coins), 'Moedas'),
       ),
       ...(pictures.length > 0
         ? [el('p', '', 'Novidades na loja:'), el('div', 'unlocked-list', ...pictures)]

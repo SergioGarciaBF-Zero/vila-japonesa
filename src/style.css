@@ -285,7 +285,6 @@ body {
 
 .tools {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: calc(1 * var(--px));
   max-width: 100%;
@@ -301,12 +300,18 @@ body {
   padding: 0 calc(4 * var(--px));
 }
 
-/* Ícone em cima do nome. */
+/* Ícone em cima do nome. Todos do mesmo tamanho; só encolhem juntos se a tela for estreita. */
 .switches .button,
 .tools .button {
+  flex: 0 1 auto;
+  /* 20: os espaços da tela, a moldura e as frestas entre os quatro botões. */
+  width: min(calc(46 * var(--px)), calc((100vw - 20 * var(--px)) / 4));
   flex-direction: column;
   gap: 0;
-  padding: calc(1 * var(--px)) calc(1 * var(--px)) 0;
+  min-width: 44px;
+  height: max(calc(32 * var(--px)), 44px);
+  padding: calc(1 * var(--px)) 0 0;
+  white-space: nowrap;
 }
 
 .button[aria-pressed='true'],
@@ -734,7 +739,7 @@ body {
   position: relative;
 }
 
-/* A letra do teclado, como uma teclinha ao lado do ícone. Só para quem usa mouse. */
+/* O número do teclado, como uma teclinha ao lado do ícone. Só para quem usa mouse. */
 @media (hover: hover) and (pointer: fine) {
   .button[data-key]::before {
     content: attr(data-key);
@@ -811,7 +816,7 @@ body {
 }
 
 /* Com mouse são três botões, e só cabem ao lado da barra em telas mais largas. */
-@media (width >= 880px), (width >= 700px) and (hover: none) {
+@media (width >= 980px), (width >= 780px) and (hover: none) {
   .switches {
     position: absolute;
     right: max(var(--gap), env(safe-area-inset-right));
@@ -829,6 +834,26 @@ body {
 
 .hide-buttons #hud {
   padding-left: 0;
+}
+
+/* Balão que acompanha o mouse. O navegador já o esconde quando fechado. */
+.tooltip {
+  --frame: var(--frame-box-cream);
+  inset: auto;
+  max-width: calc(170 * var(--px));
+  margin: 0;
+  padding: 0 calc(2 * var(--px));
+  border: calc(4 * var(--px)) solid transparent;
+  border-image: var(--frame) calc(4 * var(--scale)) fill;
+  background: linear-gradient(var(--cream-light), var(--cream-light)) center /
+    calc(100% - 4 * var(--px)) calc(100% - 4 * var(--px)) no-repeat border-box;
+  color: var(--ink);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tooltip > * {
+  display: block;
 }
 
 /* Barra de rolagem de madeira. O Firefox só aceita cores. */

@@ -46,7 +46,7 @@ export function createHud(
   gift.classList.add('gift');
   const island = button({ label: 'Ilha 1', run: openIslands });
   island.classList.add('gift');
-  const coins = createCounter('coin', 'Moedas');
+  const coins = createCounter('cash', 'Moedas');
   const gems = createCounter('gem', 'Gemas');
   const people = createCounter('person', 'Habitantes livres / total');
   const time = el('span', 'counter-value');
