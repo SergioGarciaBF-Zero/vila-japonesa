@@ -115,14 +115,14 @@ Regra: `game/` e `iso/` são funções puras, testáveis, sem acesso ao DOM. `re
 - A animação de fundo roda a 10 quadros por segundo e para com a aba oculta ou com "menos movimento" ligado no aparelho
 - Moradores olham para onde andam (quatro direções) e dão meia-volta no fim da rua
 - Moradores andam só na calçada, contornando os quarteirões; nunca pisam no asfalto nem atravessam a rua
-- Carros têm frente e traseira em quatro direções e ficam sempre no asfalto. Na tela, no máximo o cabelo de um morador na calçada da frente passa sobre a lateral do carro (um teste mede isso)
+- Carros têm frente e traseira em quatro direções e ficam sempre no asfalto. Na tela, em geral só o cabelo de um morador na calçada da frente passa sobre a lateral do carro (um teste mede isso); quando dois carros se cruzam na rua simples, pode ser mais, por um instante
 
 ### Ruas e trânsito
 As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela). É só enfeite: não muda a economia nem entra no save.
-- Rua sozinha é simples e estreita, sem linhas. Os carros usam os dois sentidos, mas um sentido de cada vez em cada trecho; rua sem saída recebe um carro por vez.
+- Rua sozinha é simples e estreita, sem linhas. Os carros andam pelo centro, nos dois sentidos; quando dois se encontram, cada um encosta na sua direita e eles passam lado a lado. Nas esquinas, um carro por vez.
 - **Duas ruas lado a lado, por pelo menos 2 tiles, viram uma rua de mão dupla**: trânsito pela direita, linha amarela no meio e calçada só por fora. Com 3 ou mais, há várias faixas por sentido, separadas por tracejado claro. Isso vale também para ruas já feitas e se desfaz ao vender uma delas.
 - Cruzamentos não têm linhas. No fim da rua dupla, o carro volta pela outra faixa.
-- Cada carro reserva o tile para onde vai, então dois nunca se tocam. Se um ficar preso por 6 s, some e outro aparece em outro lugar.
+- Cada carro reserva o tile para onde vai (na rua simples, a metade do seu sentido), então dois nunca se tocam. Se um ficar preso por 6 s, some e outro aparece em outro lugar.
 
 ### Luz do dia
 - A cor da luz (`art/daylight.ts`) multiplica o mapa inteiro e muda aos poucos, conforme a hora da cidade. É a única exceção à paleta: os sprites não mudam.

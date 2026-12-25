@@ -35,16 +35,8 @@ export interface RoadTile {
   readonly tile: Tile;
   /** Sentido obrigatório em cada eixo; 0 quando o tile não faz parte de uma rua dupla. */
   readonly lane: Readonly<Record<Axis, Sign>>;
-  /** Trecho simples a que pertence, ou `null` em cruzamentos e ruas duplas. */
-  readonly corridor: Corridor | null;
-}
-
-/** Trecho de rua simples, sem cruzamentos. Os carros passam em um sentido de cada vez. */
-export interface Corridor {
-  /** Tiles em ordem, de uma ponta à outra. */
-  readonly keys: readonly string[];
-  /** Sem saída, ou curto demais para dois: cabe um carro só. */
-  readonly isExclusive: boolean;
+  /** Eixo de uma rua simples reta, onde dois carros passam lado a lado; `null` nos outros. */
+  readonly narrow: Axis | null;
 }
 
 export type RoadNetwork = ReadonlyMap<string, RoadTile>;
@@ -69,10 +61,10 @@ function measureRuns(roads: ReadonlySet<string>, axis: Axis): Map<string, readon
 }
 
 /**
- * Descobre as ruas duplas, os sentidos e os trechos simples.
+ * Descobre as ruas duplas, os sentidos e as ruas estreitas.
  *
  * Duas ruas lado a lado viram uma de mão dupla, com trânsito pela direita. Uma rua sozinha
- * é estreita: os carros vão e voltam, mas nunca nos dois sentidos ao mesmo tempo.
+ * é estreita: os carros andam pelo centro e encostam na direita para passar um pelo outro.
  */
 export function buildRoadNetwork(roads: ReadonlySet<string>): RoadNetwork {
   const runs = { col: measureRuns(roads, 'col'), row: measureRuns(roads, 'row') };
@@ -122,55 +114,19 @@ export function buildRoadNetwork(roads: ReadonlySet<string>): RoadNetwork {
     lanes.set(key, { col: laneOf(tile, 'col'), row: laneOf(tile, 'row') });
   }
 
-  const isSimple = (key: string): boolean => {
-    const lane = lanes.get(key);
-    if (!lane || lane.col !== 0 || lane.row !== 0) return false;
-    return STEPS.filter((step) => has(neighbor(parseTileKey(key), step))).length <= 2;
+  /** Rua simples que só continua para a frente e para trás. */
+  const narrowAxis = (tile: Tile, lane: Record<Axis, Sign>): Axis | null => {
+    if (lane.col !== 0 || lane.row !== 0) return null;
+    const axes = new Set(STEPS.filter((step) => has(neighbor(tile, step))).map(axisOf));
+    return axes.size === 1 ? ([...axes][0] ?? null) : null;
   };
-  const corridors = findCorridors(roads, isSimple);
 
   return new Map(
-    [...lanes].map(([key, lane]) => [
-      key,
-      { key, tile: parseTileKey(key), lane, corridor: corridors.get(key) ?? null },
-    ]),
+    [...lanes].map(([key, lane]) => {
+      const tile = parseTileKey(key);
+      return [key, { key, tile, lane, narrow: narrowAxis(tile, lane) }];
+    }),
   );
-}
-
-function findCorridors(
-  roads: ReadonlySet<string>,
-  isSimple: (key: string) => boolean,
-): Map<string, Corridor> {
-  const found = new Map<string, Corridor>();
-  const around = (key: string): string[] =>
-    STEPS.map((step) => neighbor(parseTileKey(key), step))
-      .map(({ col, row }) => tileKey(col, row))
-      .filter((other) => roads.has(other));
-
-  const walk = (start: string): void => {
-    const keys = [start];
-    const seen = new Set(keys);
-    for (;;) {
-      const last = keys.at(-1) ?? start;
-      const next = around(last).find((key) => isSimple(key) && !seen.has(key));
-      if (next === undefined) break;
-      keys.push(next);
-      seen.add(next);
-    }
-    // Saídas para cruzamentos ou ruas duplas. Um anel fechado não tem nenhuma, nem precisa.
-    const exits = keys.flatMap((key) => around(key).filter((other) => !isSimple(other))).length;
-    const isRing = keys.length > 2 && around(start).length === 2 && exits === 0;
-    const corridor = { keys, isExclusive: !isRing && (exits < 2 || keys.length < 2) };
-    for (const key of keys) found.set(key, corridor);
-  };
-
-  // Primeiro a partir das pontas; o que sobrar são anéis.
-  for (const key of roads) {
-    if (!isSimple(key) || found.has(key)) continue;
-    if (around(key).filter(isSimple).length < 2) walk(key);
-  }
-  for (const key of roads) if (isSimple(key) && !found.has(key)) walk(key);
-  return found;
 }
 
 /** Medidas da rua dentro de um tile, em frações dele. */
@@ -197,6 +153,13 @@ export function lanePosition(network: RoadNetwork, { tile, lane }: RoadTile, axi
   // Mais perto da linha do meio, mas ainda dentro do asfalto de uma rua simples: assim o carro
   // não sobe na calçada onde a rua dupla afina.
   return hasAfter ? 10 / 16 : 6 / 16;
+}
+
+/** Onde fica quem encosta na direita para deixar outro passar em uma rua estreita. */
+export function passingPosition(heading: Step): number {
+  // Mão direita, como nas ruas duplas: veja `laneOf`.
+  const isBack = axisOf(heading) === 'col' ? signOf(heading) < 0 : signOf(heading) > 0;
+  return isBack ? 6 / 16 : 10 / 16;
 }
 
 /**

@@ -187,8 +187,8 @@ describe('trânsito', () => {
       }
     }
     expect([...problems]).toEqual([]);
-    // Ninguém fica preso: os carros conhecem boa parte da cidade.
-    expect(visited.size).toBeGreaterThan(roads.size * 0.5);
+    // Ninguém fica preso: os carros conhecem boa parte da cidade. Ruas soltas podem ficar vazias.
+    expect(visited.size).toBeGreaterThan(roads.size * 0.4);
   });
 
   it.each([
@@ -210,6 +210,31 @@ describe('trânsito', () => {
     }
     // Um morador tem mais de 40 pontos: no pior caso, só o cabelo passa na frente do carro.
     expect(worst).toBeLessThanOrEqual(15);
+  });
+
+  it('em ruas simples movimentadas, os carros dobram as esquinas em vez de travar', () => {
+    const branch = '..#...#...#...#...#..';
+    const branches = [branch, branch, branch, branch];
+    const roads = roadsFrom(...branches, '#'.repeat(21), ...branches);
+    // Com tantos tipos, cada carro tem o seu e dá para segui-lo.
+    const traffic = createTraffic(1_000_000, seededRandom(3));
+    let last = new Map<number, Walker>();
+    let turns = 0;
+    let vanished = 0;
+    for (let i = 0; i < 3000; i++) {
+      traffic.step(roads, 5000, 0.1);
+      const cars = traffic.walkers().filter(({ isCar }) => isCar);
+      const now = new Map(cars.map((car) => [car.kind, car]));
+      for (const [kind, before] of last) {
+        const after = now.get(kind);
+        if (!after) vanished++;
+        else if ((before.heading.col === 0) !== (after.heading.col === 0)) turns++;
+      }
+      last = now;
+    }
+    expect(last.size).toBeGreaterThan(5);
+    expect(turns).toBeGreaterThan(150);
+    expect(vanished).toBeLessThan(5);
   });
 
   it('os carros respeitam o sentido das ruas duplas', () => {

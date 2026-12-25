@@ -2,14 +2,18 @@ import { gridToWorld, parseTileKey, tileKey, type Tile } from '../iso/coords';
 import {
   axisOf,
   buildRoadNetwork,
+  crossAxis,
   hasSidewalk,
   isSameStep,
   lanePosition,
   neighbor,
   nextFootpath,
+  passingPosition,
+  reverse,
   roadExits,
   signOf,
   STEPS,
+  type Axis,
   type Footpath,
   type RoadNetwork,
   type RoadTile,
@@ -28,15 +32,14 @@ interface Car {
   readonly kind: number;
   /** Tiles por segundo. */
   readonly speed: number;
+  /** Posição do centro, em tiles. */
+  readonly at: Record<Axis, number>;
   from: RoadTile;
   /** `null` enquanto espera a vez. */
   to: RoadTile | null;
   heading: Step;
-  progress: number;
   /** Segundos parado. */
   waited: number;
-  /** Sentido dentro de um trecho simples. */
-  way: Sign;
 }
 
 interface Resident {
@@ -56,6 +59,11 @@ const TILES_PER_CAR = 7;
 /** Segundos parado até aceitar voltar pela outra faixa e, sem jeito, até sair da rua. */
 const PATIENCE = 1.5;
 const MAX_WAIT = 6;
+/** A que distância, em tiles, dois carros de frente encostam para passar um pelo outro. */
+const MEETING_AHEAD = 1.8;
+const MEETING_BEHIND = 0.5;
+/** Tiles por segundo ao mudar de lado. */
+const SIDE_SPEED = 0.8;
 /** Quem vai e quem vem pela mesma calçada passam lado a lado. */
 const INSETS = [0.8 / 16, 1.5 / 16] as const;
 
@@ -70,7 +78,8 @@ export interface Traffic {
  * Moradores e carros que passeiam pela cidade. São só enfeite: não entram no save.
  *
  * Os moradores contornam os quarteirões pela calçada e nunca atravessam a rua. Cada carro
- * reserva o tile para onde vai, então dois carros nunca ocupam o mesmo lugar.
+ * reserva o tile para onde vai, então dois carros nunca ocupam o mesmo lugar. Só nas ruas
+ * estreitas cabem dois, um em cada sentido.
  */
 export function createTraffic(kinds: number, random: () => number = Math.random): Traffic {
   let roads: ReadonlySet<string> = new Set();
@@ -93,102 +102,108 @@ export function createTraffic(kinds: number, random: () => number = Math.random)
       const from = network.get(car.from.key);
       const to = car.to && network.get(car.to.key);
       if (!from || to === undefined) continue;
-      const wrongWay =
-        to !== null &&
-        !roadExits(network, from, car.heading, true).some((step) => isSameStep(step, car.heading));
-      const moved = { ...car, from, to, way: 0 as Sign };
-      if (wrongWay || isTaken(from, moved) || (to && isTaken(to, moved))) continue;
-      moved.way = wayOf(moved);
-      if (canEnterCorridor(moved, to ?? from, moved.way)) cars.push(moved);
+      const canGoOn =
+        to === null ||
+        roadExits(network, from, car.heading, true).some((step) => isSameStep(step, car.heading));
+      if (!canGoOn || isTaken(from, car.heading) || (to && isTaken(to, car.heading))) continue;
+      cars.push(Object.assign(car, { from, to }));
     }
   };
 
-  const isTaken = (tile: RoadTile, self: Car | null): boolean =>
-    cars.some(
-      (car) => car !== self && (car.from.key === tile.key || (car.to && car.to.key === tile.key)),
-    );
-
-  /** Sentido de quem vai de `from` para `to`, dentro do trecho simples em que ele está. */
-  const wayOf = ({ from, to, way }: Pick<Car, 'from' | 'to' | 'way'>): Sign => {
-    const corridor = to?.corridor ?? from.corridor;
-    if (!corridor) return 0;
-    const last = corridor.keys.length - 1;
-    const start = corridor.keys.indexOf(from.key);
-    const end = to ? corridor.keys.indexOf(to.key) : -1;
-    if (!to || last === 0) return way;
-    if (start < 0) return end === 0 ? 1 : -1;
-    if (end < 0) return start === 0 ? -1 : 1;
-    // Em um anel fechado, o último tile encosta no primeiro.
-    const isWrap = Math.abs(end - start) > 1;
-    return end > start !== isWrap ? 1 : -1;
-  };
-
-  const canEnterCorridor = (self: Car | null, target: RoadTile, way: Sign): boolean => {
-    const { corridor } = target;
-    if (!corridor) return true;
-    return cars.every((car) => {
-      if (car === self) return true;
-      if (car.from.corridor !== corridor && car.to?.corridor !== corridor) return true;
-      return !corridor.isExclusive && car.way === way;
+  /**
+   * Já há alguém no lugar de quem passa por `tile` indo para `heading`. Cada tile recebe um
+   * carro; em uma rua estreita, um em cada sentido.
+   */
+  const isTaken = (tile: RoadTile, heading: Step, self: Car | null = null): boolean =>
+    cars.some((car) => {
+      if (car === self || (car.from.key !== tile.key && car.to?.key !== tile.key)) return false;
+      return tile.narrow === null || isSameStep(car.heading, heading);
     });
-  };
 
   /** Tenta sair do lugar. Devolve `false` se não há para onde ir agora. */
   const depart = (car: Car): boolean => {
-    const options = roadExits(network, car.from, car.heading, car.waited > PATIENCE).filter(
-      (step) => {
-        const { col, row } = neighbor(car.from.tile, step);
-        const to = network.get(tileKey(col, row));
-        if (!to || isTaken(to, car)) return false;
-        return canEnterCorridor(car, to, wayOf({ from: car.from, to, way: car.way }));
-      },
+    const target = (step: Step): RoadTile | undefined => {
+      const { col, row } = neighbor(car.from.tile, step);
+      return network.get(tileKey(col, row));
+    };
+    const step = pick(
+      roadExits(network, car.from, car.heading, car.waited > PATIENCE).filter((option) => {
+        const to = target(option);
+        return to && !isTaken(to, option, car) && !isTaken(car.from, option, car);
+      }),
     );
-    const step = pick(options);
     if (!step) return false;
-    const { col, row } = neighbor(car.from.tile, step);
-    car.to = network.get(tileKey(col, row)) ?? null;
+    car.to = target(step) ?? null;
     car.heading = step;
-    car.way = wayOf(car);
     car.waited = 0;
     return true;
   };
 
-  /** Ponto do tile por onde os carros passam. */
-  const anchorOf = (road: RoadTile): Tile => ({
-    col: road.tile.col + lanePosition(network, road, 'row'),
-    row: road.tile.row + lanePosition(network, road, 'col'),
-  });
+  /** Ponto por onde os carros passam em um tile, em um dos eixos do mapa. */
+  const anchorOf = (road: RoadTile, axis: Axis): number =>
+    road.tile[axis] + lanePosition(network, road, crossAxis(axis));
+
+  /** Outro carro vem de frente na mesma rua, ou ainda está passando ao lado. */
+  const isMeeting = (car: Car): boolean => {
+    const axis = axisOf(car.heading);
+    const across = crossAxis(axis);
+    return cars.some((other) => {
+      if (!isSameStep(other.heading, reverse(car.heading))) return false;
+      if (other.from.tile[across] !== car.from.tile[across]) return false;
+      const ahead = (other.at[axis] - car.at[axis]) * signOf(car.heading);
+      return ahead < MEETING_AHEAD && ahead > -MEETING_BEHIND;
+    });
+  };
 
   const addCar = (): void => {
     const from = network.get(pick(roadKeys) ?? '');
-    if (!from || isTaken(from, null)) return;
+    if (!from) return;
+    const at = { col: anchorOf(from, 'col'), row: anchorOf(from, 'row') };
+    // Longe dos outros, para ninguém surgir de repente na frente de um carro.
+    const isClear = cars.every(
+      (car) => Math.hypot(car.at.col - at.col, car.at.row - at.row) > MEETING_AHEAD,
+    );
     const heading = pick(
       STEPS.filter((step) => {
         const lane = from.lane[axisOf(step)];
         return lane === 0 || lane === signOf(step);
       }),
     );
-    if (!heading) return;
+    if (!heading || !isClear) return;
     const speed = 1 + random() * 0.4;
     const kind = Math.floor(random() * kinds);
-    const car: Car = { kind, speed, from, to: null, heading, progress: 0, waited: 0, way: 0 };
-    if (depart(car) && canEnterCorridor(car, from, car.way)) cars.push(car);
+    const car: Car = { kind, speed, at, from, to: null, heading, waited: 0 };
+    if (depart(car)) cars.push(car);
   };
 
   const moveCar = (car: Car, seconds: number): void => {
+    const axis = axisOf(car.heading);
+    const across = crossAxis(axis);
+    // O carro muda de lado aos poucos, sem virar, enquanto anda.
+    const road = car.to ?? car.from;
+    // Na saída da rua estreita ainda pode haver alguém entrando ao lado.
+    const isNarrow = road.narrow === axis || car.from.narrow === axis;
+    const side =
+      isNarrow && isMeeting(car)
+        ? road.tile[across] + passingPosition(car.heading)
+        : anchorOf(road, across);
+    const reach = SIDE_SPEED * seconds;
+    car.at[across] += Math.max(-reach, Math.min(reach, side - car.at[across]));
     if (!car.to) {
       car.waited += seconds;
       depart(car);
       return;
     }
-    const start = anchorOf(car.from);
-    const end = anchorOf(car.to);
-    car.progress += (car.speed * seconds) / Math.hypot(end.col - start.col, end.row - start.row);
-    if (car.progress < 1) return;
+    const sign = signOf(car.heading);
+    const goal = anchorOf(car.to, axis);
+    car.at[axis] += sign * car.speed * seconds;
+    const extra = (car.at[axis] - goal) * sign;
+    if (extra < 0) return;
+    car.at[axis] = goal;
     car.from = car.to;
     car.to = null;
-    if (!car.from.corridor) car.way = 0;
-    car.progress = depart(car) ? car.progress - 1 : 0;
+    // O que passou do ponto continua na nova direção, para a velocidade não cair nas esquinas.
+    if (depart(car)) car.at[axisOf(car.heading)] += signOf(car.heading) * extra;
   };
 
   const addResident = (): void => {
@@ -224,13 +239,13 @@ export function createTraffic(kinds: number, random: () => number = Math.random)
     else if (count < goal) add();
   };
 
-  const placeCar = ({ kind, heading, from, to, progress }: Car): Walker => {
-    const start = anchorOf(from);
-    const end = to ? anchorOf(to) : start;
-    const col = start.col + (end.col - start.col) * progress;
-    const row = start.row + (end.row - start.row) * progress;
-    return { isCar: true, kind, heading, col, row };
-  };
+  const placeCar = ({ kind, heading, at }: Car): Walker => ({
+    isCar: true,
+    kind,
+    heading,
+    col: at.col,
+    row: at.row,
+  });
 
   const placeResident = ({ kind, path, inset, walked }: Resident): Walker => {
     const { tile, side, move } = path;
