@@ -60,14 +60,24 @@ export function iconImage(name: IconName, scale = 1): HTMLImageElement {
 const PICTURE_WIDTH = 86;
 const PICTURE_HEIGHT = 100;
 
-/** Desenho de uma construção, sempre em ampliação inteira. */
-export function buildingPicture({ image, url }: BuildingSprite): HTMLImageElement {
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Desenho em um cartão, sempre em ampliação inteira. Sem `url`, só guarda o lugar. */
+export function cardPicture({ width, height }: Size, url?: string): HTMLImageElement {
   const picture = el('img', 'card-picture');
-  picture.src = url;
   picture.alt = '';
-  const scale = fitScale(image, PICTURE_WIDTH, PICTURE_HEIGHT);
-  picture.style.width = `${(image.width * scale) / window.devicePixelRatio}px`;
+  const scale = fitScale({ width, height }, PICTURE_WIDTH, PICTURE_HEIGHT);
+  picture.style.width = `${(width * scale) / window.devicePixelRatio}px`;
+  picture.style.aspectRatio = `${width} / ${height}`;
+  if (url) picture.src = url;
   return picture;
+}
+
+export function buildingPicture({ image, url }: BuildingSprite): HTMLImageElement {
+  return cardPicture(image, url);
 }
 
 /** Ícone seguido de texto, como em "moeda 120". */

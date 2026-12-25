@@ -8,7 +8,7 @@ import type { GameState } from '../game/state';
 import { firstMidnight } from '../game/daytime';
 
 /** Versão do formato do save. Ao mudar o formato, some 1 e acrescente uma migração. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 type RawObject = Record<string, unknown>;
 
@@ -39,6 +39,14 @@ const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {
   }),
   // 5: hora do dia. Cidades antigas continuam de manhã.
   4: (save) => ({ ...save, midnight: firstMidnight(asNumber(save['savedAt'], 'savedAt', 0)) }),
+  // 6: tipos de rua. Antes, todas eram de asfalto.
+  5: (save) => ({
+    ...save,
+    cities: asList(save['cities'], 'cities').map((city) => {
+      const raw = asObject(city, 'cities');
+      return { ...raw, roads: { asphalt: asList(raw['roads'], 'roads') } };
+    }),
+  }),
 };
 
 export class SaveError extends Error {
@@ -51,6 +59,13 @@ export interface LoadedSave {
   readonly savedAt: number;
 }
 
+/** Tiles agrupados por tipo de rua: ocupa menos espaço que repetir o tipo em cada um. */
+function roadsByType(roads: City['roads']): Record<string, string[]> {
+  const groups: Record<string, string[]> = {};
+  for (const [key, type] of roads) (groups[type] ??= []).push(key);
+  return groups;
+}
+
 export function serializeState(state: GameState, now: number): string {
   return JSON.stringify({
     version: SAVE_VERSION,
@@ -59,7 +74,7 @@ export function serializeState(state: GameState, now: number): string {
     cities: state.cities.map((city) => ({
       ...city,
       chunks: [...city.chunks],
-      roads: [...city.roads],
+      roads: roadsByType(city.roads),
     })),
   });
 }
@@ -99,6 +114,14 @@ function asTileKeys(value: unknown, path: string): ReadonlySet<string> {
   return new Set(
     asList(value, path).map((key) =>
       typeof key === 'string' && /^-?\d+,-?\d+$/.test(key) ? key : fail(path, 'posições do mapa'),
+    ),
+  );
+}
+
+function readRoads(value: unknown, path: string): City['roads'] {
+  return new Map(
+    Object.entries(asObject(value, path)).flatMap(([type, tiles]) =>
+      [...asTileKeys(tiles, `${path}.${type}`)].map((key) => [key, type] as const),
     ),
   );
 }
@@ -187,7 +210,7 @@ function readCity(value: unknown, path: string, catalog: Catalog): City {
   const lastId = buildings.reduce((max, { id }) => Math.max(max, id), 0);
   return {
     chunks,
-    roads: asTileKeys(raw['roads'], `${path}.roads`),
+    roads: readRoads(raw['roads'], `${path}.roads`),
     buildings,
     nextId: Math.max(lastId + 1, asInteger(raw['nextId'], `${path}.nextId`, 1)),
   };

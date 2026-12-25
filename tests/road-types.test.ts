@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { parseRoadArt } from '../src/art/road-art';
+import rawRoads from '../src/data/roads.json';
+import { getRoadType, parseRoadTypes } from '../src/game/road-types';
+
+const parse = (raw: unknown) => parseRoadTypes(raw, parseRoadArt);
+const [first] = rawRoads;
+
+describe('tipos de rua', () => {
+  it('aceita o roads.json do jogo, com nomes diferentes e todos no nível 1', () => {
+    const types = parse(rawRoads);
+    expect(new Set(types.map(({ name }) => name)).size).toBe(types.length);
+    expect(types.every(({ level }) => level === 1)).toBe(true);
+  });
+
+  it.each([
+    ['lista vazia', [], 'vazia'],
+    ['formato errado', {}, 'vazia'],
+    ['id repetido', [first, first], 'repetido'],
+    ['preço zero', [{ ...first, cost: 0 }], '"cost"'],
+    ['sem nome', [{ ...first, name: '' }], '"name"'],
+    ['sem arte', [{ ...first, art: undefined }], '"art.surface"'],
+    ['cor fora da paleta', [{ ...first, art: { ...first?.art, base: 'neon' } }], '"art.base"'],
+  ])('explica o problema: %s', (_, raw, text) => {
+    expect(() => parse(raw)).toThrow(text);
+  });
+
+  it('usa o primeiro tipo no lugar de um que saiu do jogo', () => {
+    const types = parse(rawRoads);
+    expect(getRoadType(types, 'stone').name).toBe('Rua de pedra');
+    expect(getRoadType(types, 'gone')).toBe(types[0]);
+    expect(getRoadType(types, undefined)).toBe(types[0]);
+  });
+});

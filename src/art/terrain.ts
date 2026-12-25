@@ -2,6 +2,7 @@ import type { ColorName } from './palette';
 import { colorIndex, type PixelImage } from './raster';
 import { noise } from './noise';
 import { SIDEWALK, type LaneLine } from '../game/roads';
+import { PLAIN_ROAD, type RoadArt } from './road-art';
 import { TILE_HEIGHT, TILE_WIDTH, worldToGridExact } from '../iso/coords';
 
 /** Vizinhos de um tile, em bits: qual lado encosta em algo do mesmo tipo. */
@@ -73,8 +74,28 @@ export interface RoadShape {
 
 const NO_LINES: readonly LaneLine[] = [0, 0, 0, 0];
 
+/** Piso da rua em um ponto. `distance` é até a borda do tile mais próxima que tem calçada. */
+function surfaceColor(art: RoadArt, a: number, b: number, distance: number): ColorName {
+  switch (art.surface) {
+    case 'smooth':
+      return art.base;
+    case 'tracks':
+      // As marcas das rodas acompanham a calçada, então também fazem as curvas.
+      if (distance >= 5.5 && distance < 7 && noise(a, b, 31) > 0.12) return art.detail;
+      return noise(a / 2, b / 2, 32) > 0.94 ? art.detail : art.base;
+    case 'cobbles': {
+      const shift = Math.floor(b / 4) % 2 === 0 ? 0 : 2;
+      if (b % 4 < 1 || (a + shift) % 4 < 1) return art.detail;
+      return noise(Math.floor((a + shift) / 4), Math.floor(b / 4), 33) > 0.7 ? 'mist' : art.base;
+    }
+  }
+}
+
 /** Rua com calçada nos lados sem continuação e as linhas que separam as faixas. */
-export function roadTile({ sides, corners = 0, lines = NO_LINES }: Partial<RoadShape>): PixelImage {
+export function roadTile(
+  { sides, corners = 0, lines = NO_LINES }: Partial<RoadShape>,
+  art = PLAIN_ROAD,
+): PixelImage {
   const walk = SIDEWALK * 16;
   return paintTile((a, b) => {
     let distance = edgeDistance(a, b, sides ?? 0);
@@ -85,14 +106,77 @@ export function roadTile({ sides, corners = 0, lines = NO_LINES }: Partial<RoadS
     cornerAt(CORNER.frontAbackB, 16 - a, b);
     cornerAt(CORNER.backAfrontB, a, 16 - b);
     cornerAt(CORNER.frontAfrontB, 16 - a, 16 - b);
-    if (distance < walk) return distance < 1 || distance > walk - 1 ? 'steel' : 'creamLight';
+    if (distance < walk) {
+      // Sem meio-fio, a beira do caminho se mistura com o piso.
+      const isBorder = distance < 1 || (art.surface !== 'tracks' && distance > walk - 1);
+      return isBorder ? art.border : art.walk;
+    }
     const gaps = [16 - a, 16 - b, a, b];
-    for (const [i, line] of lines.entries()) {
+    for (const [i, line] of art.hasLines ? lines.entries() : []) {
       if (line === 0 || (gaps[i] ?? 16) >= 1) continue;
       if (line === 2) return 'yellow';
       if ((i % 2 === 0 ? b : a) % 8 < 4) return 'mist';
     }
-    return 'slate';
+    return surfaceColor(art, a, b, distance);
+  });
+}
+
+/** Junta losangos em uma imagem só, de trás para a frente. `tileAt` recebe a coluna e a linha. */
+function patch(
+  cols: number,
+  rows: number,
+  tileAt: (col: number, row: number) => PixelImage,
+): PixelImage {
+  const width = ((cols + rows) * TILE_WIDTH) / 2;
+  const height = ((cols + rows) * TILE_HEIGHT) / 2;
+  const data = new Uint8Array(width * height);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const tile = tileAt(col, row);
+      const left = ((col - row + rows - 1) * TILE_WIDTH) / 2;
+      const top = ((col + row) * TILE_HEIGHT) / 2;
+      tile.data.forEach((color, i) => {
+        const x = left + (i % tile.width);
+        const y = top + Math.floor(i / tile.width);
+        if (color > 0) data[y * width + x] = color;
+      });
+    }
+  }
+  return { width, height, data };
+}
+
+/** Amostra de um tipo de rua para a loja: uma esquina em volta de um pouco de grama. */
+export function roadPicture(art: RoadArt): PixelImage {
+  // As pontas continuam para fora da amostra, como em uma rua comprida.
+  const roads = [
+    [null, { sides: SIDE.backB | SIDE.frontB }],
+    [
+      { sides: SIDE.backA | SIDE.frontA },
+      { sides: SIDE.backA | SIDE.backB, corners: CORNER.backAbackB },
+    ],
+  ];
+  return patch(2, 2, (col, row) => {
+    const shape = roads[row]?.[col];
+    return shape ? roadTile(shape, art) : grassTile(0);
+  });
+}
+
+/** Amostra de terra para a loja: um pedaço de ilha com praia e, se `isAtSea`, mar em volta. */
+export function landPicture(isAtSea: boolean): PixelImage {
+  const side = isAtSea ? 5 : 2;
+  const edge = isAtSea ? 1 : 0;
+  return patch(side, side, (col, row) => {
+    const isIn = (c: number, r: number): boolean =>
+      c >= edge && r >= edge && c < side - edge && r < side - edge;
+    if (!isIn(col, row)) return waterTile((col * 3 + row) % TERRAIN_VARIANTS);
+    if (!isAtSea) return grassTile((col + row * 2) % TERRAIN_VARIANTS);
+    if (col === 2 && row === 2) return grassTile(1);
+    const mask =
+      (isIn(col - 1, row) ? SIDE.backA : 0) |
+      (isIn(col + 1, row) ? SIDE.frontA : 0) |
+      (isIn(col, row - 1) ? SIDE.backB : 0) |
+      (isIn(col, row + 1) ? SIDE.frontB : 0);
+    return sandTile(mask);
   });
 }
 

@@ -1,9 +1,10 @@
-import type { Tile } from '../iso/coords';
+import { tileKey, type Tile } from '../iso/coords';
 import { incomeOf, MAX_STARS, SELL_REFUND, sellValue, upgradeCost } from './bonus';
 import { getBuildingDef, type BuildingDef, type Catalog } from './catalog';
 import {
   addRoads,
   areaFor,
+  canPave,
   checkPlacement,
   findBuilding,
   moveBuilding,
@@ -17,6 +18,7 @@ import { advanceCity, cityPopulation, cycleMs, cycleProgressMs, shiftCityTime } 
 import { buildXp, collectXp, gainXp, type LevelRewards } from './progression';
 import { canPay, pay } from './expansion';
 import type { MissionDef } from './missions';
+import { getRoadType, type RoadType, type RoadTypes } from './road-types';
 import { currentCity, withCity, withStat, type GameState } from './state';
 
 /** Dados do jogo de que as regras precisam. */
@@ -25,9 +27,9 @@ export interface Rules {
   readonly levels: LevelRewards;
   /** Missões escritas; depois delas, o jogo cria as próprias. */
   readonly missions: readonly MissionDef[];
+  readonly roads: RoadTypes;
 }
 
-export const ROAD_COST = 10;
 /** Uma gema acelera até este tempo de obra. */
 export const SPEED_UP_MS_PER_GEM = 5 * 60 * 1000;
 
@@ -123,32 +125,55 @@ export function sellBuilding(
   return advanceState(withCity(paid, removeBuilding(city, id)), catalog, now);
 }
 
-/** Abre rua nos tiles livres, até onde o dinheiro alcança. */
+/** O que se recebe ao vender ou trocar um tile de rua. */
+export function roadRefund({ cost }: RoadType): number {
+  return Math.floor(cost * SELL_REFUND);
+}
+
+/**
+ * Abre rua do tipo `type` até onde o dinheiro alcança. Onde já há rua de outro tipo, troca o
+ * piso: é como vender a antiga e fazer a nova, então não conta como rua aberta nas missões.
+ */
 export function buildRoads(
   state: GameState,
-  catalog: Catalog,
+  rules: Rules,
+  type: RoadType,
   tiles: readonly Tile[],
   now: number,
 ): GameState {
+  const { catalog } = rules;
   const city = currentCity(state);
-  const paved = addRoads(city, catalog, tiles, Math.floor(state.coins / ROAD_COST));
+  if (state.level < type.level) return state;
+  let { coins } = state;
+  const chosen = new Map<string, Tile>();
+  for (const tile of tiles) {
+    const key = tileKey(tile.col, tile.row);
+    if (chosen.has(key) || !canPave(city, catalog, tile, type.id)) continue;
+    const old = city.roads.get(key);
+    const price = type.cost - (old === undefined ? 0 : roadRefund(getRoadType(rules.roads, old)));
+    if (price > coins) break;
+    coins -= price;
+    chosen.set(key, tile);
+  }
+  if (chosen.size === 0) return state;
+  const paved = addRoads(city, catalog, [...chosen.values()], type.id);
   const added = paved.roads.size - city.roads.size;
-  if (added === 0) return state;
-  const paid = { ...state, coins: state.coins - added * ROAD_COST };
-  return advanceState(withStat(withCity(paid, paved), 'road', added), catalog, now);
+  const paid = withCity({ ...state, coins }, paved);
+  return advanceState(added > 0 ? withStat(paid, 'road', added) : paid, catalog, now);
 }
 
 export function sellRoad(
   state: GameState,
-  catalog: Catalog,
+  rules: Rules,
   tile: Tile,
   now: number,
 ): GameState | null {
   const city = currentCity(state);
   const cleared = removeRoad(city, tile);
   if (cleared === city) return null;
-  const paid = { ...state, coins: state.coins + Math.floor(ROAD_COST * SELL_REFUND) };
-  return advanceState(withCity(paid, cleared), catalog, now);
+  const type = getRoadType(rules.roads, city.roads.get(tileKey(tile.col, tile.row)));
+  const paid = { ...state, coins: state.coins + roadRefund(type) };
+  return advanceState(withCity(paid, cleared), rules.catalog, now);
 }
 
 export interface Collection {

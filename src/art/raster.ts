@@ -46,11 +46,12 @@ export interface Part {
 const VIEW: Vec = [1, 1, 1];
 /** Luz do alto à esquerda da tela. */
 const LIGHT: Vec = [-0.5, 0.5, 1];
+const LIGHT_LENGTH = Math.hypot(...LIGHT);
 /** Diferença de profundidade que merece uma linha escura entre duas peças. */
 const EDGE_DEPTH = 5;
 
 function toneFor(normal: Vec): Tone {
-  const length = Math.hypot(...normal) * Math.hypot(...LIGHT);
+  const length = Math.sqrt(normal[0] ** 2 + normal[1] ** 2 + normal[2] ** 2) * LIGHT_LENGTH;
   const light = (normal[0] * LIGHT[0] + normal[1] * LIGHT[1] + normal[2] * LIGHT[2]) / length;
   return light > 0.6 ? 0 : light > 0 ? 1 : 2;
 }
@@ -86,6 +87,7 @@ export function rasterize(parts: readonly Part[], widthA: number, widthB: number
   const lights = new Uint8Array(width * height);
   const depth = new Float32Array(width * height).fill(-Infinity);
   const owner = new Int16Array(width * height).fill(-1);
+  const casters = parts.filter((part) => !part.isGround).map(({ solid }) => solid);
 
   parts.forEach((part, partIndex) => {
     const { min, max } = part.solid;
@@ -97,13 +99,19 @@ export function rasterize(parts: readonly Part[], widthA: number, widthB: number
       for (let x = x0; x <= x1; x++) {
         const sx = x + 0.5 - widthB;
         const sy = y + 0.5 - originY;
-        const origin: Vec = [sx / 2 + sy, sy - sx / 2, 0];
-        const span = part.solid.span(origin, VIEW);
+        const a = sx / 2 + sy;
+        const b = sy - sx / 2;
         const i = y * width + x;
+        // A linha de visão anda igual nos três eixos: dá para saber, sem a conta da forma, se
+        // ela erra a caixa em volta da peça ou se a peça está escondida.
+        const exit = Math.min(max[0] - a, max[1] - b, max[2]);
+        if (exit < Math.max(min[0] - a, min[1] - b, min[2]) || exit <= (depth[i] ?? 0)) continue;
+        const origin: Vec = [a, b, 0];
+        const span = part.solid.span(origin, VIEW);
         if (!span || span.exit <= (depth[i] ?? 0)) continue;
         const point: Vec = [origin[0] + span.exit, origin[1] + span.exit, span.exit];
         let tone = toneFor(span.normal);
-        if (part.isGround && isShaded(point, parts)) tone = darker(tone);
+        if (part.isGround && isShaded(point, casters)) tone = darker(tone);
         const paint = part.paint ? part.paint(point, span.normal, tone) : {};
         if (!paint) continue;
         const ramp = MATERIALS[paint.material ?? part.material];
@@ -119,10 +127,17 @@ export function rasterize(parts: readonly Part[], widthA: number, widthB: number
   return cropTop({ width, height, data, lights, originY });
 }
 
-function isShaded(point: Vec, parts: readonly Part[]): boolean {
-  return parts.some((part) => {
-    if (part.isGround) return false;
-    const span = part.solid.span(point, LIGHT);
+function isShaded(point: Vec, casters: readonly Solid[]): boolean {
+  const [a, b, z] = point;
+  return casters.some((solid) => {
+    const { min, max } = solid;
+    // A luz sobe 1 a cada meio passo para trás em `a` e para a frente em `b`: a sombra não
+    // passa deste retângulo no chão.
+    const reach = (max[2] - z) / 2;
+    if (reach < 0 || a < min[0] || a > max[0] + reach || b > max[1] || b < min[1] - reach) {
+      return false;
+    }
+    const span = solid.span(point, LIGHT);
     return span !== null && span.exit > 1;
   });
 }
@@ -142,20 +157,21 @@ function addOutline(
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
       const own = owner[i] ?? -1;
-      const neighbors = [
-        x > 0 ? i - 1 : -1,
-        x < width - 1 ? i + 1 : -1,
-        y > 0 ? i - width : -1,
-        y < height - 1 ? i + width : -1,
-      ];
-      const isEdge = neighbors.some((n) => {
-        const other = n < 0 ? -1 : (owner[n] ?? -1);
+      const isEdge = (n: number, isInside: boolean): boolean => {
         // Borda da imagem: a própria peça escurece, senão ficaria sem contorno.
-        if (n < 0) return own >= 0 && !parts[own]?.isGround;
+        if (!isInside) return own >= 0 && !parts[own]?.isGround;
+        const other = owner[n] ?? -1;
         if (other < 0 || other === own || parts[other]?.isGround) return false;
         return own < 0 || (depth[n] ?? 0) - (depth[i] ?? 0) > EDGE_DEPTH;
-      });
-      if (isEdge) marks.push(i);
+      };
+      if (
+        isEdge(i - 1, x > 0) ||
+        isEdge(i + 1, x < width - 1) ||
+        isEdge(i - width, y > 0) ||
+        isEdge(i + width, y < height - 1)
+      ) {
+        marks.push(i);
+      }
     }
   }
   for (const i of marks) {

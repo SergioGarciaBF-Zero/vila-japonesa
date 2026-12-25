@@ -1,7 +1,7 @@
 import type { IconName } from '../art/icons';
 import type { Editor, Mode, Tool } from '../core/editor';
 import type { Game } from '../core/game';
-import { canUpgrade, ROAD_COST, speedUpCost } from '../game/actions';
+import { canUpgrade, speedUpCost } from '../game/actions';
 import {
   areaDistance,
   incomeMultiplier,
@@ -19,6 +19,7 @@ import {
   type PlacementCheck,
 } from '../game/city';
 import { canPay, expansionCost } from '../game/expansion';
+import { getRoadType } from '../game/road-types';
 import { buildingStatus, cycleMs, cycleProgressMs } from '../game/production';
 import { button, el, type Action } from './dom';
 import { formatDuration, formatNumber, plural } from './format';
@@ -215,15 +216,17 @@ export function createToolbar(
       }
       case 'pick-move':
         return { text: 'Toque na construção que quer mover.', actions: [cancel()] };
-      case 'road':
+      case 'road': {
+        const type = getRoadType(game.data.roads, mode.typeId);
         return {
-          title: `Rua: ${ROAD_COST} moedas por tile`,
+          title: `${type.name}: ${plural(type.cost, 'moeda', 'moedas')} por tile`,
           text:
-            game.state.coins < ROAD_COST
+            game.state.coins < type.cost
               ? 'Moedas insuficientes.'
               : 'Arraste para traçar. Dois dedos ou o botão direito movem o mapa.',
           actions: [cancel('Concluir')],
         };
+      }
       case 'expand': {
         const cost = expansionCost(game.city);
         const title = `Novo terreno: ${priceText(cost)}`;

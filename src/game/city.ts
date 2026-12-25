@@ -31,8 +31,8 @@ export interface City {
   /** Blocos de terra comprados, no formato de `tileKey`. */
   readonly chunks: ReadonlySet<string>;
   readonly buildings: readonly PlacedBuilding[];
-  /** Tiles com rua, no formato de `tileKey`. */
-  readonly roads: ReadonlySet<string>;
+  /** Tipo da rua em cada tile que tem uma; as chaves são de `tileKey`. */
+  readonly roads: ReadonlyMap<string, string>;
   readonly nextId: number;
 }
 
@@ -43,7 +43,7 @@ export function createCity(chunksPerSide = START_CHUNKS_PER_SIDE): City {
   for (let row = 0; row < chunksPerSide; row++) {
     for (let col = 0; col < chunksPerSide; col++) chunks.add(tileKey(col, row));
   }
-  return { chunks, buildings: [], roads: new Set(), nextId: 1 };
+  return { chunks, buildings: [], roads: new Map(), nextId: 1 };
 }
 
 export function chunkOf(tile: Tile): Tile {
@@ -170,25 +170,23 @@ export function removeBuilding(city: City, id: number): City {
   return { ...city, buildings: city.buildings.filter((building) => building.id !== id) };
 }
 
-/** Abre rua nos tiles livres da lista, até `limit` tiles novos, e ignora os demais. */
-export function addRoads(
-  city: City,
-  catalog: Catalog,
-  tiles: readonly Tile[],
-  limit = Infinity,
-): City {
-  const roads = new Set(city.roads);
-  for (const tile of tiles) {
-    if (roads.size - city.roads.size >= limit) break;
-    if (isLand(city, tile) && !buildingAt(city, catalog, tile)) {
-      roads.add(tileKey(tile.col, tile.row));
-    }
-  }
-  return roads.size === city.roads.size ? city : { ...city, roads };
+/** Diz se dá para fazer uma rua do tipo `type` no tile: livre ou com rua de outro tipo. */
+export function canPave(city: City, catalog: Catalog, tile: Tile, type: string): boolean {
+  if (city.roads.get(tileKey(tile.col, tile.row)) === type) return false;
+  return isLand(city, tile) && !buildingAt(city, catalog, tile);
+}
+
+/** Abre rua nos tiles da lista ou troca o piso dos que já têm uma, e ignora os demais. */
+export function addRoads(city: City, catalog: Catalog, tiles: readonly Tile[], type: string): City {
+  const free = tiles.filter((tile) => canPave(city, catalog, tile, type));
+  if (free.length === 0) return city;
+  const roads = new Map(city.roads);
+  for (const { col, row } of free) roads.set(tileKey(col, row), type);
+  return { ...city, roads };
 }
 
 export function removeRoad(city: City, tile: Tile): City {
-  const roads = new Set(city.roads);
+  const roads = new Map(city.roads);
   return roads.delete(tileKey(tile.col, tile.row)) ? { ...city, roads } : city;
 }
 

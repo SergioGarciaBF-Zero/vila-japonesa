@@ -5,7 +5,7 @@ import { button, el } from './dom';
 
 const TEXT: Readonly<Record<TutorialStep, string>> = {
   house: 'Bem-vindo à sua ilha! Toque em Construir e escolha uma casa.',
-  road: 'Casas só rendem ao lado de uma rua. Em Construir, abra "Ruas e terras", escolha Rua e trace uma encostada na casa.',
+  road: 'Casas só rendem ao lado de uma rua. Em Construir, abra "Ruas e terras", escolha um tipo de rua e trace uma encostada na casa.',
   collect: 'A casa já está rendendo. Quando a moeda aparecer em cima dela, toque para coletar.',
   business:
     'Quem mora aqui também trabalha! Em Construir, abra Empreendimentos e monte a sua primeira loja.',

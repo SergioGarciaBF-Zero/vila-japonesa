@@ -170,7 +170,7 @@ export function simulate(rules: Rules, profile: PlayerProfile, days: number): Si
         col: tile.col + i,
         row: tile.row - 1,
       }));
-      const paved = buildRoads(state, rules.catalog, road, now);
+      const paved = buildRoads(state, rules, rules.roads[0], road, now);
       const built = buyBuilding(paved, rules, def.id, tile, now);
       if (!built) break;
       state = built;

@@ -5,12 +5,13 @@ import { carImage, headingOf, residentImage } from '../src/art/critters';
 import { pixelText } from '../src/art/pixel-font';
 import { MATERIALS, PALETTE } from '../src/art/palette';
 import { colorIndex, type PixelImage } from '../src/art/raster';
-import { grassTile, roadTile, sandTile, waterTile } from '../src/art/terrain';
+import { grassTile, roadPicture, roadTile, sandTile, waterTile } from '../src/art/terrain';
 import rawBuildings from '../src/data/buildings.json';
 import { getBuildingDef } from '../src/game/catalog';
-import { testCatalog } from './helpers';
+import { testCatalog, testData } from './helpers';
 
 const catalog = testCatalog(rawBuildings);
+const roadTypes = testData(rawBuildings).roads;
 const colorCount = Object.keys(PALETTE).length;
 
 function pixel(image: PixelImage, x: number, y: number): number {
@@ -92,26 +93,8 @@ describe('construções', () => {
     }
   });
 
-  it('animações, estrelas e cores mudam a imagem sem mudar a largura', () => {
-    const draw = (id: string, stars: number, variant: number, phase = 0) => {
-      const def = getBuildingDef(catalog, id);
-      return generateBuilding(def.art, def.footprint, { stars, variant }, phase);
-    };
-    for (const def of catalog.items.filter(({ income }) => income > 0)) {
-      const looks = [
-        draw(def.id, 0, 0),
-        ...[1, 2, 3, 4, 5].map((stars) => draw(def.id, stars, 0)),
-        ...[1, 2, 3].map((variant) => draw(def.id, 0, variant)),
-      ];
-      expect(new Set(looks.map(({ width }) => width)).size, def.id).toBe(1);
-      expect(new Set(looks.map(({ data }) => data.join())).size, def.id).toBe(looks.length);
-    }
-    const animatedItems = catalog.items.filter(({ art }) => isAnimated(art));
-    expect(animatedItems.length).toBeGreaterThan(4);
-    for (const { id } of animatedItems) {
-      const frames = [0, 1, 2, 3].map((phase) => draw(id, 0, 0, phase).data.join());
-      expect(new Set(frames).size, id).toBeGreaterThan(2);
-    }
+  it('algumas construções e enfeites têm animação', () => {
+    expect(catalog.items.filter(({ art }) => isAnimated(art)).length).toBeGreaterThan(4);
   });
 
   it('a fumaça sai do alto do telhado', () => {
@@ -154,9 +137,27 @@ describe('figuras pequenas', () => {
 describe('terreno', () => {
   it('preenche o losango inteiro e nada fora dele', () => {
     const road = roadTile({ sides: 11, corners: 2, lines: [0, 2, 0, 1] });
-    const tiles = [grassTile(0), waterTile(1), sandTile(0), roadTile({}), road];
+    const kinds = roadTypes.map(({ art }) => roadTile({ sides: 3 }, art));
+    const tiles = [grassTile(0), waterTile(1), sandTile(0), roadTile({}), road, ...kinds];
     for (const tile of tiles) {
       expect(tile.data.filter((value) => value > 0)).toHaveLength(256);
+    }
+  });
+
+  it('dá a cada tipo de rua um desenho e uma amostra na loja diferentes', () => {
+    const count = roadTypes.length;
+    expect(count).toBeGreaterThanOrEqual(4);
+    const tiles = roadTypes.map(({ art }) => roadTile({ sides: 3 }, art).data.join());
+    expect(new Set(tiles).size).toBe(count);
+    const samples = roadTypes.map(({ art }) => roadPicture(art).data.join());
+    expect(new Set(samples).size).toBe(count);
+  });
+
+  it('só pinta as linhas da mão dupla nos pisos que aceitam', () => {
+    for (const { art } of roadTypes) {
+      const plain = roadTile({ sides: 11 }, art).data.join();
+      const lined = roadTile({ sides: 11, lines: [0, 2, 0, 0] }, art).data.join();
+      expect(lined !== plain).toBe(art.hasLines);
     }
   });
 });

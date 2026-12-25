@@ -3,7 +3,7 @@ import console from 'node:console';
 import process from 'node:process';
 import { createServer } from 'vite';
 
-const days = Number(process.argv[2]) || 45;
+const days = Number(process.argv[2]) || 30;
 const server = await createServer({
   server: { middlewareMode: true, watch: null },
   appType: 'custom',
@@ -17,23 +17,25 @@ try {
   console.log('Tempo para se pagar, em ciclos coletados, e retorno por dia em cada perfil:');
   console.table(
     Object.fromEntries(
-      data.catalog.items.map((def) => [
-        def.id,
-        {
-          nível: def.level,
-          custo: def.cost.coins,
-          'moedas/min': Math.round((def.income * 60 * 10) / def.cycleSeconds) / 10,
-          ciclos: Math.round((def.cost.coins / def.income) * 10) / 10,
-          ...Object.fromEntries(
-            PROFILES.map((p) => [p.name, `${Math.round(dailyReturn(def, p) * 100) / 100}x`]),
-          ),
-        },
-      ]),
+      data.catalog.items
+        .filter((def) => def.income > 0 && def.cost.coins > 0)
+        .map((def) => [
+          def.id,
+          {
+            nível: def.level,
+            custo: def.cost.coins,
+            'moedas/min': Math.round((def.income * 60 * 10) / def.cycleSeconds) / 10,
+            ciclos: Math.round((def.cost.coins / def.income) * 10) / 10,
+            ...Object.fromEntries(
+              PROFILES.map((p) => [p.name, `${Math.round(dailyReturn(def, p) * 100) / 100}x`]),
+            ),
+          },
+        ]),
     ),
   );
 
   const results = PROFILES.map((profile) => simulate(data, profile, days));
-  const levels = [2, 3, 5, 7, 10, 13, 15, 18, 20, 22, 25, 28, 30, 35, 40];
+  const levels = [2, 3, 5, 7, 10, 13, 15, 18, 20, 22, 25, 28, 30, 35, 40, 50, 64];
   const format = (mark) =>
     !mark
       ? '-'

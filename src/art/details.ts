@@ -11,7 +11,11 @@ import {
   type DetailType,
 } from './detail-kit';
 import { GIANTS } from './giants';
+import { GOODS } from './goods';
+import { LANDMARKS } from './landmarks';
 import { PROPS } from './props';
+import { SCENERY } from './scenery';
+import { SIGNS } from './signs';
 import { darker, type Part } from './raster';
 import type { DetailArt, VolumeArt } from './recipe';
 import { awning, column, ellipsoid, panel, type Vec } from './solids';
@@ -181,6 +185,10 @@ const DETAILS = {
   }),
   ...PROPS,
   ...GIANTS,
+  ...GOODS,
+  ...SIGNS,
+  ...SCENERY,
+  ...LANDMARKS,
 } satisfies Record<string, DetailType>;
 
 export const DETAIL_TYPES: ReadonlySet<string> = new Set(Object.keys(DETAILS));

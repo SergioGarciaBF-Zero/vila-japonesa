@@ -1,6 +1,6 @@
 import type { Lot } from './generator';
 import type { MaterialName } from './palette';
-import type { Painter, Part } from './raster';
+import type { Paint, Painter, Part, Tone } from './raster';
 import type { VolumeArt } from './recipe';
 import { box, column, ellipsoid, type Vec } from './solids';
 
@@ -80,6 +80,58 @@ export const block = (min: Vec, max: Vec, material: MaterialName, paint?: Painte
   material,
   ...(paint && { paint }),
 });
+
+/** Vara reta entre dois pontos: serve de cano, braço, pescoço ou cabo. */
+export function rod(
+  from: Vec,
+  to: Vec,
+  radius: number,
+  material: MaterialName,
+  end = radius,
+): Part[] {
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+  const steps = Math.max(1, Math.round(length / Math.max(1, radius * 0.8)));
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    const at = (k: 0 | 1 | 2): number => from[k] + (to[k] - from[k]) * t;
+    return ball([at(0), at(1), at(2)], radius + (end - radius) * t, material);
+  });
+}
+
+/** Vidro redondo com moldura; à noite acende. `reach` vai de 0 no centro a 1 na borda. */
+export function porthole(reach: number, tone: Tone): Paint | null {
+  if (reach > 1) return null;
+  if (reach > 0.62) return { color: tone === 2 ? 'mist' : 'white' };
+  return { color: tone === 2 ? 'blueDark' : 'blue', glow: 'yellowLight' };
+}
+
+/**
+ * Transforma qualquer forma arredondada em casinha: porta em arco no meio da frente e
+ * janelas redondas dos lados. `base` pinta o resto.
+ */
+export function cottage(
+  [a, b, z]: Vec,
+  size: number,
+  base: Painter = (_, __, tone) => ({ tone }),
+): Painter {
+  return (p, normal, tone) => {
+    const v = (p[2] - z) / size;
+    if (normal[1] > 0 && normal[1] > normal[0] * 0.8) {
+      const u = (p[0] - a) / size;
+      const door = v < 5.5 ? Math.abs(u) : Math.hypot(u, v - 5.5);
+      if (door < 4.2 && v < 10) {
+        if (door > 3) return { color: tone === 2 ? 'mist' : 'white' };
+        return { material: 'wood', tone: u > 1 && v > 3.5 && v < 5 ? 0 : 1 };
+      }
+      const glass = porthole(Math.hypot(Math.abs(u) - 8.5, v - 9) / 2.9, tone);
+      if (glass) return glass;
+    } else if (normal[0] > 0) {
+      const glass = porthole(Math.hypot((p[1] - b) / size, v - 9) / 3, tone);
+      if (glass) return glass;
+    }
+    return base(p, normal, tone);
+  };
+}
 
 export const ground = (create: DetailType['create']): DetailType => ({ place: 'ground', create });
 export const wall = (create: DetailType['create']): DetailType => ({ place: 'wall', create });

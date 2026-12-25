@@ -20,7 +20,7 @@ export type Mode =
       readonly defId: string;
       readonly tile: Tile;
     }
-  | { readonly kind: 'road' }
+  | { readonly kind: 'road'; readonly typeId: string }
   /** Escolhendo terra para comprar; `chunk` é o bloco tocado, à espera da confirmação. */
   | { readonly kind: 'expand'; readonly chunk: Tile | null }
   | { readonly kind: 'sell'; readonly pendingId: number | null };
@@ -119,8 +119,8 @@ export class Editor {
     }
   }
 
-  startRoad(): void {
-    this.setMode({ kind: 'road' });
+  startRoad(typeId = this.game.data.roads[0].id): void {
+    this.setMode({ kind: 'road', typeId });
   }
 
   startExpanding(): void {
@@ -171,7 +171,7 @@ export class Editor {
         if (buildingId !== null) this.startMoving(buildingId);
         break;
       case 'road':
-        this.game.addRoads([tile]);
+        this.game.addRoads([tile], mode.typeId);
         break;
       case 'expand': {
         const chunk = chunkOf(tile);
@@ -228,16 +228,17 @@ export class Editor {
   }
 
   beginRoadStroke(tile: Tile): void {
+    if (this.mode.kind !== 'road') return;
     this.stroke = { last: tile, before: this.game.state, tiles: 1 };
-    this.game.addRoads([tile]);
+    this.game.addRoads([tile], this.mode.typeId);
   }
 
   extendRoadStroke(tile: Tile): void {
     const { stroke } = this;
-    if (!stroke || isSameTile(stroke.last, tile)) return;
+    if (!stroke || this.mode.kind !== 'road' || isSameTile(stroke.last, tile)) return;
     const line = tileLine(stroke.last, tile);
     this.stroke = { ...stroke, last: tile, tiles: stroke.tiles + line.length - 1 };
-    this.game.addRoads(line);
+    this.game.addRoads(line, this.mode.typeId);
   }
 
   /** `interrupted` indica que o gesto virou pinça: um traço curto foi sem querer. */

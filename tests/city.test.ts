@@ -51,7 +51,7 @@ describe('colocar', () => {
   });
 
   it('recusa construir sobre rua', () => {
-    const city = addRoads(empty, catalog, [{ col: 5, row: 5 }]);
+    const city = addRoads(empty, catalog, [{ col: 5, row: 5 }], 'dirt');
     expect(checkPlacement(city, catalog, areaFor(catalog, 'small', { col: 4, row: 4 }))).toBe(
       'occupied',
     );
@@ -100,13 +100,15 @@ describe('ruas', () => {
   const area = { col: 4, row: 4, cols: 3, rows: 2 };
 
   it('ignora tiles ocupados e fora do mapa', () => {
-    const paved = addRoads(city, catalog, [
+    const tiles = [
       { col: 3, row: 4 },
       { col: 4, row: 4 },
       { col: -1, row: 0 },
-    ]);
-    expect([...paved.roads]).toEqual(['3,4']);
-    expect(addRoads(paved, catalog, [{ col: 3, row: 4 }])).toBe(paved);
+    ];
+    const paved = addRoads(city, catalog, tiles, 'dirt');
+    expect([...paved.roads]).toEqual([['3,4', 'dirt']]);
+    expect([...addRoads(paved, catalog, tiles, 'stone').roads]).toEqual([['3,4', 'stone']]);
+    expect(addRoads(paved, catalog, [{ col: 3, row: 4 }], 'dirt')).toBe(paved);
     expect(removeRoad(paved, { col: 3, row: 4 }).roads.size).toBe(0);
   });
 
@@ -114,7 +116,7 @@ describe('ruas', () => {
     const sides = new Set(['4,3', '5,3', '6,3', '4,6', '5,6', '6,6', '3,4', '3,5', '7,4', '7,5']);
     for (let row = 2; row <= 7; row++) {
       for (let col = 2; col <= 8; col++) {
-        const paved = addRoads(city, catalog, [{ col, row }]);
+        const paved = addRoads(city, catalog, [{ col, row }], 'dirt');
         expect(touchesRoad(paved, area)).toBe(sides.has(`${col},${row}`));
       }
     }

@@ -19,6 +19,7 @@ import type { City } from '../game/city';
 import { dayTime, type DayTime } from '../game/daytime';
 import { buyIsland, expandCity, visitIsland } from '../game/expansion';
 import { claimMission, fillMissions, isMissionDone, swapMission } from '../game/missions';
+import { getRoadType } from '../game/road-types';
 import {
   claimDaily,
   dailyGems,
@@ -148,12 +149,16 @@ export class Game {
     return this.act({ type: 'sold' }, (state, now) => sellBuilding(state, this.catalog, id, now));
   }
 
-  addRoads(tiles: readonly Tile[]): boolean {
-    return this.act({ type: 'road' }, (state, now) => buildRoads(state, this.catalog, tiles, now));
+  /** Abre ruas ou troca o piso delas. Sem `typeId`, usa o tipo padrão. */
+  addRoads(tiles: readonly Tile[], typeId?: string): boolean {
+    const type = getRoadType(this.data.roads, typeId);
+    return this.act({ type: 'road' }, (state, now) =>
+      buildRoads(state, this.data, type, tiles, now),
+    );
   }
 
   removeRoad(tile: Tile): boolean {
-    return this.act({ type: 'sold' }, (state, now) => sellRoad(state, this.catalog, tile, now));
+    return this.act({ type: 'sold' }, (state, now) => sellRoad(state, this.data, tile, now));
   }
 
   collect(id: number): boolean {

@@ -4,11 +4,19 @@ import { ICONS } from './art/icons';
 import { PALETTE } from './art/palette';
 import { createSpriteStore, toCanvas } from './art/sprites';
 import { STEPS } from './game/roads';
-import { grassTile, roadTile, sandTile, TERRAIN_VARIANTS, waterTile } from './art/terrain';
+import {
+  grassTile,
+  landPicture,
+  roadPicture,
+  roadTile,
+  sandTile,
+  TERRAIN_VARIANTS,
+  waterTile,
+} from './art/terrain';
 import { loadGameData } from './core/data';
 
 const zoom = Number(new URLSearchParams(location.search).get('zoom')) || 4;
-const { catalog } = loadGameData();
+const { catalog, roads } = loadGameData();
 const main = document.querySelector('main') ?? document.body;
 
 function addSection(title: string): HTMLElement {
@@ -104,6 +112,14 @@ function render(): void {
     addFigure(terrain, enlarge(toCanvas(roadTile({ sides: 11, lines }))), name);
   }
   addFigure(terrain, enlarge(toCanvas(roadTile({ sides: 15, corners: 15 }))), 'cruzamento');
+
+  const samples = addSection('Ruas e terras na loja');
+  for (const { name, art } of roads) {
+    addFigure(samples, enlarge(toCanvas(roadPicture(art))), name);
+    addFigure(samples, enlarge(toCanvas(roadTile({ sides: 10 }, art))), `${name}, curva`);
+  }
+  addFigure(samples, enlarge(toCanvas(landPicture(false))), 'Novo terreno');
+  addFigure(samples, enlarge(toCanvas(landPicture(true))), 'Ilhas');
 
   const palette = addSection(`Paleta (${Object.keys(PALETTE).length} cores)`);
   for (const [name, hex] of Object.entries(PALETTE)) {

@@ -4,7 +4,19 @@ import { darker, rasterize, type Paint, type Painter, type Part, type Raster } f
 import type { BuildingArt, Ground, Texture, VolumeArt } from './recipe';
 import { PLAIN_LOOK, recolor, starParts, type Look } from './looks';
 import type { MaterialName } from './palette';
-import { box, column, ellipsoid, gable, gambrel, hip, taper, type Solid, type Vec } from './solids';
+import {
+  box,
+  column,
+  ellipsoid,
+  gable,
+  gambrel,
+  hip,
+  taper,
+  vault,
+  wedge,
+  type Solid,
+  type Vec,
+} from './solids';
 
 /** Medidas da área ocupada, em pixels lógicos. */
 export interface Lot {
@@ -266,6 +278,12 @@ function roofPart(
               [(max[0] - min[0]) / 2, (max[1] - min[1]) / 2, roofHeight],
               z0,
             );
+      case 'vault':
+        return vault(min, max, 'a');
+      case 'vault_b':
+        return vault(min, max, 'b');
+      case 'shed':
+        return wedge(min, max);
       case 'flat':
         return isRound ? column(center, wide, wide, z0, z1) : box(min, max);
     }
@@ -292,6 +310,20 @@ function roofPart(
         return attic < 2.2 ? { color: 'blue', glow: 'yellowLight' } : { color: 'white' };
       return { material: wall, tone };
     }
+    if ((roofType === 'vault' && normal[0] === 1) || (roofType === 'vault_b' && normal[1] === 1)) {
+      // Frente da abóbada: vidraça em leque, com a borda do telhado aparecendo.
+      const cross = roofType === 'vault' ? 1 : 0;
+      const u = (p[cross] - (min[cross] + max[cross]) / 2) / ((max[cross] - min[cross]) / 2);
+      const reach = Math.hypot(u, rise / roofHeight);
+      if (reach > 0.82 || rise < 1) return { tone };
+      const isBar = reach > 0.42 && reach < 0.5;
+      const spoke = (Math.atan2(rise / roofHeight, u) / Math.PI) * 6;
+      if (isBar || (reach > 0.5 && Math.abs(spoke - Math.round(spoke)) < 0.12)) {
+        return { color: 'white' };
+      }
+      return { color: tone === 2 ? 'blueDark' : 'blue', glow: 'yellowLight' };
+    }
+    if (roofType === 'shed' && normal[2] === 0) return { material: wall, tone };
     if (roofType === 'flat') {
       if (normal[2] < 0.5) return { tone };
       const border = isRound

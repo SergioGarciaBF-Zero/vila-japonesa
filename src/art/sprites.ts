@@ -32,11 +32,21 @@ export interface BuildingSprite {
 
 export interface SpriteStore {
   get(defId: string, look?: Look): BuildingSprite;
-  /** Gera aos poucos, nos momentos livres, os sprites que faltam. */
-  warmUp(): void;
+  /** Começa um quadro do mapa, com um novo prazo para `forMap` gerar sprites. */
+  beginFrame(): void;
+  /**
+   * Como `get`, mas sem travar a tela: passado o prazo do quadro, ou se a construção não está à
+   * vista, devolve um canteiro no lugar do que ainda não foi gerado e pede outro quadro.
+   */
+  forMap(defId: string, look: Look, isInView: boolean): BuildingSprite;
+  /** Gera aos poucos, nos momentos livres, os sprites do que já foi liberado até `level`. */
+  warmUp(level: number): void;
   /** Canteiro de obra para uma área desse tamanho. */
   construction(cols: number, rows: number): BuildingSprite;
 }
+
+/** Quanto tempo de cada quadro pode ir para gerar sprites que faltam. */
+const FRAME_BUDGET_MS = 10;
 
 /** Validação da receita, no formato que o catálogo espera. */
 export function readArt(
@@ -208,9 +218,34 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
     isWorking = true;
   };
 
+  /** Nome da aparência no cache. Um PNG feito à mão vale para todas as da construção. */
+  const keyOf = (defId: string, look: Look): string =>
+    replaced.has(defId) || (look.stars === 0 && look.variant === 0)
+      ? defId
+      : `${defId}:${look.stars}:${look.variant}`;
+
+  let frameDeadline = 0;
+
   const store: SpriteStore = {
-    warmUp() {
-      for (const def of catalog.items) schedule(() => store.get(def.id));
+    beginFrame() {
+      frameDeadline = performance.now() + FRAME_BUDGET_MS;
+    },
+
+    forMap(defId, look, isInView) {
+      const cached = cache.get(keyOf(defId, look));
+      if (cached) return cached;
+      if (isInView) {
+        if (performance.now() < frameDeadline) return store.get(defId, look);
+        onChange();
+      }
+      const [cols, rows] = getBuildingDef(catalog, defId).footprint;
+      return store.construction(cols, rows);
+    },
+
+    warmUp(level) {
+      for (const def of catalog.items) {
+        if (def.level <= level && !cache.has(def.id)) schedule(() => store.get(def.id));
+      }
     },
 
     construction(cols, rows) {
@@ -239,9 +274,7 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
     },
 
     get(defId, look = PLAIN_LOOK) {
-      // Um PNG feito à mão vale para todas as aparências da construção.
-      const isPlain = replaced.has(defId) || (look.stars === 0 && look.variant === 0);
-      const key = isPlain ? defId : `${defId}:${look.stars}:${look.variant}`;
+      const key = keyOf(defId, look);
       const cached = cache.get(key);
       if (cached) return cached;
       const def = getBuildingDef(catalog, defId);

@@ -20,7 +20,10 @@ describe('catálogo', () => {
       .split('\n')
       .filter((line) => /^\| \d+ \| [a-z_]+ \|/.test(line))
       .map((line) => line.split('|').map((cell) => cell.trim()));
-    expect(rows).toHaveLength(32);
+    const priced = data.catalog.items.filter(
+      ({ type, cost }) => type !== 'decoration' && cost.coins > 0,
+    );
+    expect(rows.map(([, , id]) => id)).toEqual(priced.map(({ id }) => id));
     for (const row of rows) {
       const [, , id = '', name, level, area, cost, build = '', cycle = '', ...rest] = row;
       const [income = '', people = '', xp = ''] = rest;
@@ -78,11 +81,11 @@ describe('catálogo', () => {
     expect(written).toEqual(real);
   });
 
-  it('tem pelo menos 15 casas e 15 empreendimentos', () => {
+  it('tem pelo menos 66 casas e 66 empreendimentos', () => {
     const count = (type: string): number =>
       data.catalog.items.filter((def) => def.type === type).length;
-    expect(count('house')).toBeGreaterThanOrEqual(15);
-    expect(count('business')).toBeGreaterThanOrEqual(15);
+    expect(count('house')).toBeGreaterThanOrEqual(66);
+    expect(count('business')).toBeGreaterThanOrEqual(66);
   });
 });
 
@@ -98,8 +101,10 @@ describe('ritmo do jogo', () => {
     expect(mark(10)?.hours).toBeLessThan(3 * 24);
   });
 
-  it('libera o último item da tabela em semanas, não em dias nem meses', () => {
+  it('chega ao nível 30 em alguns dias, e ao último item da tabela em semanas', () => {
     expect(mark(30)?.hours).toBeGreaterThan(4 * 24);
     expect(mark(30)?.hours).toBeLessThan(25 * 24);
+    const last = Math.max(...data.catalog.items.map((def) => def.level));
+    expect(mark(last)?.hours ?? Infinity).toBeGreaterThan(14 * 24);
   });
 });

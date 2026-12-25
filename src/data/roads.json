@@ -1,0 +1,55 @@
+[
+  {
+    "id": "asphalt",
+    "name": "Rua de asfalto",
+    "level": 1,
+    "cost": 10,
+    "art": {
+      "surface": "smooth",
+      "base": "slate",
+      "detail": "slate",
+      "walk": "creamLight",
+      "border": "steel",
+      "lines": true
+    }
+  },
+  {
+    "id": "dirt",
+    "name": "Rua de terra",
+    "level": 1,
+    "cost": 5,
+    "art": {
+      "surface": "tracks",
+      "base": "woodLight",
+      "detail": "wood",
+      "walk": "tan",
+      "border": "wood"
+    }
+  },
+  {
+    "id": "grass",
+    "name": "Rua de grama",
+    "level": 1,
+    "cost": 8,
+    "art": {
+      "surface": "tracks",
+      "base": "green",
+      "detail": "tan",
+      "walk": "greenLight",
+      "border": "greenDark"
+    }
+  },
+  {
+    "id": "stone",
+    "name": "Rua de pedra",
+    "level": 1,
+    "cost": 20,
+    "art": {
+      "surface": "cobbles",
+      "base": "steel",
+      "detail": "slate",
+      "walk": "cream",
+      "border": "tan"
+    }
+  }
+]

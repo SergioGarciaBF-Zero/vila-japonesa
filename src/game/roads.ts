@@ -15,6 +15,13 @@ export const STEPS: readonly Step[] = [
   { col: 0, row: -1 },
 ];
 
+/** Tiles com rua, no formato de `tileKey`. Serve um conjunto ou um mapa de tipos. */
+export interface RoadTiles {
+  readonly size: number;
+  has(key: string): boolean;
+  keys(): Iterable<string>;
+}
+
 export type Axis = 'col' | 'row';
 
 export const axisOf = (step: Step): Axis => (step.col !== 0 ? 'col' : 'row');
@@ -42,11 +49,11 @@ export interface RoadTile {
 export type RoadNetwork = ReadonlyMap<string, RoadTile>;
 
 /** Tamanho da fila de ruas que passa por cada tile em um eixo. */
-function measureRuns(roads: ReadonlySet<string>, axis: Axis): Map<string, readonly string[]> {
+function measureRuns(roads: RoadTiles, axis: Axis): Map<string, readonly string[]> {
   const runs = new Map<string, readonly string[]>();
   const forward = stepAlong(axis, 1);
   const backward = stepAlong(axis, -1);
-  for (const key of roads) {
+  for (const key of roads.keys()) {
     let tile = parseTileKey(key);
     const before = neighbor(tile, backward);
     if (roads.has(tileKey(before.col, before.row))) continue;
@@ -66,7 +73,7 @@ function measureRuns(roads: ReadonlySet<string>, axis: Axis): Map<string, readon
  * Duas ruas lado a lado viram uma de mão dupla, com trânsito pela direita. Uma rua sozinha
  * é estreita: os carros andam pelo centro e encostam na direita para passar um pelo outro.
  */
-export function buildRoadNetwork(roads: ReadonlySet<string>): RoadNetwork {
+export function buildRoadNetwork(roads: RoadTiles): RoadNetwork {
   const runs = { col: measureRuns(roads, 'col'), row: measureRuns(roads, 'row') };
   const has = (tile: Tile): boolean => roads.has(tileKey(tile.col, tile.row));
 
@@ -109,7 +116,7 @@ export function buildRoadNetwork(roads: ReadonlySet<string>): RoadNetwork {
   };
 
   const lanes = new Map<string, Record<Axis, Sign>>();
-  for (const key of roads) {
+  for (const key of roads.keys()) {
     const tile = parseTileKey(key);
     lanes.set(key, { col: laneOf(tile, 'col'), row: laneOf(tile, 'row') });
   }
@@ -277,7 +284,7 @@ export interface Footpath {
  * A calçada contorna o quarteirão inteiro, então ninguém precisa pisar no asfalto.
  */
 export function nextFootpath(
-  roads: ReadonlySet<string>,
+  roads: RoadTiles,
   { tile, side, move }: Footpath,
   inset: number,
 ): { readonly path: Footpath; readonly overshoot: number } {
@@ -294,7 +301,7 @@ export function nextFootpath(
 }
 
 /** O tile tem calçada desse lado. */
-export function hasSidewalk(roads: ReadonlySet<string>, tile: Tile, side: Step): boolean {
+export function hasSidewalk(roads: RoadTiles, tile: Tile, side: Step): boolean {
   const { col, row } = neighbor(tile, side);
   return roads.has(tileKey(tile.col, tile.row)) && !roads.has(tileKey(col, row));
 }

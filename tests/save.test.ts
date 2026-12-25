@@ -4,7 +4,7 @@ import { Game } from '../src/core/game';
 import { parseSave, SaveError } from '../src/core/save';
 import { loadFrom, saveTo } from '../src/core/storage';
 import { dayTime } from '../src/game/daytime';
-import { testCatalog, testData, testItem } from './helpers';
+import { testCatalog, testData, testItem, withOldRoads } from './helpers';
 
 const data = testData([testItem('house', 2, 2, { cost: { coins: 100 }, buildSeconds: 9 })]);
 const { catalog } = data;
@@ -15,6 +15,7 @@ function sampleGame(): Game {
     { col: 3, row: 3 },
     { col: 4, row: 3 },
   ]);
+  game.addRoads([{ col: 4, row: 3 }], 'stone');
   game.buy('house', { col: 3, row: 4 });
   return game;
 }
@@ -36,19 +37,28 @@ describe('save', () => {
     expect(save.savedAt).toBe(5000);
   });
 
-  const edit = (change: (save: Record<string, unknown>) => void): string => {
+  const edit = (change: (save: Record<string, unknown>) => unknown): string => {
     const save = JSON.parse(sampleGame().serialize()) as Record<string, unknown>;
-    change(save);
-    return JSON.stringify(save);
+    return JSON.stringify(change(save) ?? save);
   };
 
   it('cidades de antes das fases do dia continuam de manhã', () => {
     const old = edit((save) => {
       save['version'] = 4;
       delete save['midnight'];
+      return withOldRoads(save);
     });
     const { state, savedAt } = parseSave(old, catalog);
     expect(dayTime(state.midnight, savedAt)).toMatchObject({ day: 1, phase: { id: 'morning' } });
+  });
+
+  it('ruas de antes dos tipos viram asfalto', () => {
+    const old = edit((save) => ({ ...withOldRoads(save), version: 5 }));
+    const { state } = parseSave(old, catalog);
+    expect(Object.fromEntries(state.cities[0]?.roads ?? [])).toEqual({
+      '3,3': 'asphalt',
+      '4,3': 'asphalt',
+    });
   });
 
   it.each([

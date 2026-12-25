@@ -103,6 +103,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   const renderer = createWorldRenderer(
     sprites,
     (defId) => getBuildingDef(catalog, defId).type === 'decoration',
+    data.roads,
   );
   let bounds = landBounds(game.city);
 
@@ -385,6 +386,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
         break;
       case 'level-up':
         showLevelUp(ui, sprites, event);
+        sprites.warmUp(game.state.level);
         break;
       case 'mission-ready':
         showToast('Missão cumprida! Receba o prêmio em Missões.');
@@ -557,7 +559,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   }, AMBIENT_MS);
 
   startSaving(game, showToast);
-  sprites.warmUp();
+  sprites.warmUp(game.state.level);
   // Quem está começando vê primeiro a ilha; o presente fica no topo da tela.
   if (game.dailyGems > 0 && game.city.buildings.length > 0) openDailyReward(ui, game);
 

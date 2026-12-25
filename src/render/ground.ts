@@ -11,7 +11,8 @@ import { noise } from '../art/noise';
 import { toCanvas } from '../art/sprites';
 import { CHUNK_SIZE } from '../core/config';
 import { isLand, landBounds, type City } from '../game/city';
-import { buildRoadNetwork, laneLines, type LaneLine, type RoadNetwork } from '../game/roads';
+import { buildRoadNetwork, laneLines, STEPS, type LaneLine, type RoadNetwork } from '../game/roads';
+import { getRoadType, type RoadType, type RoadTypes } from '../game/road-types';
 import { gridToWorld, TILE_HEIGHT, TILE_WIDTH, tileKey, type Point } from '../iso/coords';
 
 interface GroundChunk {
@@ -62,16 +63,19 @@ function createWater(): HTMLCanvasElement {
  * Chão pronto em imagens, uma por bloco de 8x8 tiles. Só os blocos em que algo mudou
  * são redesenhados, então mover o mapa custa poucos desenhos por quadro.
  */
-export function createGroundLayer(): GroundLayer {
+export function createGroundLayer(roadTypes: RoadTypes): GroundLayer {
   const grass = lazyTiles((variant) => toCanvas(grassTile(variant)));
   const sand = lazyTiles((mask) => toCanvas(sandTile(mask)));
   const road = lazyTiles((key) =>
     toCanvas(
-      roadTile({
-        sides: key & 15,
-        corners: (key >> 4) & 15,
-        lines: [0, 2, 4, 6].map((shift) => ((key >> (8 + shift)) & 3) as LaneLine),
-      }),
+      roadTile(
+        {
+          sides: key & 15,
+          corners: (key >> 4) & 15,
+          lines: [0, 2, 4, 6].map((shift) => ((key >> (8 + shift)) & 3) as LaneLine),
+        },
+        roadTypes[key >> 16]?.art,
+      ),
     ),
   );
   const cache = new Map<string, GroundChunk>();
@@ -95,6 +99,9 @@ export function createGroundLayer(): GroundLayer {
     };
     const road = network.get(tileKey(col, row));
     if (road) {
+      const typeAt = (c: number, r: number): RoadType =>
+        getRoadType(roadTypes, city.roads.get(tileKey(c, r)));
+      const type = typeAt(col, row);
       const isRoad = (c: number, r: number): boolean => network.has(tileKey(c, r));
       const corner = (dc: number, dr: number, bit: number): number =>
         isRoad(col + dc, row) && isRoad(col, row + dr) && !isRoad(col + dc, row + dr) ? bit : 0;
@@ -103,11 +110,14 @@ export function createGroundLayer(): GroundLayer {
         corner(1, -1, CORNER.frontAbackB) |
         corner(-1, 1, CORNER.backAfrontB) |
         corner(1, 1, CORNER.frontAfrontB);
-      const lines = laneLines(network, road).reduce<number>(
-        (bits, line, i) => bits | (line << (8 + i * 2)),
-        0,
-      );
-      return ['road', sides(isRoad) | (corners << 4) | lines];
+      const lines = laneLines(network, road).reduce<number>((bits, line, i) => {
+        // Só há linha onde os dois lados são de um piso que aceita pintura.
+        const { col: dc = 0, row: dr = 0 } = STEPS[i] ?? {};
+        const isPainted = type.art.hasLines && typeAt(col + dc, row + dr).art.hasLines;
+        return isPainted ? bits | (line << (8 + i * 2)) : bits;
+      }, 0);
+      const kind = roadTypes.indexOf(type) << 16;
+      return ['road', sides(isRoad) | (corners << 4) | lines | kind];
     }
     if (land(col, row)) return ['grass', Math.floor(noise(col, row) * TERRAIN_VARIANTS)];
     if (isSand(col, row)) return ['sand', sides((c, r) => land(c, r) || isSand(c, r))];

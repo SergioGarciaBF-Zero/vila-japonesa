@@ -34,7 +34,10 @@ function shiftColor(material: MaterialName, variant: number): MaterialName {
   return WHEEL[(index + (STEPS[variant % STEPS.length] ?? 0)) % WHEEL.length] ?? material;
 }
 
-/** Troca as cores vivas de paredes e telhados. Sem paredes, troca as dos enfeites. */
+/**
+ * Troca as cores vivas de paredes e telhados. Sem paredes, ou com `repaintDetails` na receita,
+ * troca as dos enfeites.
+ */
 export function recolor(art: BuildingArt, variant: number): BuildingArt {
   if (variant === 0) return art;
   const isPainted = art.volumes.some(
@@ -49,12 +52,10 @@ export function recolor(art: BuildingArt, variant: number): BuildingArt {
       wall: shiftColor(volume.wall, variant),
       roof: shiftColor(volume.roof, variant),
     })),
-    details: isPainted
-      ? art.details
-      : art.details.map((detail) => ({
-          ...detail,
-          color: shiftColor(detail.color ?? 'red', variant),
-        })),
+    details: art.details.map((detail) => {
+      if (isPainted && !(art.repaintDetails && detail.color)) return detail;
+      return { ...detail, color: shiftColor(detail.color ?? 'red', variant) };
+    }),
   };
 }
 

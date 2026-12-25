@@ -8,6 +8,9 @@ export const ROOF_TYPES = [
   'mansard',
   'cone',
   'dome',
+  'vault',
+  'vault_b',
+  'shed',
   'flat',
   'none',
 ] as const;
@@ -64,6 +67,8 @@ export interface BuildingArt {
   readonly ground: Ground;
   readonly volumes: readonly VolumeArt[];
   readonly details: readonly DetailArt[];
+  /** Ao trocar de cor, muda também os enfeites que têm cor própria, e não só as paredes. */
+  readonly repaintDetails: boolean;
 }
 
 type RawObject = Readonly<Record<string, unknown>>;
@@ -157,7 +162,7 @@ export function parseArt(
     },
   };
 
-  rejectUnknown(source, [...VOLUME_KEYS, 'ground', 'volumes', 'details'], 'art');
+  rejectUnknown(source, [...VOLUME_KEYS, 'ground', 'volumes', 'details', 'repaintDetails'], 'art');
 
   const parseVolume = (own: unknown, path: string): VolumeArt => {
     if (!isObject(own)) report(path, 'um objeto');
@@ -217,5 +222,6 @@ export function parseArt(
         ? [parseVolume({}, 'art')]
         : readList('volumes').map((volume, i) => parseVolume(volume, `art.volumes[${i}]`)),
     details: readList('details').map((detail, i) => parseDetail(detail, `art.details[${i}]`)),
+    repaintDetails: read.flag(source, 'repaintDetails', 'art'),
   };
 }

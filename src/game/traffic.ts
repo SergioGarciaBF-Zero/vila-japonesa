@@ -17,6 +17,7 @@ import {
   type Footpath,
   type RoadNetwork,
   type RoadTile,
+  type RoadTiles,
   type Sign,
   type Step,
 } from './roads';
@@ -69,7 +70,7 @@ const INSETS = [0.8 / 16, 1.5 / 16] as const;
 
 export interface Traffic {
   /** Avança `seconds` e ajusta a quantidade às ruas e à população. */
-  step(roads: ReadonlySet<string>, population: number, seconds: number): void;
+  step(roads: RoadTiles, population: number, seconds: number): void;
   /** Todos, de trás para frente. */
   walkers(): readonly Walker[];
 }
@@ -82,7 +83,7 @@ export interface Traffic {
  * estreitas cabem dois, um em cada sentido.
  */
 export function createTraffic(kinds: number, random: () => number = Math.random): Traffic {
-  let roads: ReadonlySet<string> = new Set();
+  let roads: RoadTiles = new Set();
   let roadKeys: readonly string[] = [];
   let network: RoadNetwork = new Map();
   let cars: Car[] = [];
@@ -90,9 +91,9 @@ export function createTraffic(kinds: number, random: () => number = Math.random)
 
   const pick = <T>(list: readonly T[]): T | undefined => list[Math.floor(random() * list.length)];
 
-  const changeRoads = (next: ReadonlySet<string>): void => {
+  const changeRoads = (next: RoadTiles): void => {
     roads = next;
-    roadKeys = [...roads];
+    roadKeys = [...roads.keys()];
     network = buildRoadNetwork(roads);
     residents = residents.filter(({ path }) => hasSidewalk(roads, path.tile, path.side));
     // As faixas podem ter mudado de sentido: quem ficou fora do lugar sai da rua.

@@ -16,6 +16,7 @@ import {
   type Point,
   type Tile,
 } from '../iso/coords';
+import type { RoadTypes } from '../game/road-types';
 import { puff } from './effects';
 import { createGroundLayer } from './ground';
 import { createNightLights } from './night';
@@ -114,6 +115,9 @@ function drawSmoke(
   }
 }
 
+/** Folga acima da construção mais alta: serve só para saber se ela pode estar na tela. */
+const MAX_SPRITE_HEIGHT = 200;
+
 /** Opacidade das construções na visão das ruas. */
 const FADED = 0.45;
 
@@ -121,8 +125,9 @@ export function createWorldRenderer(
   sprites: SpriteStore,
   /** Construções que ficam acesas a noite toda. */
   isLamp: (defId: string) => boolean,
+  roadTypes: RoadTypes,
 ): WorldRenderer {
-  const ground = createGroundLayer();
+  const ground = createGroundLayer(roadTypes);
   const hoverSprite = toCanvas(outlineTile('white'));
   const validTile = toCanvas(checkerTile('greenDark'));
   const invalidTile = toCanvas(checkerTile('red'));
@@ -134,8 +139,22 @@ export function createWorldRenderer(
   // Imagens grandes e pouco usadas: criadas só na primeira compra de terreno.
   let landImages: { option: HTMLCanvasElement; selected: HTMLCanvasElement } | null = null;
 
+  /** Trecho do mundo na tela no último quadro. */
+  let shown: { min: Point; max: Point } = { min: { x: 0, y: 0 }, max: { x: 0, y: 0 } };
+  const isInView = ({ col, row, cols, rows }: Area): boolean => {
+    const { x, y } = gridToWorld(col + cols, row + rows);
+    return (
+      x + (rows * TILE_WIDTH) / 2 > shown.min.x &&
+      x - (cols * TILE_WIDTH) / 2 < shown.max.x &&
+      y > shown.min.y &&
+      y - MAX_SPRITE_HEIGHT < shown.max.y
+    );
+  };
+
   const spriteOf = ({ defId, area, status, look }: SceneBuilding): BuildingSprite =>
-    status === 'building' ? sprites.construction(area.cols, area.rows) : sprites.get(defId, look);
+    status === 'building'
+      ? sprites.construction(area.cols, area.rows)
+      : sprites.forMap(defId, look, isInView(area));
 
   /** Moradores e carros por posição na lista de construções; -1 é depois de todas. */
   let passersBy = new Map<number, WalkerSprite[]>();
@@ -242,6 +261,8 @@ export function createWorldRenderer(
       const { camera, view, city, buildings, hoverTile, selectedId, preview } = scene;
       const { zoom } = camera;
       const origin = worldOrigin(camera, view);
+      shown = visibleWorld(camera, view);
+      sprites.beginFrame();
 
       const drawImage: DrawImage = (image, worldX, worldY) => {
         const x = origin.x + worldX * zoom;
@@ -274,7 +295,7 @@ export function createWorldRenderer(
       context.fillRect(0, 0, view.width, view.height);
 
       const { water } = ground;
-      const { min, max } = visibleWorld(camera, view);
+      const { min, max } = shown;
       // O mar inteiro desliza devagar para o lado; a textura se repete, então não há emenda.
       const drift = Math.floor(scene.frame / 3) % water.width;
       const firstX = Math.floor((min.x - drift) / water.width) * water.width + drift;

@@ -55,14 +55,44 @@ function intersect(min: Vec, max: Vec, parts: readonly SpanFunction[]): Solid {
   };
 }
 
+const AXES = [0, 1, 2] as const;
+const FACES: readonly (readonly [low: Vec, high: Vec])[] = [
+  [
+    [-1, 0, 0],
+    [1, 0, 0],
+  ],
+  [
+    [0, -1, 0],
+    [0, 1, 0],
+  ],
+  [[0, 0, -1], UP],
+];
+
+/** Dentro da caixa. Quase todo pixel passa por aqui, então as seis faces saem de uma vez. */
 function limits(min: Vec, max: Vec): SpanFunction[] {
   return [
-    halfSpace([1, 0, 0], max[0]),
-    halfSpace([-1, 0, 0], -min[0]),
-    halfSpace([0, 1, 0], max[1]),
-    halfSpace([0, -1, 0], -min[1]),
-    halfSpace([0, 0, 1], max[2]),
-    halfSpace([0, 0, -1], -min[2]),
+    (o, d) => {
+      let enter = -Infinity;
+      let exit = Infinity;
+      let normal = UP;
+      for (const axis of AXES) {
+        const speed = d[axis];
+        if (Math.abs(speed) < 1e-9) {
+          if (o[axis] < min[axis] || o[axis] > max[axis]) return null;
+          continue;
+        }
+        const isForward = speed > 0;
+        const near = ((isForward ? min[axis] : max[axis]) - o[axis]) / speed;
+        const far = ((isForward ? max[axis] : min[axis]) - o[axis]) / speed;
+        if (near > enter) enter = near;
+        if (far < exit) {
+          exit = far;
+          normal = FACES[axis]?.[isForward ? 1 : 0] ?? UP;
+        }
+        if (enter >= exit) return null;
+      }
+      return { enter, exit, normal };
+    },
   ];
 }
 
@@ -103,6 +133,12 @@ export function hip(min: Vec, max: Vec): Solid {
 /** Tronco de pirâmide: quatro lados inclinados e topo plano. */
 export function taper(min: Vec, max: Vec, inset: number): Solid {
   return intersect(min, max, [...limits(min, max), ...slopes(min, max, inset, inset)]);
+}
+
+/** Telhado de uma água: alto em `a` menor, desce até `min[2]` em `a` maior. */
+export function wedge(min: Vec, max: Vec): Solid {
+  const k = (max[2] - min[2]) / (max[0] - min[0]);
+  return intersect(min, max, [...limits(min, max), halfSpace([k, 0, 1], min[2] + k * max[0])]);
 }
 
 /** Telhado de celeiro: íngreme embaixo e suave em cima. */
@@ -245,6 +281,102 @@ export function disc(center: Vec, radius: number, thickness: number, facing: 'a'
   const min: Vec = [center[0] - half(0), center[1] - half(1), center[2] - half(2)];
   const max: Vec = [center[0] + half(0), center[1] + half(1), center[2] + half(2)];
   return intersect(min, max, [side, ...limits(min, max)]);
+}
+
+/** Abóbada: telhado curvo como um túnel, com o eixo ao longo de `ridge`. */
+export function vault(min: Vec, max: Vec, ridge: 'a' | 'b'): Solid {
+  const center: Vec = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2]];
+  // Um elipsoide compridíssimo é, no trecho usado, um cilindro.
+  const long = 1e5;
+  const radii: Vec = [
+    ridge === 'a' ? long : (max[0] - min[0]) / 2,
+    ridge === 'b' ? long : (max[1] - min[1]) / 2,
+    max[2] - min[2],
+  ];
+  const curve = ellipsoid(center, radii);
+  return intersect(min, max, [(o, d) => curve.span(o, d), ...limits(min, max)]);
+}
+
+/** Resolve onde a linha de visão encosta em uma forma oca; `null` se ela passa direto. */
+function hollow(
+  min: Vec,
+  max: Vec,
+  hit: (o: Vec, d: Vec) => { readonly t: number; readonly normal: Vec } | null,
+): Solid {
+  return {
+    min,
+    max,
+    span(o, d) {
+      const found = hit(o, d);
+      return found && { enter: -Infinity, exit: found.t, normal: found.normal };
+    },
+  };
+}
+
+/** Arquibancada redonda: por fora um cilindro, por dentro uma descida até o campo. */
+export function bowl(
+  center: readonly [number, number],
+  outer: number,
+  rim: number,
+  field: number,
+  z0: number,
+  z1: number,
+): Solid {
+  const outside = column(center, outer * 0.94, outer, z0, z1);
+  return hollow(outside.min, outside.max, (o, d) => {
+    const span = outside.span(o, d);
+    if (!span) return null;
+    const reach = (p: Vec): number => Math.hypot(p[0] - center[0], p[1] - center[1]);
+    if (span.normal[2] < 1 || reach(pointAt(o, d, span.exit)) > rim) {
+      return { t: span.exit, normal: span.normal };
+    }
+    // Entrou pela boca: desce até tocar o campo ou os degraus do outro lado.
+    for (let t = span.exit; ; t -= 0.25) {
+      const p = pointAt(o, d, t);
+      if (p[2] <= z0 + 1) return { t, normal: UP };
+      if (reach(p) > field + ((rim - field) * (p[2] - z0)) / (z1 - z0)) {
+        return { t, normal: [(center[0] - p[0]) / rim, (center[1] - p[1]) / rim, 0.7] };
+      }
+    }
+  });
+}
+
+/**
+ * Meia cúpula aberta para quem olha (`a` e `b` crescentes), como uma concha acústica.
+ * `stretch` alonga a altura.
+ */
+export function shell(center: Vec, radius: number, stretch: number): Solid {
+  const [ca, cb, cz] = center;
+  return hollow(
+    [ca - radius, cb - radius, cz],
+    [ca + radius, cb + radius, cz + radius * stretch],
+    (o, d) => {
+      const oc: Vec = [o[0] - ca, o[1] - cb, (o[2] - cz) / stretch];
+      const up = d[2] / stretch;
+      const roots = quadraticRoots(
+        d[0] ** 2 + d[1] ** 2 + up ** 2,
+        d[0] * oc[0] + d[1] * oc[1] + up * oc[2],
+        oc[0] ** 2 + oc[1] ** 2 + oc[2] ** 2 - radius ** 2,
+      );
+      if (!roots) return null;
+      for (const [t, side] of [
+        [roots[1], 1],
+        [roots[0], -1],
+      ] as const) {
+        const p = pointAt(o, d, t);
+        if (p[0] - ca + p[1] - cb > 0 || p[2] < cz) continue;
+        return {
+          t,
+          normal: [
+            ((p[0] - ca) * side) / radius,
+            ((p[1] - cb) * side) / radius,
+            ((p[2] - cz) * side) / (radius * stretch ** 2),
+          ],
+        };
+      }
+      return null;
+    },
+  );
 }
 
 /** Placa vertical fina, virada para `facing`. Serve de base para rodas, placas e cercas. */

@@ -1,6 +1,9 @@
 import { readArt } from '../src/art/sprites';
 import type { GameData } from '../src/core/data';
 import { parseCatalog, type Catalog } from '../src/game/catalog';
+import { parseRoadArt } from '../src/art/road-art';
+import rawRoads from '../src/data/roads.json';
+import { parseRoadTypes } from '../src/game/road-types';
 import { parseLevels } from '../src/game/progression';
 
 export function testData(raw: unknown): GameData {
@@ -12,6 +15,7 @@ export function testData(raw: unknown): GameData {
       features: { variants: 1, upgrades: 1, islands: 1 },
     }),
     missions: [],
+    roads: parseRoadTypes(rawRoads, parseRoadArt),
   };
 }
 
@@ -40,6 +44,15 @@ export function testItem(
     xp: 1,
     art: {},
     ...changes,
+  };
+}
+
+/** Põe em um save atual o formato antigo das ruas: até a versão 5, uma lista só, sem tipos. */
+export function withOldRoads(save: Record<string, unknown>): Record<string, unknown> {
+  const cities = save['cities'] as { roads: Record<string, string[]> }[];
+  return {
+    ...save,
+    cities: cities.map((city) => ({ ...city, roads: Object.values(city.roads).flat() })),
   };
 }
 

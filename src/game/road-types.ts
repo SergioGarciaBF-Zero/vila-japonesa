@@ -1,0 +1,65 @@
+import type { RoadArt } from '../art/road-art';
+
+/** Um tipo de rua. Todos servem igual às construções e ao trânsito; mudam preço e aparência. */
+export interface RoadType {
+  readonly id: string;
+  readonly name: string;
+  readonly level: number;
+  /** Preço de um tile, em moedas. */
+  readonly cost: number;
+  readonly art: RoadArt;
+}
+
+/** Tipos de rua, na ordem da loja. O primeiro é o padrão. */
+export type RoadTypes = readonly [RoadType, ...RoadType[]];
+
+/** Lê e valida o campo "art"; quem conhece os desenhos é a camada de arte. */
+export type RoadArtParser = (
+  raw: unknown,
+  report: (field: string, expected: string) => void,
+) => RoadArt;
+
+/** Valida o conteúdo de roads.json e lista todos os problemas de uma vez. */
+export function parseRoadTypes(raw: unknown, parseArt: RoadArtParser): RoadTypes {
+  const problems: string[] = [];
+  const list: unknown[] = Array.isArray(raw) ? raw : [];
+  const types = list.map((entry, i): RoadType => {
+    const source = (typeof entry === 'object' && entry !== null ? entry : {}) as Readonly<
+      Record<string, unknown>
+    >;
+    const report = (field: string, expected: string): void => {
+      problems.push(`item ${i + 1}: "${field}" deve ser ${expected}.`);
+    };
+    const text = (key: string, pattern: RegExp, expected: string): string => {
+      const value = source[key];
+      if (typeof value === 'string' && pattern.test(value)) return value;
+      report(key, expected);
+      return '';
+    };
+    const integer = (key: string): number => {
+      const value = source[key];
+      if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 1) return value;
+      report(key, 'um número inteiro a partir de 1');
+      return 1;
+    };
+    return {
+      id: text('id', /^[a-z][a-z0-9_]*$/, 'um texto em minúsculas, como "dirt"'),
+      name: text('name', /\S/, 'um texto não vazio'),
+      level: integer('level'),
+      cost: integer('cost'),
+      art: parseArt(source['art'], report),
+    };
+  });
+  if (new Set(types.map(({ id }) => id)).size < types.length) problems.push('há "id" repetido.');
+  const [first, ...rest] = types;
+  if (!first) problems.push('a lista está vazia.');
+  if (!first || problems.length > 0) {
+    throw new Error(`Problemas em roads.json:\n- ${problems.join('\n- ')}`);
+  }
+  return [first, ...rest];
+}
+
+/** Tipo de uma rua do mapa. Um tipo que saiu do jogo vira o padrão. */
+export function getRoadType(types: RoadTypes, id: string | undefined): RoadType {
+  return types.find((type) => type.id === id) ?? types[0];
+}

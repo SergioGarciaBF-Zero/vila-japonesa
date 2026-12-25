@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/core/data';
 import { Game } from '../src/core/game';
+import { withOldRoads } from './helpers';
 import { parseSave } from '../src/core/save';
 import { tutorialStep } from '../src/game/tutorial';
 
@@ -45,7 +46,7 @@ describe('tutorial', () => {
     const old = JSON.parse(game.serialize()) as Record<string, unknown>;
     old['version'] = 3;
     old['settings'] = { isMuted: true };
-    const { state } = parseSave(JSON.stringify(old), data.catalog);
+    const { state } = parseSave(JSON.stringify(withOldRoads(old)), data.catalog);
     expect(state.settings).toEqual({ isMuted: true, isTutorialDone: true });
   });
 });

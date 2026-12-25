@@ -8,7 +8,7 @@ import { MAX_CHESTS_PER_DAY } from '../src/game/chest';
 import { buildingArea } from '../src/game/city';
 import { expansionCost, expansionOptions, islandCost } from '../src/game/expansion';
 import { currentCity } from '../src/game/state';
-import { testData, testItem } from './helpers';
+import { testData, testItem, withOldRoads } from './helpers';
 
 const HOUR = 3_600_000;
 const NOON = Date.UTC(2026, 0, 10, 15);
@@ -210,7 +210,7 @@ describe('save da versão 2', () => {
     const [city] = old['cities'] as { buildings: Record<string, unknown>[] }[];
     delete city?.buildings[0]?.['stars'];
     delete city?.buildings[0]?.['variant'];
-    const { state } = parseSave(JSON.stringify(old), data.catalog);
+    const { state } = parseSave(JSON.stringify(withOldRoads(old)), data.catalog);
     expect(currentCity(state).buildings[0]).toMatchObject({ stars: 0, variant: 0 });
     expect(new Game(data, () => NOON, { state, savedAt: NOON }).state.missions.active).toHaveLength(
       3,
