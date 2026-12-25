@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CURSORS, MAX_CURSOR_SIZE, type Cursor } from '../src/art/cursors';
 import { FRAMES } from '../src/art/frames';
 import { ICONS } from '../src/art/icons';
 import { FONT_ASCENT, FONT_DESCENT, UI_GLYPHS } from '../src/art/ui-font';
@@ -66,4 +67,17 @@ describe('aparência', () => {
   it('acompanha o texto maior do navegador', () => {
     expect(pixelScale(2, 390, 844, 1.5)).toBeGreaterThan(pixelScale(2, 390, 844));
   });
+});
+
+describe('cursores do mouse', () => {
+  it.each(Object.entries<Cursor>(CURSORS))(
+    '%s cabe no limite e aponta para o desenho',
+    (_, cursor) => {
+      const { image, hotspot } = cursor;
+      const [x, y] = hotspot;
+      expect(Math.max(image.width, image.height)).toBeLessThanOrEqual(MAX_CURSOR_SIZE);
+      expect(image.data.length).toBe(image.width * image.height);
+      expect(image.data[y * image.width + x]).not.toBe(0);
+    },
+  );
 });

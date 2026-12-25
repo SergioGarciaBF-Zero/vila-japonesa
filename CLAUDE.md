@@ -422,6 +422,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - A medida básica é `--px`, um pixel desenhado. `ui/skin.ts` escolhe quantos pixels do aparelho ela ocupa, sempre um número inteiro. No CSS, usar `calc(N * var(--px))` para tamanhos e espaços.
 - **Fonte**: as letras ficam em `art/ui-font.ts`; depois de mudar, rodar `npm run font`. Um teste acusa letra que faltar. Só há um tamanho de texto e o dobro dele nos títulos.
 - **Molduras**: `art/frames.ts`, só com cores da paleta. Os ícones ficam em `art/icons.ts`.
+- **Cursor do mouse**: `art/cursors.ts`, até 16x16 pixels e só com cores da paleta. Seta dourada no geral, luva apontando sobre botões e cartões, luva fechada ao arrastar o mapa e círculo de proibido no que não dá para clicar. Na tela, nunca passa de 32 pixels, limite dos navegadores.
 
 ## 13. Áudio
 Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar salvo, em Ajustes.

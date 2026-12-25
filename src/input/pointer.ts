@@ -52,6 +52,12 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
   let pinchDistance = 0;
   let wheelTotal = 0;
 
+  /** A classe troca o cursor do mouse enquanto o mapa é arrastado. */
+  const setGesture = (next: Gesture): void => {
+    gesture = next;
+    canvas.classList.toggle('is-panning', next === 'pan');
+  };
+
   const pixelRatio = (): number => canvas.width / canvas.getBoundingClientRect().width;
 
   const toDevice = (event: MouseEvent): Point => {
@@ -69,7 +75,7 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
     const pair = fingers();
     if (!pair) return;
     if (gesture === 'tool') handlers.onToolEnd(true);
-    gesture = 'pan';
+    setGesture('pan');
     pinchDistance = Math.max(1, distance(...pair));
     handlers.onPinch(midpoint(...pair), 1, true);
   };
@@ -83,7 +89,7 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
     if (event.pointerType !== 'mouse') handlers.onHover(null, true);
     if (active.size === 1) {
       pressedAt = position;
-      gesture = 'pressed';
+      setGesture('pressed');
       isPanButton = isPan;
     } else {
       startPinch();
@@ -113,7 +119,7 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
       // Só atualiza a posição ao virar arrasto, para o mapa não ficar atrás do dedo.
       const start = pressedAt ?? previous;
       if (distance(start, position) < DRAG_THRESHOLD * pixelRatio()) return;
-      gesture = !isPanButton && handlers.onToolStart(start) ? 'tool' : 'pan';
+      setGesture(!isPanButton && handlers.onToolStart(start) ? 'tool' : 'pan');
     }
     active.set(event.pointerId, position);
     if (gesture === 'tool') {
@@ -129,7 +135,7 @@ export function attachPointer(canvas: HTMLCanvasElement, handlers: PointerHandle
     if (gesture === 'tool') handlers.onToolEnd(false);
     else if (isTap && gesture === 'pressed' && !isPanButton) handlers.onTap(toDevice(event));
     pressedAt = null;
-    gesture = 'pressed';
+    setGesture('pressed');
   };
 
   canvas.addEventListener('pointerup', (event) => {

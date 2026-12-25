@@ -49,6 +49,8 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
   background: var(--teal);
+  /* Os desenhos ficam em src/art/cursors.ts. */
+  cursor: var(--cursor-arrow), default;
 }
 
 #world {
@@ -64,6 +66,10 @@ body {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+#world.is-panning {
+  cursor: var(--cursor-grab), grabbing;
 }
 
 [hidden] {
@@ -174,7 +180,7 @@ body {
     fill;
   color: inherit;
   font: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-hand), pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -327,7 +333,7 @@ body {
   --frame: var(--frame-key-unavailable);
   --fill: var(--cream);
   color: var(--slate);
-  cursor: not-allowed;
+  cursor: var(--cursor-blocked), not-allowed;
 }
 
 .button:disabled .icon {
@@ -442,7 +448,7 @@ body {
 .card.is-locked {
   --frame: var(--frame-key-locked);
   --fill: var(--steel);
-  cursor: not-allowed;
+  cursor: var(--cursor-blocked), not-allowed;
 }
 
 .card.is-locked small {

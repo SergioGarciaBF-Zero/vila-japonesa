@@ -1,3 +1,4 @@
+import { CURSORS, MAX_CURSOR_SIZE, type Cursor } from '../art/cursors';
 import { FRAMES } from '../art/frames';
 import { colorHex, type PixelImage } from '../art/raster';
 
@@ -45,6 +46,22 @@ const FIRST_FRAMES = new Set([
 ]);
 const LATER_MS = 300;
 
+/** Tamanho máximo de um cursor, em pixels CSS: maior que isso, o navegador o troca perto da borda. */
+const CURSOR_LIMIT = 32;
+
+/** Cursor na mesma medida da interface, ou um pouco menor onde ele passaria do limite. */
+function installCursors(root: HTMLElement, unit: number, dpr: number): void {
+  const pixels = Math.max(1, Math.min(unit, Math.floor((CURSOR_LIMIT * dpr) / MAX_CURSOR_SIZE)));
+  for (const [name, { image, hotspot }] of Object.entries<Cursor>(CURSORS)) {
+    const [x, y] = hotspot.map((value) => Math.round((value * pixels) / dpr));
+    const url = `url(${frameUrl(image, pixels)})`;
+    // A densidade evita que o navegador estique o desenho em telas de alta resolução.
+    const picture = dpr === 1 ? url : `image-set(${url} ${dpr}x)`;
+    root.style.setProperty(`--cursor-${name}`, `${picture} ${x} ${y}`);
+  }
+}
+
+let cursorDpr = 0;
 let scale = 0;
 /** Mantém as molduras decodificadas; sem isso, um botão piscaria ao ser apertado pela primeira vez. */
 const preloaded = new Map<string, HTMLImageElement>();
@@ -58,7 +75,7 @@ export function fitScale(image: { width: number; height: number }, width: number
   return Math.max(1, Math.min(scale, Math.floor(fit)));
 }
 
-/** Prepara cores, molduras e o tamanho do pixel no CSS, e refaz tudo se a tela mudar. */
+/** Prepara cursores, molduras e o tamanho do pixel no CSS, e refaz tudo se a tela mudar. */
 export function installSkin(): void {
   const root = document.documentElement;
   const update = (): void => {
@@ -67,6 +84,8 @@ export function installSkin(): void {
     const next = pixelScale(dpr, window.innerWidth, window.innerHeight, textScale);
     // A folga mínima evita que o navegador arredonde bordas para um pixel a menos.
     root.style.setProperty('--px', `${(next + 0.002) / dpr}px`);
+    if (next !== scale || dpr !== cursorDpr) installCursors(root, next, dpr);
+    cursorDpr = dpr;
     if (next === scale) return;
     scale = next;
     root.style.setProperty('--scale', String(next));
