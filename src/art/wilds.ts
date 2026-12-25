@@ -225,7 +225,9 @@ export function terrainPicture({ surface, objects }: TerrainArt): PixelImage {
     // O corte da terra: uma beirada do próprio chão e camadas de terra embaixo.
     const isRight = x >= SAMPLE;
     let edge = SAMPLE - 1;
-    while (edge > 0 && !data[(edge + HEADROOM) * width + x]) edge--;
+    while (edge >= 0 && !data[(edge + HEADROOM) * width + x]) edge--;
+    // As colunas das pontas podem não ter chão nenhum.
+    if (edge < 0) continue;
     const lip = 1 + Math.floor(noise(x / 2, 0, 211) * 3);
     for (let drop = 1; drop <= CLIFF; drop++) {
       const isStone = noise(x / 3, drop / 2, 212) > 0.86;

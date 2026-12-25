@@ -72,7 +72,7 @@
   {
     "id": "water",
     "name": "Água",
-    "description": "Lagoa rasa. As construções ficam em cima de decks.",
+    "description": "Lagoa rasa, com construções em cima de decks.",
     "level": 1,
     "priceFactor": 1.6,
     "art": {

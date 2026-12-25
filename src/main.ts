@@ -682,7 +682,7 @@ function startSaving(game: Game, showToast: (text: string) => void): void {
     if (event.key !== SAVE_KEY || !isActive) return;
     // Duas abas salvando ao mesmo tempo apagariam o progresso uma da outra.
     isActive = false;
-    openDialog(document.body, {
+    openDialog(ui, {
       title: 'Jogo aberto em outra aba',
       body: ['Esta aba parou de salvar para não apagar o seu progresso.'],
       isDismissable: false,

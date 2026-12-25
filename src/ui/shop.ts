@@ -19,6 +19,7 @@ import { tileKey, type Tile } from '../iso/coords';
 import { surfaceMap } from '../render/ground';
 import { closeAction, openDialog, type OpenDialog } from './dialogs';
 import { amount, cardPicture, el, iconImage } from './dom';
+import { toUnits } from './skin';
 import { formatDuration, formatNumber, plural } from './format';
 
 type TabId = 'house' | 'business' | 'decoration' | 'road' | 'terrain' | 'island';
@@ -61,6 +62,61 @@ function priceNodes({ coins, gems }: Price): HTMLElement[] {
   ];
 }
 
+interface Drawing {
+  readonly image: { readonly width: number; readonly height: number };
+  readonly url: string;
+}
+
+interface CardOptions {
+  readonly picture: HTMLElement;
+  readonly title: string;
+  readonly price?: readonly HTMLElement[];
+  /** Nível exigido, só enquanto o item está bloqueado. */
+  readonly lockLevel?: number;
+  /** Falta dinheiro. */
+  readonly isShort?: boolean;
+}
+
+/** Movimento da roda, em pixels, a partir do qual ele é um clique inteiro de um mouse comum. */
+const WHEEL_CLICK = 50;
+
+/**
+ * Cada clique da roda anda uma linha. Sem isso, a lista, que só para em linha cheia, voltaria para
+ * onde estava, porque um clique é menor que um cartão.
+ */
+function scrollByRow(list: HTMLElement): void {
+  let target: number | null = null;
+  let rest = 0;
+  list.addEventListener('scrollend', () => {
+    target = null;
+  });
+  list.addEventListener(
+    'wheel',
+    (event) => {
+      if (event.ctrlKey || event.deltaY === 0) return;
+      event.preventDefault();
+      const rows = [
+        ...new Set([...list.children].map((card) => (card as HTMLElement).offsetTop)),
+      ].map((top, _, [first = 0]) => top - first);
+      const [, step = 0] = rows;
+      if (step === 0) return;
+      const isLine = event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL;
+      const isClick = isLine || Math.abs(event.deltaY) >= WHEEL_CLICK;
+      // Em um touchpad, os movimentos são pequenos e se somam.
+      if (Math.sign(rest) !== Math.sign(event.deltaY)) rest = 0;
+      rest += event.deltaY;
+      if (!isClick && Math.abs(rest) < step / 3) return;
+      rest = 0;
+      const last = Math.max(0, rows.length - 2);
+      const from = target ?? Math.round(list.scrollTop / step);
+      target = Math.min(last, Math.max(0, from + Math.sign(event.deltaY)));
+      const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      list.scrollTo({ top: rows[target] ?? 0, behavior: isCalm ? 'auto' : 'smooth' });
+    },
+    { passive: false },
+  );
+}
+
 /** Janela da loja. Abre e fecha conforme o modo do editor. */
 export function createShop(
   root: HTMLElement,
@@ -74,135 +130,147 @@ export function createShop(
   /** Aba pedida por outro botão da tela, que vale só para a próxima abertura. */
   let requestedTab: TabId | null = null;
 
-  // São muitos cartões: cada desenho só é gerado quando está para aparecer.
-  const pending = new Map<Element, string>();
+  // São muitos cartões: cada desenho só é gerado quando está para aparecer, já com o espaço que
+  // o cartão deixou para ele.
+  const pending = new Map<Element, () => Drawing>();
   let observer: IntersectionObserver | null = null;
   const watchPictures = (list: HTMLElement): void => {
     observer = new IntersectionObserver(
       (entries, self) => {
         for (const { isIntersecting, target } of entries) {
-          const defId = pending.get(target);
-          if (!isIntersecting || defId === undefined) continue;
+          const draw = pending.get(target);
+          if (!isIntersecting || !draw) continue;
           self.unobserve(target);
           pending.delete(target);
-          const { image, url } = sprites.get(defId);
-          target.replaceWith(cardPicture(image, url));
+          const space = {
+            width: toUnits(target.clientWidth),
+            height: toUnits(target.clientHeight),
+          };
+          const { image, url } = draw();
+          target.append(cardPicture(image, url, space));
         }
       },
       { root: list, rootMargin: '50% 0px' },
     );
   };
-  const buildingImage = (def: BuildingDef): HTMLElement => {
-    const width = (def.footprint[0] + def.footprint[1]) * 16;
-    const picture = cardPicture({ width, height: width });
-    pending.set(picture, def.id);
-    observer?.observe(picture);
-    return picture;
+  const pictureBox = (draw: () => Drawing): HTMLElement => {
+    const box = el('span', 'card-art');
+    pending.set(box, draw);
+    observer?.observe(box);
+    return box;
   };
 
   // Ruas, terrenos e ilhas: desenhados uma vez só, enquanto não mudarem.
-  const pictures = new WeakMap<object, { image: PixelImage; url: string }>();
-  const drawnPicture = (source: object, create: () => PixelImage): HTMLElement => {
-    let picture = pictures.get(source);
-    if (!picture) {
-      const image = create();
-      picture = { image, url: toCanvas(image).toDataURL() };
-      pictures.set(source, picture);
-    }
-    return cardPicture(picture.image, picture.url);
+  const pictures = new WeakMap<object, Drawing>();
+  const drawnPicture = (source: object, create: () => PixelImage): HTMLElement =>
+    pictureBox(() => {
+      let picture = pictures.get(source);
+      if (!picture) {
+        const image = create();
+        picture = { image, url: toCanvas(image).toDataURL() };
+        pictures.set(source, picture);
+      }
+      return picture;
+    });
+
+  /** Um cartão: o desenho e, embaixo ou ao lado, os textos. */
+  const createCard = (
+    { picture, title, price = [], lockLevel, isShort = false }: CardOptions,
+    ...lines: (HTMLElement | false | null)[]
+  ): HTMLButtonElement => {
+    const isLocked = lockLevel !== undefined;
+    const lock = isLocked && el('span', 'card-lock', iconImage('lock'), `Nível ${lockLevel}`);
+    const cost = price.length > 0 && el('span', 'card-price', ...price);
+    if (cost && isShort) cost.classList.add('card-problem');
+    const card = el(
+      'button',
+      'card',
+      picture,
+      el('span', 'card-text', el('strong', '', title), cost, ...lines),
+      lock,
+    );
+    card.type = 'button';
+    card.disabled = isLocked;
+    card.classList.toggle('is-locked', isLocked);
+    card.classList.toggle('is-unavailable', !isLocked && isShort);
+    return card;
   };
 
   const itemCard = (def: BuildingDef): HTMLElement => {
     const problem = game.problemWith(def.id);
-    const card = el(
-      'button',
-      'card',
-      buildingImage(def),
-      el('strong', '', def.name),
-      el('span', 'card-price', ...priceNodes(def.cost)),
-      def.income > 0 &&
-        el(
-          'small',
-          '',
-          `Rende ${formatNumber(def.income)} a cada ${formatDuration(def.cycleSeconds * 1000)}`,
-        ),
-      def.bonus &&
-        el(
-          'small',
-          '',
-          `+${def.bonus.percent}% de rendimento a até ${plural(def.bonus.radius, 'tile', 'tiles')}`,
-        ),
-      def.population > 0 &&
-        el('small', '', `+${plural(def.population, 'habitante', 'habitantes')}`),
-      def.populationRequired > 0 &&
-        el('small', '', `Precisa de ${plural(def.populationRequired, 'habitante', 'habitantes')}`),
-      problem?.kind === 'level'
-        ? el('small', 'card-lock', iconImage('lock'), `Nível ${problem.level}`)
-        : problem && el('small', 'card-problem', problemText(problem)),
+    const { income, cycleSeconds, bonus, population, populationRequired } = def;
+    const duration = formatDuration(cycleSeconds * 1000);
+    const people = population > 0 ? `+${formatNumber(population)}` : `Exige ${populationRequired}`;
+    const peopleLine =
+      population + populationRequired > 0 && el('small', 'card-line', iconImage('person'), people);
+    const isPeopleShort = problem?.kind === 'people';
+    if (peopleLine && isPeopleShort) peopleLine.classList.add('card-problem');
+    const card = createCard(
+      {
+        picture: pictureBox(() => sprites.get(def.id)),
+        title: def.name,
+        price: priceNodes(def.cost),
+        isShort: problem?.kind === 'coins' || problem?.kind === 'gems',
+        ...(problem?.kind === 'level' && { lockLevel: problem.level }),
+      },
+      income > 0 && el('small', 'card-line', `+${formatNumber(income)} / ${duration}`),
+      peopleLine,
+      bonus && el('small', 'card-line', `Bônus +${bonus.percent}%`),
+      bonus && el('small', 'card-line', `Alcance ${plural(bonus.radius, 'tile', 'tiles')}`),
     );
-    card.type = 'button';
-    const isLocked = problem?.kind === 'level';
-    card.disabled = isLocked;
-    card.classList.toggle('is-locked', isLocked);
-    card.classList.toggle('is-unavailable', problem !== null && !isLocked);
+    if (isPeopleShort) card.classList.add('is-unavailable');
+    // Os cartões são curtos; parar o mouse em cima mostra as frases inteiras.
+    card.title = [
+      income > 0 && `Rende ${formatNumber(income)} a cada ${duration}`,
+      population > 0 && `Traz ${plural(population, 'habitante', 'habitantes')}`,
+      populationRequired > 0 &&
+        `Precisa de ${plural(populationRequired, 'habitante', 'habitantes')}`,
+      bonus && `+${bonus.percent}% de rendimento a até ${plural(bonus.radius, 'tile', 'tiles')}`,
+      problem && problemText(problem),
+    ]
+      .filter(Boolean)
+      .join('; ');
     card.addEventListener('click', () => {
       editor.startPlacing(def.id, centerTile());
     });
     return card;
   };
 
-  const actionCard = (
-    picture: HTMLElement,
-    title: string,
-    text: string,
-    price: readonly HTMLElement[],
-    run: () => void,
-  ): HTMLButtonElement => {
-    const card = el(
-      'button',
-      'card',
-      picture,
-      el('strong', '', title),
-      price.length > 0 && el('span', 'card-price', ...price),
-      el('small', '', text),
-    );
-    card.type = 'button';
-    card.addEventListener('click', run);
-    return card;
-  };
+  const lockOf = (level: number): { lockLevel?: number } =>
+    level > game.state.level ? { lockLevel: level } : {};
 
   const roadCard = (type: RoadType): HTMLElement => {
-    const isLocked = type.level > game.state.level;
-    const card = actionCard(
-      drawnPicture(type, () => roadPicture(type.art)),
-      type.name,
-      isLocked ? `Nível ${type.level}` : 'Preço por tile',
-      [amount('coin', formatNumber(type.cost), 'Preço por tile')],
-      () => {
-        editor.startRoad(type.id);
+    const card = createCard(
+      {
+        picture: drawnPicture(type, () => roadPicture(type.art)),
+        title: type.name,
+        price: [amount('coin', formatNumber(type.cost), 'Preço por tile')],
+        isShort: game.state.coins < type.cost,
+        ...lockOf(type.level),
       },
+      el('small', '', 'Preço por tile'),
     );
-    card.disabled = isLocked;
-    card.classList.toggle('is-locked', isLocked);
-    card.classList.toggle('is-unavailable', !isLocked && game.state.coins < type.cost);
+    card.addEventListener('click', () => {
+      editor.startRoad(type.id);
+    });
     return card;
   };
 
   const terrainCard = (terrain: Terrain): HTMLElement => {
-    const isLocked = terrain.level > game.state.level;
     const cost = expansionCost(game.city, terrain.priceFactor);
-    const card = actionCard(
-      drawnPicture(terrain, () => terrainPicture(terrain.art)),
-      terrain.name,
-      isLocked ? `Nível ${terrain.level}` : terrain.description,
-      priceNodes(cost),
-      () => {
-        editor.startExpanding(terrain.id);
+    const card = createCard(
+      {
+        picture: drawnPicture(terrain, () => terrainPicture(terrain.art)),
+        title: terrain.name,
+        price: priceNodes(cost),
+        isShort: !canPay(game.state, cost),
+        ...lockOf(terrain.level),
       },
+      el('small', '', terrain.description),
     );
-    card.disabled = isLocked;
-    card.classList.toggle('is-locked', isLocked);
-    card.classList.toggle('is-unavailable', !isLocked && !canPay(game.state, cost));
+    card.addEventListener('click', () => {
+      editor.startExpanding(terrain.id);
+    });
     return card;
   };
 
@@ -238,68 +306,64 @@ export function createShop(
 
   const islandCards = (): HTMLElement[] => {
     const { state, catalog, data } = game;
-    const bonusText = (index: number): string => {
+    const bonusLine = (index: number): HTMLElement | false => {
       const bonus = Math.round(islandBonus(index) * 100);
-      return bonus > 0 ? `Tudo rende +${bonus}%.` : '';
+      return bonus > 0 && el('small', 'card-line', `Rende +${bonus}%`);
     };
     const owned = state.cities.map((city, index) => {
       const isHere = index === state.activeCity;
-      const card = actionCard(
-        drawnPicture(city, () => cityPicture(city)),
-        `Ilha ${index + 1}`,
-        [
-          `${plural(city.buildings.length, 'construção', 'construções')}, ` +
-            `${plural(cityPopulation(city, catalog).total, 'habitante', 'habitantes')}.`,
-          bonusText(index),
-        ].join(' '),
-        [],
-        () => {
-          game.visitIsland(index);
-        },
-      );
-      card.append(
+      const people = formatNumber(cityPopulation(city, catalog).total);
+      const card = createCard(
+        { picture: drawnPicture(city, () => cityPicture(city)), title: `Ilha ${index + 1}` },
+        el('small', 'card-line', plural(city.buildings.length, 'construção', 'construções')),
+        el('small', 'card-line', iconImage('person'), people),
+        bonusLine(index),
         el('span', isHere ? 'card-here' : 'card-go', isHere ? 'Você está aqui' : 'Visitar'),
       );
       card.disabled = isHere;
+      card.addEventListener('click', () => {
+        game.visitIsland(index);
+      });
       return card;
     });
 
     const cost = islandCost(state);
     const unlockLevel = data.levels.features.islands;
-    const isLocked = state.level < unlockLevel;
     const name = `Ilha ${state.cities.length + 1}`;
-    const next = actionCard(
-      drawnPicture(islandCards, () => cityPicture(createCity())),
-      name,
-      `Terra nova, com habitantes próprios. ${bonusText(state.cities.length)}`,
-      priceNodes(cost),
-      () => {
-        openDialog(root, {
-          title: `Comprar a ${name}?`,
-          body: [`Ela custa ${plural(cost.coins, 'moeda', 'moedas')}, e você vai direto para lá.`],
-          actions: [
-            closeAction('Agora não'),
-            {
-              label: 'Comprar',
-              icon: 'coin',
-              style: 'primary',
-              run: () => {
-                game.buyIsland();
-              },
-            },
-          ],
-        });
-      },
-    );
     const isAffordable = canPay(state, cost);
-    if (isLocked) next.append(el('small', 'card-lock', iconImage('lock'), `Nível ${unlockLevel}`));
-    else if (!isAffordable) {
-      const missing = plural(Math.ceil(cost.coins - state.coins), 'moeda', 'moedas');
-      next.append(el('small', 'card-problem', `faltam ${missing}`));
+    const next = createCard(
+      {
+        picture: drawnPicture(islandCards, () => cityPicture(createCity())),
+        title: name,
+        price: priceNodes(cost),
+        isShort: !isAffordable,
+        ...lockOf(unlockLevel),
+      },
+      bonusLine(state.cities.length),
+      el('small', 'card-line', 'Terra nova'),
+    );
+    if (!isAffordable) {
+      const missing = Math.ceil(cost.coins - state.coins);
+      next.title = `Faltam ${plural(missing, 'moeda', 'moedas')}`;
+      next.disabled = true;
     }
-    next.disabled = isLocked || !isAffordable;
-    next.classList.toggle('is-locked', isLocked);
-    next.classList.toggle('is-unavailable', !isLocked && !isAffordable);
+    next.addEventListener('click', () => {
+      openDialog(root, {
+        title: `Comprar a ${name}?`,
+        body: [`Ela custa ${plural(cost.coins, 'moeda', 'moedas')}, e você vai direto para lá.`],
+        actions: [
+          closeAction('Agora não'),
+          {
+            label: 'Comprar',
+            icon: 'coin',
+            style: 'primary',
+            run: () => {
+              game.buyIsland();
+            },
+          },
+        ],
+      });
+    });
     return [...owned, next];
   };
 
@@ -326,6 +390,7 @@ export function createShop(
     requestedTab = null;
     const list = el('div', 'cards');
     watchPictures(list);
+    scrollByRow(list);
     const tabs = el('div', 'tabs');
     tabs.setAttribute('role', 'tablist');
     const selectTab = (id: TabId): void => {
@@ -338,6 +403,13 @@ export function createShop(
       list.replaceChildren(...cardsOf[id]());
       list.scrollTop = 0;
     };
+    // Virar o aparelho muda o espaço de cada desenho.
+    const refresh = (): void => {
+      const { scrollTop, scrollHeight } = list;
+      selectTab(activeTab);
+      list.scrollTop = (scrollTop / scrollHeight) * list.scrollHeight;
+    };
+    window.addEventListener('resize', refresh);
     for (const { id, label } of TABS) {
       const tab = el('button', 'button tab', label);
       tab.type = 'button';
@@ -356,6 +428,7 @@ export function createShop(
       actions: [closeAction()],
       onClose: () => {
         open = null;
+        window.removeEventListener('resize', refresh);
         observer?.disconnect();
         pending.clear();
         if (editor.mode.kind === 'shop') editor.cancel();

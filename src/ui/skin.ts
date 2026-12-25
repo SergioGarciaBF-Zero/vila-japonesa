@@ -75,6 +75,11 @@ export function fitScale(image: { width: number; height: number }, width: number
   return Math.max(1, Math.min(scale, Math.floor(fit)));
 }
 
+/** Medida em pixels CSS convertida para pixels da interface. */
+export function toUnits(css: number): number {
+  return (css * window.devicePixelRatio) / Math.max(1, scale);
+}
+
 /** Prepara cursores, molduras e o tamanho do pixel no CSS, e refaz tudo se a tela mudar. */
 export function installSkin(): void {
   const root = document.documentElement;

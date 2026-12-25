@@ -396,38 +396,102 @@ body {
   overflow-y: auto;
 }
 
+/*
+ * A loja tem sempre o mesmo tamanho, em qualquer aba: só a lista rola, e nela cabem duas linhas
+ * de cartões da mesma altura.
+ */
 .shop {
+  position: relative;
   width: min(calc(470 * var(--px)), calc(100vw - 2 * var(--gap)));
+  height: min(calc(440 * var(--px)), calc(100dvh - 2 * var(--gap)));
 }
 
 .shop .dialog-body {
+  flex: 1;
   overflow: hidden;
 }
 
+/* O botão de fechar fica ao lado do título, para sobrar altura para os cartões. */
+.shop .dialog-title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: max(calc(24 * var(--px)), 44px);
+}
+
+.shop .dialog-actions {
+  position: absolute;
+  top: calc(4 * var(--px));
+  right: calc(4 * var(--px));
+}
+
+.shop .tab {
+  padding: 0 calc(3 * var(--px));
+}
+
 .cards {
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(84 * var(--px)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(calc(78 * var(--px)), 1fr));
+  grid-auto-rows: calc(50% - 1 * var(--px));
   gap: calc(2 * var(--px));
-  overflow-y: auto;
+  min-height: 0;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(2 * var(--px));
+  gap: calc(1 * var(--px));
   min-width: 0;
-  padding: calc(3 * var(--px)) calc(2 * var(--px));
+  min-height: 0;
+  padding: calc(1 * var(--px));
   text-align: center;
+  scroll-snap-align: start;
 }
 
-.card-picture {
+/* O desenho fica com o espaço que os textos deixam. */
+.card-art {
+  flex: 1 1 0;
+  align-self: stretch;
   margin-inline: calc(-2 * var(--px));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Só em telas muito pequenas um prédio alto não cabe no tamanho natural. */
+.card-art .card-picture {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.card-text {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1 * var(--px));
+  max-width: 100%;
 }
 
 .card-price {
   display: flex;
   gap: calc(4 * var(--px));
+}
+
+.card-line {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(2 * var(--px));
+  white-space: nowrap;
 }
 
 .card small,
@@ -441,7 +505,7 @@ body {
   --frame-pressed: var(--frame-key-unavailable-pressed);
 }
 
-.card small.card-problem {
+.card .card-problem {
   color: var(--red-dark);
 }
 
@@ -451,7 +515,8 @@ body {
   cursor: var(--cursor-blocked), not-allowed;
 }
 
-.card.is-locked small {
+.card.is-locked small,
+.card.is-locked .card-problem {
   color: inherit;
 }
 
@@ -459,20 +524,48 @@ body {
   filter: grayscale(1);
 }
 
-.card-go,
-.card-here {
-  margin-top: auto;
+.card-go {
   color: var(--blue-dark);
 }
 
-.card-here {
-  color: inherit;
-}
-
+/* Selo com o nível exigido, no canto do desenho. */
 .card-lock {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
   align-items: center;
   gap: calc(2 * var(--px));
+  padding: 0 calc(2 * var(--px));
+  background: var(--steel);
+}
+
+/* Em telas largas e baixas, o desenho fica ao lado do texto. */
+@media (width >= 600px) and (height < 860px) {
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(calc(136 * var(--px)), 1fr));
+  }
+
+  .card {
+    flex-direction: row;
+    gap: calc(2 * var(--px));
+  }
+
+  .card-text {
+    flex: 0 0 calc(78 * var(--px));
+  }
+}
+
+/* No celular deitado, o título dá lugar aos cartões, e o botão de fechar fica na linha das abas. */
+@media (width >= 600px) and (height < 480px) {
+  .shop .dialog-title {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .shop .tabs {
+    justify-content: start;
+  }
 }
 
 .debug {

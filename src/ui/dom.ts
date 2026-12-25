@@ -71,23 +71,22 @@ export function iconImage(name: IconName, scale = 1): HTMLImageElement {
   return image;
 }
 
-/** Maior espaço para o desenho de uma construção, em pixels da interface. */
-const PICTURE_WIDTH = 86;
-const PICTURE_HEIGHT = 100;
-
 interface Size {
   readonly width: number;
   readonly height: number;
 }
 
-/** Desenho em um cartão, sempre em ampliação inteira. Sem `url`, só guarda o lugar. */
-export function cardPicture({ width, height }: Size, url?: string): HTMLImageElement {
+/** Maior espaço para o desenho de uma construção, fora da loja. */
+const SPACE: Size = { width: 86, height: 100 };
+
+/** Desenho em ampliação inteira, para caber em um espaço em pixels da interface. */
+export function cardPicture({ width, height }: Size, url: string, space = SPACE): HTMLImageElement {
   const picture = el('img', 'card-picture');
   picture.alt = '';
-  const scale = fitScale({ width, height }, PICTURE_WIDTH, PICTURE_HEIGHT);
+  const scale = fitScale({ width, height }, space.width, space.height);
   picture.style.width = `${(width * scale) / window.devicePixelRatio}px`;
   picture.style.aspectRatio = `${width} / ${height}`;
-  if (url) picture.src = url;
+  picture.src = url;
   return picture;
 }
 
