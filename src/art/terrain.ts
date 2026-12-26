@@ -90,8 +90,20 @@ function softColor(art: RoadArt, a: number, b: number, distance: number): ColorN
     : color;
 }
 
+/** Se a rua segue na direção das colunas, contando os lados em que ela continua. */
+function runsAlongA(sides: number): boolean {
+  const count = (bit: number): number => (sides & bit ? 1 : 0);
+  return count(SIDE.backA) + count(SIDE.frontA) > count(SIDE.backB) + count(SIDE.frontB);
+}
+
 /** Piso da rua em um ponto. `distance` é até a borda do tile mais próxima que tem calçada. */
-function surfaceColor(art: RoadArt, a: number, b: number, distance: number): ColorName {
+function surfaceColor(
+  art: RoadArt,
+  a: number,
+  b: number,
+  distance: number,
+  isAlongA = false,
+): ColorName {
   switch (art.surface) {
     case 'smooth':
       return art.base;
@@ -103,6 +115,14 @@ function surfaceColor(art: RoadArt, a: number, b: number, distance: number): Col
       const shift = Math.floor(b / 4) % 2 === 0 ? 0 : 2;
       if (b % 4 < 1 || (a + shift) % 4 < 1) return art.detail;
       return noise(Math.floor((a + shift) / 4), Math.floor(b / 4), 33) > 0.7 ? 'mist' : art.base;
+    }
+    case 'planks': {
+      // `along` segue a rua e `across` a atravessa, no sentido do comprimento das tábuas.
+      const [along, across] = isAlongA ? [a, b] : [b, a];
+      const board = Math.floor(along / 4);
+      if (along % 4 < 1 || (across + board * 5) % 11 < 1) return art.detail;
+      // Cada tábua tem o seu tom, por inteiro.
+      return noise(board, 0, 38) > 0.65 ? 'tan' : art.base;
     }
   }
 }
@@ -141,7 +161,7 @@ export function roadTile(
       if (line === 2) return 'yellow';
       if ((i % 2 === 0 ? b : a) % 8 < 4) return 'mist';
     }
-    return surfaceColor(art, a, b, distance);
+    return surfaceColor(art, a, b, distance, runsAlongA(sides ?? 0));
   });
 }
 

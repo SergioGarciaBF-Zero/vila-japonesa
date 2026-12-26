@@ -13,6 +13,10 @@ describe('tipos de rua', () => {
     expect(types.every(({ level }) => level === 1)).toBe(true);
   });
 
+  it('cobra o mesmo por tile em todos os tipos', () => {
+    expect(new Set(parse(rawRoads).map(({ cost }) => cost)).size).toBe(1);
+  });
+
   it.each([
     ['lista vazia', [], 'vazia'],
     ['formato errado', {}, 'vazia'],

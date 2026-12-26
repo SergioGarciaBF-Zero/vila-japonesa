@@ -187,17 +187,17 @@ describe('ruas, venda e aceleração', () => {
     const tile = { col: 0, row: 4 };
     const start = game.state.coins;
     game.addRoads([tile], 'dirt');
-    expect(game.state.coins).toBe(start - 5);
+    expect(game.state.coins).toBe(start - 10);
     const opened = game.state.stats.road;
     game.addRoads([tile], 'stone');
-    expect(game.state.coins).toBe(start - 5 - 20 + 2);
+    expect(game.state.coins).toBe(start - 10 - 10 + 5);
     expect(game.city.roads.get('0,4')).toBe('stone');
     expect(game.state.stats.road).toBe(opened);
     // Repetir o mesmo piso não custa nada.
     game.addRoads([tile, tile], 'stone');
-    expect(game.state.coins).toBe(start - 23);
+    expect(game.state.coins).toBe(start - 15);
     game.removeRoad(tile);
-    expect(game.state.coins).toBe(start - 13);
+    expect(game.state.coins).toBe(start - 10);
   });
 
   it('abre rua só até onde o dinheiro alcança', () => {

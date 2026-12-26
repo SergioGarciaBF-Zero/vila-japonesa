@@ -1,16 +1,17 @@
 import { PALETTE, type ColorName } from './palette';
 
 /**
- * Desenho do piso: liso, batido (duas trilhas de roda e dois tons) ou de pedras encaixadas.
+ * Desenho do piso: liso, batido (duas trilhas de roda e dois tons), de pedras encaixadas ou de
+ * tábuas atravessadas na rua.
  */
-export const ROAD_SURFACES = ['smooth', 'worn', 'cobbles'] as const;
+export const ROAD_SURFACES = ['smooth', 'worn', 'cobbles', 'planks'] as const;
 export type RoadSurface = (typeof ROAD_SURFACES)[number];
 
 /** Receita de um tipo de rua. Todas as cores são da paleta. */
 export interface RoadArt {
   readonly surface: RoadSurface;
   readonly base: ColorName;
-  /** Trilhas de roda ou juntas das pedras. */
+  /** Trilhas de roda ou juntas das pedras e das tábuas. */
   readonly detail: ColorName;
   /** Calçada. No piso batido, que não tem calçada, é o segundo tom da pista. */
   readonly walk: ColorName;

@@ -7,7 +7,7 @@ import { pixelText, textPlate } from '../src/art/pixel-font';
 import { MATERIALS, PALETTE } from '../src/art/palette';
 import { colorIndex, type PixelImage } from '../src/art/raster';
 import { AROUND, SEA_FRAMES, seaImage, SHORE_FRAMES, shoreTile } from '../src/art/sea';
-import { grassTile, roadPicture, roadTile } from '../src/art/terrain';
+import { grassTile, roadPicture, roadTile, SIDE } from '../src/art/terrain';
 import rawBuildings from '../src/data/buildings.json';
 import { getBuildingDef } from '../src/game/catalog';
 import { testCatalog, testData } from './helpers';
@@ -198,7 +198,7 @@ describe('terreno', () => {
 
   it('sem borda, a rua deixa o chão aparecer nas beiras e cobre o meio', () => {
     const soft = roadTypes.filter(({ art }) => !art.border);
-    expect(soft.map(({ id }) => id)).toEqual(['dirt', 'sand']);
+    expect(soft.map(({ id }) => id)).toEqual(['dirt', 'sand', 'snow']);
     for (const { art } of soft) {
       const place = { col: 1, row: 0, isOnDeck: false };
       const holes = (sides: number): number =>
@@ -220,6 +220,13 @@ describe('terreno', () => {
     expect(new Set(tiles).size).toBe(count);
     const samples = roadTypes.map(({ art }) => roadPicture(art).data.join());
     expect(new Set(samples).size).toBe(count);
+  });
+
+  it('atravessa as tábuas na direção da rua', () => {
+    const wood = roadTypes.find(({ id }) => id === 'wood');
+    const alongA = roadTile({ sides: SIDE.backA | SIDE.frontA }, wood?.art).data;
+    const alongB = roadTile({ sides: SIDE.backB | SIDE.frontB }, wood?.art).data;
+    expect(alongA.join()).not.toBe(alongB.join());
   });
 
   it('só pinta as linhas da mão dupla nos pisos que aceitam', () => {

@@ -17,7 +17,7 @@
     "id": "dirt",
     "name": "Rua de terra",
     "level": 1,
-    "cost": 5,
+    "cost": 10,
     "art": {
       "surface": "worn",
       "base": "woodLight",
@@ -29,7 +29,7 @@
     "id": "sand",
     "name": "Rua de areia",
     "level": 1,
-    "cost": 6,
+    "cost": 10,
     "art": {
       "surface": "worn",
       "base": "creamLight",
@@ -41,13 +41,38 @@
     "id": "stone",
     "name": "Rua de pedra",
     "level": 1,
-    "cost": 20,
+    "cost": 10,
     "art": {
       "surface": "cobbles",
       "base": "steel",
       "detail": "slate",
       "walk": "cream",
       "border": "tan"
+    }
+  },
+  {
+    "id": "snow",
+    "name": "Rua de neve",
+    "level": 1,
+    "cost": 10,
+    "art": {
+      "surface": "worn",
+      "base": "mist",
+      "detail": "steel",
+      "walk": "white"
+    }
+  },
+  {
+    "id": "wood",
+    "name": "Rua de madeira",
+    "level": 1,
+    "cost": 10,
+    "art": {
+      "surface": "planks",
+      "base": "woodLight",
+      "detail": "wood",
+      "walk": "tan",
+      "border": "woodDark"
     }
   }
 ]
