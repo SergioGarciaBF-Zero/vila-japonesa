@@ -12,8 +12,15 @@ import { CORNER, roadTile, SIDE } from '../art/terrain';
 import { toCanvas } from '../art/sprites';
 import { CHUNK_SIZE } from '../core/config';
 import { isLand, landBounds, type City } from '../game/city';
-import { buildRoadNetwork, laneLines, STEPS, type LaneLine, type RoadNetwork } from '../game/roads';
-import { getRoadType, type RoadType, type RoadTypes } from '../game/road-types';
+import {
+  buildRoadNetwork,
+  laneLines,
+  splitRoads,
+  STEPS,
+  type LaneLine,
+  type RoadNetwork,
+} from '../game/roads';
+import { getRoadType, walkOnlyIds, type RoadType, type RoadTypes } from '../game/road-types';
 import { getTerrain, type Terrains } from '../game/terrains';
 import {
   gridToWorld,
@@ -104,6 +111,7 @@ export function createGroundLayer(roadTypes: RoadTypes, terrains: Terrains): Gro
       ),
     ),
   );
+  const walkOnly = walkOnlyIds(roadTypes);
   const cache = new Map<string, GroundChunk>();
   let lastCity: City | null = null;
   let network: RoadNetwork = new Map();
@@ -125,19 +133,23 @@ export function createGroundLayer(roadTypes: RoadTypes, terrains: Terrains): Gro
       (matches(col, row - 1) ? SIDE.backB : 0) |
       (matches(col, row + 1) ? SIDE.frontB : 0);
     const road = network.get(tileKey(col, row));
-    if (!road) return null;
+    // Fora da malha dos carros, o tile pode ter um caminho só de pessoas.
+    if (!road && !city.roads.has(tileKey(col, row))) return null;
     const typeAt = (c: number, r: number): RoadType =>
       getRoadType(roadTypes, city.roads.get(tileKey(c, r)));
     const type = typeAt(col, row);
-    const isRoad = (c: number, r: number): boolean => network.has(tileKey(c, r));
+    // Um caminho se liga a qualquer rua; a calçada das ruas continua do lado dele.
+    const isRoad = (c: number, r: number): boolean =>
+      road ? network.has(tileKey(c, r)) : city.roads.has(tileKey(c, r));
     const corner = (dc: number, dr: number, bit: number): number =>
       isRoad(col + dc, row) && isRoad(col, row + dr) && !isRoad(col + dc, row + dr) ? bit : 0;
-    const corners =
-      corner(-1, -1, CORNER.backAbackB) |
-      corner(1, -1, CORNER.frontAbackB) |
-      corner(-1, 1, CORNER.backAfrontB) |
-      corner(1, 1, CORNER.frontAfrontB);
-    const lines = laneLines(network, road).reduce<number>((bits, line, i) => {
+    const corners = road
+      ? corner(-1, -1, CORNER.backAbackB) |
+        corner(1, -1, CORNER.frontAbackB) |
+        corner(-1, 1, CORNER.backAfrontB) |
+        corner(1, 1, CORNER.frontAfrontB)
+      : 0;
+    const lines = (road ? laneLines(network, road) : []).reduce<number>((bits, line, i) => {
       // Só há linha onde os dois lados são de um piso que aceita pintura.
       const { col: dc = 0, row: dr = 0 } = STEPS[i] ?? {};
       const isPainted = type.art.hasLines && typeAt(col + dc, row + dr).art.hasLines;
@@ -254,7 +266,8 @@ export function createGroundLayer(roadTypes: RoadTypes, terrains: Terrains): Gro
 
   /** Refaz a lista de blocos depois de uma mudança na ilha ou nas ruas. */
   const arrange = (city: City): void => {
-    if (lastCity?.roads !== city.roads) network = buildRoadNetwork(city.roads);
+    if (lastCity?.roads !== city.roads)
+      network = buildRoadNetwork(splitRoads(city.roads, walkOnly).streets);
     lastCity = city;
     const bounds = landBounds(city);
     const surfaces = surfaceMap(city, terrains);

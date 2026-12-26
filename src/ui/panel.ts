@@ -262,14 +262,19 @@ export function createToolbar(
         };
       case 'road': {
         const type = getRoadType(game.data.roads, mode.typeId);
+        const ground = game.data.terrains
+          .find((terrain) => terrain.art.surface === type.onlyOn)
+          ?.name.toLowerCase();
         return {
           title: `${type.name}: ${money(type.cost)} por tile`,
           text:
             game.state.coins < type.cost
               ? 'Dinheiro insuficiente.'
-              : isPad()
-                ? 'Segure A e mova o analógico direito para traçar. B conclui.'
-                : 'Arraste para traçar. Dois dedos ou o botão direito movem o mapa.',
+              : ground
+                ? `Só sobre ${ground}, e só para pessoas. ${isPad() ? 'Segure A para traçar.' : 'Arraste para traçar.'}`
+                : isPad()
+                  ? 'Segure A e mova o analógico direito para traçar. B conclui.'
+                  : 'Arraste para traçar. Dois dedos ou o botão direito movem o mapa.',
           actions: [cancel('Concluir')],
         };
       }

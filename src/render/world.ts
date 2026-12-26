@@ -17,7 +17,7 @@ import {
   type Point,
   type Tile,
 } from '../iso/coords';
-import type { RoadTypes } from '../game/road-types';
+import { walkOnlyIds, type RoadTypes } from '../game/road-types';
 import type { Terrains } from '../game/terrains';
 import { puff } from './effects';
 import { createGroundLayer, shoreOffset } from './ground';
@@ -136,7 +136,7 @@ export function createWorldRenderer(
   onPending: () => void,
 ): WorldRenderer {
   const ground = createGroundLayer(roadTypes, terrains);
-  const wilds = createWilds(terrains);
+  const wilds = createWilds(terrains, walkOnlyIds(roadTypes));
   const hoverSprite = toCanvas(outlineTile('white'));
   const validTile = toCanvas(checkerTile('greenDark'));
   const invalidTile = toCanvas(checkerTile('red'));

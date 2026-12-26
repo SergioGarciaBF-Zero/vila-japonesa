@@ -13,7 +13,6 @@ import {
 import { CREATURES } from './creatures';
 import { FLORA } from './flora';
 import { GARDEN } from './garden';
-import { GIANTS } from './giants';
 import { GOODS } from './goods';
 import { LANDMARKS } from './landmarks';
 import { FUJI } from './fuji';
@@ -194,7 +193,6 @@ const DETAILS = {
     ];
   }),
   ...PROPS,
-  ...GIANTS,
   ...GOODS,
   ...SIGNS,
   ...SCENERY,

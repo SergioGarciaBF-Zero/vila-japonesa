@@ -187,7 +187,9 @@ describe('terreno', () => {
   it('preenche o losango inteiro e nada fora dele', () => {
     const road = roadTile({ sides: 11, corners: 2, lines: [0, 2, 0, 1] });
     const onDeck = { col: 0, row: 0, isOnDeck: true };
-    const kinds = roadTypes.map(({ art }) =>
+    // Fora as vitórias-régias, que são folhas soltas, toda rua cobre o tile.
+    const solid = roadTypes.filter(({ art }) => art.surface !== 'lilies');
+    const kinds = solid.map(({ art }) =>
       roadTile({ sides: 3 }, art, art.border ? undefined : onDeck),
     );
     const tiles = [grassTile(), roadTile({}), road, ...kinds];
@@ -197,7 +199,7 @@ describe('terreno', () => {
   });
 
   it('sem borda, a rua deixa o chão aparecer nas beiras e cobre o meio', () => {
-    const soft = roadTypes.filter(({ art }) => !art.border);
+    const soft = roadTypes.filter(({ art }) => !art.border && art.surface !== 'lilies');
     expect(soft.map(({ id }) => id)).toEqual(['dirt', 'sand', 'snow']);
     for (const { art } of soft) {
       const place = { col: 1, row: 0, isOnDeck: false };
@@ -211,6 +213,16 @@ describe('terreno', () => {
       expect(data[8 * 32 + 16]).toBeGreaterThan(0);
       expect(data).not.toEqual(roadTile({ sides: 3 }, art, { ...place, col: 0 }).data);
     }
+  });
+
+  it('solta folhas na água, que se ligam aos tiles vizinhos', () => {
+    const lily = roadTypes.find(({ art }) => art.surface === 'lilies');
+    const painted = (sides: number): number =>
+      roadTile({ sides }, lily?.art).data.filter((color) => color > 0).length;
+    // A água aparece em volta, e cada lado que continua ganha mais uma folha.
+    expect(painted(0)).toBeGreaterThan(30);
+    expect(painted(15)).toBeGreaterThan(painted(0));
+    expect(painted(15)).toBeLessThan(200);
   });
 
   it('dá a cada tipo de rua um desenho e uma amostra na loja diferentes', () => {

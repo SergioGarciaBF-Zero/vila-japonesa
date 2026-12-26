@@ -2,9 +2,9 @@ import { PALETTE, type ColorName } from './palette';
 
 /**
  * Desenho do piso: liso, batido (duas trilhas de roda e dois tons), de pedras encaixadas ou de
- * tábuas atravessadas na rua.
+ * tábuas atravessadas na rua. `lilies` são folhas de vitória-régia soltas sobre a água.
  */
-export const ROAD_SURFACES = ['smooth', 'worn', 'cobbles', 'planks'] as const;
+export const ROAD_SURFACES = ['smooth', 'worn', 'cobbles', 'planks', 'lilies'] as const;
 export type RoadSurface = (typeof ROAD_SURFACES)[number];
 
 /** Receita de um tipo de rua. Todas as cores são da paleta. */

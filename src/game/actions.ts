@@ -21,7 +21,7 @@ import { isLandmark } from './landmarks';
 import type { MissionDef } from './missions';
 import { getRoadType, type RoadType, type RoadTypes } from './road-types';
 import { currentCity, withCity, withStat, type GameState } from './state';
-import type { Terrains } from './terrains';
+import { terrainAt, type Terrains } from './terrains';
 
 /** Dados do jogo de que as regras precisam. */
 export interface Rules {
@@ -154,6 +154,8 @@ export function buildRoads(
   for (const tile of tiles) {
     const key = tileKey(tile.col, tile.row);
     if (chosen.has(key) || !canPave(city, catalog, tile, type.id)) continue;
+    const ground = terrainAt(city, rules.terrains, tile)?.art.surface;
+    if (type.onlyOn !== null && ground !== type.onlyOn) continue;
     const old = city.roads.get(key);
     const price = type.cost - (old === undefined ? 0 : roadRefund(getRoadType(rules.roads, old)));
     if (price > coins) break;

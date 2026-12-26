@@ -283,3 +283,34 @@ describe('trânsito', () => {
     expect(traffic.walkers()).toEqual([]);
   });
 });
+
+describe('caminho só de pessoas', () => {
+  /** Uma rua em cima e, encostado nela, um caminho que desce. */
+  const mixed = new Map<string, string>([
+    ...Array.from({ length: 12 }, (_, col) => [tileKey(col, 0), 'asphalt'] as const),
+    ...Array.from({ length: 9 }, (_, i) => [tileKey(5, i + 1), 'lily'] as const),
+  ]);
+
+  it('leva gente pelo meio e nunca um carro', () => {
+    const traffic = createTraffic(5, seededRandom(11), new Set(['lily']));
+    let onPath = 0;
+    for (let i = 0; i < 1500; i++) {
+      traffic.step(mixed, 200, 0.05);
+      for (const { isCar, col, row } of traffic.walkers()) {
+        if (row < 1) continue;
+        expect(isCar).toBe(false);
+        expect(col).toBeCloseTo(5.5);
+        onPath++;
+      }
+    }
+    expect(onPath).toBeGreaterThan(0);
+  });
+
+  it('esvazia quando o caminho é vendido', () => {
+    const traffic = createTraffic(5, seededRandom(2), new Set(['lily']));
+    for (let i = 0; i < 50; i++) traffic.step(mixed, 200, 0.05);
+    const streets = new Map([...mixed].filter(([, type]) => type !== 'lily'));
+    traffic.step(streets, 200, 0.05);
+    expect(traffic.walkers().every(({ row }) => row < 1)).toBe(true);
+  });
+});

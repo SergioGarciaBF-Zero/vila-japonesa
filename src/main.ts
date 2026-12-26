@@ -43,6 +43,7 @@ import { createEffects } from './render/effects';
 import { watchViewport } from './render/viewport';
 import { createWalkers } from './render/walkers';
 import { createWorldRenderer, type SceneBuilding } from './render/world';
+import { walkOnlyIds } from './game/road-types';
 import { createDebugPanel } from './ui/debug';
 import { openDialog, showFatalError } from './ui/dialogs';
 import { el } from './ui/dom';
@@ -149,7 +150,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   /** Tile sob o cursor do controle, para saber quando ele mudou. */
   let padTile = '';
 
-  const walkers = createWalkers();
+  const walkers = createWalkers(walkOnlyIds(data.roads));
   const effects = createEffects();
   const tooltip = createTooltip(ui);
   /** Quadro das animações ambiente; não anda se o jogador pediu menos movimento. */

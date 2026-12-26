@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Game } from '../src/core/game';
-import { speedUpCost } from '../src/game/actions';
+import { buildRoads, speedUpCost } from '../src/game/actions';
 import { getBuildingDef } from '../src/game/catalog';
 import { findBuilding, touchesRoad, buildingArea } from '../src/game/city';
+import { getRoadType } from '../src/game/road-types';
 import { buildingStatus, cityPopulation, type BuildingStatus } from '../src/game/production';
 import { testData, testItem } from './helpers';
 
@@ -232,5 +233,27 @@ describe('ruas, venda e aceleração', () => {
     expect(game.speedUp(1)).toBe(true);
     expect(game.state.gems).toBe(0);
     expect(status(1)).toBe('running');
+  });
+});
+
+describe('caminho de vitória-régia', () => {
+  it('só é feito sobre blocos de água', () => {
+    const { state } = game;
+    // O bloco de tiles 8 a 15, nas colunas, vira uma lagoa.
+    const cities = state.cities.map((city) => ({
+      ...city,
+      chunks: new Map([...city.chunks, ['1,0', 'water']]),
+    }));
+    const tiles = [
+      { col: 6, row: 5 },
+      { col: 7, row: 5 },
+      { col: 8, row: 5 },
+      { col: 9, row: 5 },
+    ];
+    const lily = getRoadType(data.roads, 'lily');
+    const next = buildRoads({ ...state, cities }, data, lily, tiles, game.now());
+    const made = [...(next.cities[0]?.roads ?? [])].filter(([, type]) => type === 'lily');
+    expect(made.map(([key]) => key)).toEqual(['8,5', '9,5']);
+    expect(next.coins).toBe(state.coins - 2 * lily.cost);
   });
 });

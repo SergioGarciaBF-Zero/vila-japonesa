@@ -74,5 +74,19 @@
       "walk": "tan",
       "border": "woodDark"
     }
+  },
+  {
+    "id": "lily",
+    "name": "Caminho de vitória-régia",
+    "level": 1,
+    "cost": 10,
+    "onlyOn": "water",
+    "walkOnly": true,
+    "art": {
+      "surface": "lilies",
+      "base": "green",
+      "detail": "greenDark",
+      "walk": "greenLight"
+    }
   }
 ]

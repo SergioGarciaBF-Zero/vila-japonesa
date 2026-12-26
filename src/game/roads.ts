@@ -20,6 +20,21 @@ export interface RoadTiles {
   readonly size: number;
   has(key: string): boolean;
   keys(): Iterable<string>;
+  /** O tipo da rua, quando o conjunto guarda isso. */
+  get?(key: string): string | undefined;
+}
+
+/** Separa as ruas, onde andam os carros, dos caminhos só de pessoas. */
+export function splitRoads(
+  roads: RoadTiles,
+  walkOnly: ReadonlySet<string>,
+): { readonly streets: ReadonlySet<string>; readonly paths: ReadonlySet<string> } {
+  const streets = new Set<string>();
+  const paths = new Set<string>();
+  for (const key of roads.keys()) {
+    (walkOnly.has(roads.get?.(key) ?? '') ? paths : streets).add(key);
+  }
+  return { streets, paths };
 }
 
 export type Axis = 'col' | 'row';

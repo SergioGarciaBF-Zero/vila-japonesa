@@ -25,14 +25,14 @@ function lazy<T>(create: (key: number) => T): (key: number) => T {
 }
 
 /** Moradores e carros da cidade, com as imagens deles. */
-export function createWalkers(): {
+export function createWalkers(walkOnly: ReadonlySet<string>): {
   /** Avança `seconds`; `frame` escolhe o passo dos moradores e `hour`, o movimento nas ruas. */
   step(roads: RoadTiles, population: number, seconds: number, frame: number, hour: number): void;
   /** Todos, de trás para frente. A lista só muda depois de `step`. */
   readonly sprites: readonly WalkerSprite[];
 } {
   // Um número que serve para os dois: cada desenho usa o resto da divisão.
-  const traffic = createTraffic(CAR_KINDS * RESIDENT_KINDS);
+  const traffic = createTraffic(CAR_KINDS * RESIDENT_KINDS, Math.random, walkOnly);
   const residents = lazy((key) =>
     toCanvas(
       residentImage(key >> 3, (key & 1) as 0 | 1, {

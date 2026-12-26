@@ -12,6 +12,7 @@ import {
   reverse,
   roadExits,
   signOf,
+  splitRoads,
   STEPS,
   type Axis,
   type Footpath,
@@ -55,6 +56,8 @@ interface Resident {
 
 const MAX_RESIDENTS = 60;
 const MAX_CARS = 20;
+const MAX_STROLLERS = 30;
+const TILES_PER_STROLLER = 3;
 const TILES_PER_RESIDENT = 4;
 const TILES_PER_CAR = 7;
 /** Segundos parado até aceitar voltar pela outra faixa e, sem jeito, até sair da rua. */
@@ -67,6 +70,16 @@ const MEETING_BEHIND = 0.5;
 const SIDE_SPEED = 0.8;
 /** Quem vai e quem vem pela mesma calçada passam lado a lado. */
 const INSETS = [0.8 / 16, 1.5 / 16] as const;
+
+/** Quem anda pelo meio de um caminho só de pessoas, de um tile para o vizinho. */
+interface Stroller {
+  readonly kind: number;
+  readonly speed: number;
+  from: Tile;
+  to: Tile;
+  /** Quanto já andou até `to`, de 0 a 1. */
+  walked: number;
+}
 
 export interface Traffic {
   /**
@@ -81,12 +94,22 @@ export interface Traffic {
 /**
  * Moradores e carros que passeiam pela cidade. São só enfeite: não entram no save.
  *
- * Os moradores contornam os quarteirões pela calçada e nunca atravessam a rua. Cada carro
+ * Os moradores contornam os quarteirões pela calçada e nunca atravessam a rua. Nos caminhos só de
+ * pessoas (tipos em `walkOnly`), eles vão pelo meio e nenhum carro entra. Cada carro
  * reserva o tile para onde vai, então dois carros nunca ocupam o mesmo lugar. Só nas ruas
  * estreitas cabem dois, um em cada sentido.
  */
-export function createTraffic(kinds: number, random: () => number = Math.random): Traffic {
+export function createTraffic(
+  kinds: number,
+  random: () => number = Math.random,
+  walkOnly: ReadonlySet<string> = new Set(),
+): Traffic {
+  let source: RoadTiles = new Set();
+  /** As ruas, sem os caminhos só de pessoas. */
   let roads: RoadTiles = new Set();
+  let paths: ReadonlySet<string> = new Set();
+  let pathKeys: readonly string[] = [];
+  let strollers: Stroller[] = [];
   let roadKeys: readonly string[] = [];
   let network: RoadNetwork = new Map();
   let cars: Car[] = [];
@@ -95,7 +118,13 @@ export function createTraffic(kinds: number, random: () => number = Math.random)
   const pick = <T>(list: readonly T[]): T | undefined => list[Math.floor(random() * list.length)];
 
   const changeRoads = (next: RoadTiles): void => {
-    roads = next;
+    source = next;
+    const split = splitRoads(next, walkOnly);
+    roads = split.streets;
+    paths = split.paths;
+    pathKeys = [...paths];
+    const isPath = ({ col, row }: Tile): boolean => paths.has(tileKey(col, row));
+    strollers = strollers.filter(({ from, to }) => isPath(from) && isPath(to));
     roadKeys = [...roads.keys()];
     network = buildRoadNetwork(roads);
     residents = residents.filter(({ path }) => hasSidewalk(roads, path.tile, path.side));
@@ -238,6 +267,45 @@ export function createTraffic(kinds: number, random: () => number = Math.random)
     resident.walked = resident.walked - end - overshoot;
   };
 
+  /** Os tiles de caminho encostados em um tile. */
+  const pathNeighbors = (tile: Tile): Tile[] =>
+    STEPS.map((step) => neighbor(tile, step)).filter(({ col, row }) =>
+      paths.has(tileKey(col, row)),
+    );
+
+  const addStroller = (): void => {
+    const key = pick(pathKeys);
+    if (key === undefined) return;
+    const from = parseTileKey(key);
+    const to = pick(pathNeighbors(from));
+    if (!to) return;
+    const speed = 0.35 + random() * 0.2;
+    strollers.push({ kind: Math.floor(random() * kinds), speed, from, to, walked: 0 });
+  };
+
+  const moveStroller = (stroller: Stroller, seconds: number): void => {
+    stroller.walked += stroller.speed * seconds;
+    if (stroller.walked < 1) return;
+    const { from, to } = stroller;
+    const options = pathNeighbors(to);
+    const ahead = options.filter(({ col, row }) => col !== from.col || row !== from.row);
+    // No fim do caminho, dá meia-volta.
+    stroller.from = to;
+    stroller.to = pick(ahead.length > 0 ? ahead : options) ?? from;
+    stroller.walked -= 1;
+  };
+
+  const placeStroller = ({ kind, from, to, walked }: Stroller): Walker => ({
+    isCar: false,
+    kind,
+    heading: {
+      col: Math.sign(to.col - from.col) as Sign,
+      row: Math.sign(to.row - from.row) as Sign,
+    },
+    col: from.col + (to.col - from.col) * walked + 0.5,
+    row: from.row + (to.row - from.row) * walked + 0.5,
+  });
+
   const adjust = (count: number, goal: number, add: () => void, remove: () => void): void => {
     if (count > goal) remove();
     else if (count < goal) add();
@@ -268,13 +336,16 @@ export function createTraffic(kinds: number, random: () => number = Math.random)
 
   return {
     step(nextRoads, population, seconds, activity = 1) {
-      if (nextRoads !== roads) changeRoads(nextRoads);
+      if (nextRoads !== source) changeRoads(nextRoads);
       const residentGoal = Math.min(MAX_RESIDENTS, roads.size / TILES_PER_RESIDENT, population / 2);
       const carGoal = Math.min(MAX_CARS, roads.size / TILES_PER_CAR, population / 8);
       const goalNow = (goal: number): number =>
         goal < 1 ? 0 : Math.max(1, Math.floor(goal * activity));
       adjust(residents.length, goalNow(residentGoal), addResident, () => residents.shift());
       adjust(cars.length, goalNow(carGoal), addCar, () => cars.shift());
+      const strollerGoal = Math.min(MAX_STROLLERS, paths.size / TILES_PER_STROLLER, population / 2);
+      adjust(strollers.length, goalNow(strollerGoal), addStroller, () => strollers.shift());
+      for (const stroller of strollers) moveStroller(stroller, seconds);
       for (const resident of residents) moveResident(resident, seconds);
       for (const car of cars) moveCar(car, seconds);
       cars = cars.filter((car) => car.waited < MAX_WAIT);
@@ -282,9 +353,11 @@ export function createTraffic(kinds: number, random: () => number = Math.random)
 
     walkers() {
       const depth = ({ col, row }: Walker): number => gridToWorld(col, row).y;
-      return [...cars.map(placeCar), ...residents.map(placeResident)].sort(
-        (a, b) => depth(a) - depth(b),
-      );
+      return [
+        ...cars.map(placeCar),
+        ...residents.map(placeResident),
+        ...strollers.map(placeStroller),
+      ].sort((a, b) => depth(a) - depth(b));
     },
   };
 }

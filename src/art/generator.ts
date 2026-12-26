@@ -82,7 +82,7 @@ export function buildingParts(
     ...art.volumes.flatMap(volumeParts),
     ...art.details.flatMap((detail) => createDetail(detail, roofTop, main ?? null, lot, phase)),
   ];
-  return [...parts, ...starParts(look.stars, parts, lot, roofTop)];
+  return [...parts, ...starParts(look.stars, lot, roofTop)];
 }
 
 const GROUND_MATERIALS: Readonly<Record<Ground, MaterialName>> = {

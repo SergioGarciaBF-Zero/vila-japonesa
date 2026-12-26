@@ -62,23 +62,8 @@ function prop(type: string, at: readonly [number, number], color: MaterialName |
   return { type, at, color, z: null, size: 1 };
 }
 
-/** Centro da peça mais alta do desenho, onde a estrela aparece sem nada na frente. */
-function summit(parts: readonly Part[]): Vec {
-  let top: Vec = [0, 0, 0];
-  for (const { solid } of parts) {
-    const { min, max } = solid;
-    if (max[2] > top[2]) top = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, max[2]];
-  }
-  return top;
-}
-
-/** Enfeites que se acumulam a cada estrela, iguais para qualquer construção. */
-export function starParts(
-  stars: number,
-  parts: readonly Part[],
-  lot: Lot,
-  roofTop: Vec,
-): readonly Part[] {
+/** Enfeites das três primeiras estrelas, iguais para qualquer construção. A 4ª e a 5ª só rendem. */
+export function starParts(stars: number, lot: Lot, roofTop: Vec): readonly Part[] {
   const { width, depth } = lot;
   const extra: Part[] = [];
   const add = (detail: DetailArt): void => {
@@ -96,10 +81,5 @@ export function starParts(
     add(prop('flowers', [width - 4, 4], 'red'));
   }
   if (stars >= 3) add(prop('stone_lantern', [width - 4, depth - 10], null));
-  if (stars >= 4) add(prop('lantern_line', [width / 2, depth - 3], 'red'));
-  if (stars >= 5) {
-    const [a, b, z] = summit(parts);
-    add({ ...prop('star_topper', [a, b], null), z });
-  }
   return extra;
 }

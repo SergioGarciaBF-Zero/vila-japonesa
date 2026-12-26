@@ -169,9 +169,10 @@ As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela).
 
 ### Tipos de rua
 - Ficam em `data/roads.json`; a aba Ruas da loja mostra cada um com uma amostra do piso. Criar um tipo é só acrescentar um item ali, sem mexer no código.
-- A pintura (`art/road-art.ts`) tem um piso (`smooth` liso, `worn` batido, com duas trilhas de roda e dois tons, `cobbles` com pedras ou `planks` com tábuas atravessadas na rua) e cores da paleta: pista, detalhe, calçada e borda. Só tipos com `lines: true` ganham as linhas da mão dupla.
+- A pintura (`art/road-art.ts`) tem um piso (`smooth` liso, `worn` batido, com duas trilhas de roda e dois tons, `cobbles` com pedras `planks` com tábuas atravessadas na rua ou `lilies` com folhas soltas sobre a água) e cores da paleta: pista, detalhe, calçada e borda. Só tipos com `lines: true` ganham as linhas da mão dupla.
 - **Sem `border`**, como na terra, na areia e na neve, a rua não tem moldura nem calçada: a pista acaba em uma linha irregular e, nas beiras, aparece o chão do terreno (ou as tábuas do deck, sobre a água). O desenho dessas ruas se repete só a cada 4 tiles. No piso `worn`, a cor da calçada vira o segundo tom da pista. Os moradores andam por essa beira.
-- O tipo muda só a aparência. Trânsito, mão dupla e a regra de encostar valem igual para todos, inclusive misturados.
+- Nas ruas, o tipo muda só a aparência. Trânsito, mão dupla e a regra de encostar valem igual para todas, inclusive misturadas.
+- **Caminho de vitória-régia**: `"onlyOn": "water"` só deixa traçar em blocos de Água, e `"walkOnly": true` deixa passar só pessoas, que andam pelo meio das folhas. Carros não entram, ele não faz mão dupla, não ganha deck e conta como rua para as construções encostadas.
 
 ### Luz do dia
 - A cor da luz (`art/daylight.ts`) multiplica o mapa inteiro e muda aos poucos, conforme a hora da cidade. É a única exceção à paleta: os sprites não mudam.
@@ -183,7 +184,7 @@ As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela).
 1. `art/generator.ts` desenha cada sprite pixel a pixel em um canvas fora da tela, a partir de uma receita em dados (área, altura, tipo de telhado, cores, janelas, enfeites).
 2. Os sprites são gerados uma vez e guardados em cache. No mapa, só o que está na tela é gerado, com um limite de tempo por quadro; enquanto isso, a construção aparece como um canteiro de obra. Na loja, cada imagem é gerada quando o cartão está para aparecer.
    - Arte japonesa: `art/roofs.ts` (telhados `hogyo`, `irimoya` e `kirizuma`, de telha ou palha), `walls.ts` (paredes `shoji`, `lattice`, `timber`, `namako`, `rampart` e `keep`), `sakura.ts` (cerejeiras e pétalas), `shrine.ts` (torii, lanternas, santuários), `relics.ts` (peças antigas), `wares.ts` (objetos de lojas), `creatures.ts` (bichos e seres do folclore), `modern.ts` (do Showa em diante) e `fuji.ts` (o Monte Fuji). Os chãos `gravel` (cascalho rastelado) e `moss` (musgo) também são novos.
-   - Enfeites herdados do Vila Pixel que continuam em uso: `props.ts`, `giants.ts`, `goods.ts`, `signs.ts`, `scenery.ts`, `landmarks.ts`, `garden.ts` e `monuments.ts`.
+   - Enfeites herdados do Vila Pixel que continuam em uso: `props.ts`, `goods.ts`, `signs.ts`, `scenery.ts`, `landmarks.ts`, `garden.ts` e `monuments.ts`.
    - Os enfeites de `relics.ts` e `wares.ts` ficam no telhado se a receita não disser a altura; no chão, usar `"z": 1`.
    - Trocar a cor muda paredes, telhados e os enfeites que têm cor própria na receita. Telhas viram outras telhas, e palhas, outras palhas; plantas e bichos sem cor na receita não mudam.
 3. Se existir `public/sprites/<id>.png`, ele substitui o gerado. Assim a arte pode ser refeita à mão (Piskel, LibreSprite, Aseprite) sem mudar código. Listar esses arquivos em `sprites/manifest.json`.
@@ -219,7 +220,7 @@ Início: 1.000 de dinheiro, 10 gemas, nível 1.
 - Se faltarem habitantes (casa vendida), param os empreendimentos mais novos.
 
 ### Ruas e decoração
-- Construções precisam estar encostadas em uma rua para render. Todos os tipos de rua (asfalto, terra, areia, pedra, neve e madeira) custam o mesmo: 10 de dinheiro por tile. Todos existem desde o nível 1.
+- Construções precisam estar encostadas em uma rua para render. Todos os tipos de rua (asfalto, terra, areia, pedra, neve e madeira) e o caminho de vitória-régia custam o mesmo: 10 de dinheiro por tile. Todos existem desde o nível 1.
 - Traçar sobre uma rua de outro tipo troca o piso. Custa o preço novo menos metade do antigo (se a conta der negativo, devolve a diferença) e não conta como rua aberta nas missões.
 - Encostar vale só pelos quatro lados; contato na diagonal não conta.
 - Qualquer trecho de rua serve; não precisa estar ligado a uma rede principal.
@@ -471,7 +472,7 @@ Várias se mexem, soltam pétalas ou fumaça, e várias acendem à noite.
 - Loja mostra itens bloqueados em cinza com o nível exigido.
 - A loja começa pelos itens liberados mais recentes; os bloqueados vêm no fim, em ordem de nível.
 - As construções novas vão até o nível 64. Além delas, depois do nível 30 o jogo continua com:
-  - Melhorias de 1 a 5 estrelas (+20% de rendimento cada, custo crescente, visual com enfeites)
+  - Melhorias de 1 a 5 estrelas (+20% de rendimento cada, custo crescente; só as três primeiras acrescentam enfeites)
   - Variações de cor das construções
   - Missões geradas automaticamente, escaladas pelo nível
   - Novas ilhas, sem limite

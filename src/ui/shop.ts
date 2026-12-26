@@ -277,6 +277,9 @@ export function createShop(
     level > game.state.level ? { lockLevel: level } : {};
 
   const roadCard = (type: RoadType): HTMLElement => {
+    const ground = game.data.terrains
+      .find((terrain) => terrain.art.surface === type.onlyOn)
+      ?.name.toLowerCase();
     const card = createCard(
       {
         picture: drawnPicture(type, () => roadPicture(type.art)),
@@ -285,7 +288,7 @@ export function createShop(
         isShort: game.state.coins < type.cost,
         ...lockOf(type.level),
       },
-      el('small', '', 'Preço por tile'),
+      el('small', '', ground ? `Só em ${ground}` : 'Preço por tile'),
     );
     card.addEventListener('click', () => {
       editor.startRoad(type.id);

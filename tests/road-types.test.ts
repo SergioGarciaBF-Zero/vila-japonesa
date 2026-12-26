@@ -21,6 +21,8 @@ describe('tipos de rua', () => {
     ['lista vazia', [], 'vazia'],
     ['formato errado', {}, 'vazia'],
     ['id repetido', [first, first], 'repetido'],
+    ['chão vazio', [{ ...first, onlyOn: '' }], '"onlyOn"'],
+    ['walkOnly errado', [{ ...first, walkOnly: 'sim' }], '"walkOnly"'],
     ['preço zero', [{ ...first, cost: 0 }], '"cost"'],
     ['sem nome', [{ ...first, name: '' }], '"name"'],
     ['sem arte', [{ ...first, art: undefined }], '"art.surface"'],
@@ -28,6 +30,13 @@ describe('tipos de rua', () => {
     ['cor fora da paleta', [{ ...first, art: { ...first?.art, base: 'neon' } }], '"art.base"'],
   ])('explica o problema: %s', (_, raw, text) => {
     expect(() => parse(raw)).toThrow(text);
+  });
+
+  it('só restringe o chão e o trânsito de quem pede', () => {
+    const special = parse(rawRoads).filter((type) => type.onlyOn !== null || type.isWalkOnly);
+    expect(special.map(({ id, onlyOn, isWalkOnly }) => [id, onlyOn, isWalkOnly])).toEqual([
+      ['lily', 'water', true],
+    ]);
   });
 
   it('usa o primeiro tipo no lugar de um que saiu do jogo', () => {

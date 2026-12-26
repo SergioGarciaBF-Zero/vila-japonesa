@@ -90,6 +90,42 @@ function softColor(art: RoadArt, a: number, b: number, distance: number): ColorN
     : color;
 }
 
+/** Folha no meio do tile e uma menor em cada lado que continua: [coluna, linha, raio]. */
+function lilyPads(sides: number): readonly (readonly [number, number, number])[] {
+  const links = [
+    [SIDE.backA, 2.7, 8],
+    [SIDE.frontA, 13.3, 8],
+    [SIDE.backB, 8, 2.7],
+    [SIDE.frontB, 8, 13.3],
+  ] as const;
+  return [
+    [8, 8, 4.6],
+    ...links.filter(([side]) => sides & side).map(([, a, b]) => [a, b, 2.8] as const),
+  ];
+}
+
+/** Ponto de um caminho de vitórias-régias, ou `null` onde a água aparece. */
+function lilyColor(
+  art: RoadArt,
+  a: number,
+  b: number,
+  sides: number,
+  { col, row }: RoadPlace,
+): ColorName | null {
+  const hasFlower = (col + row * 2) % 4 === 0;
+  for (const [i, [ca, cb, radius]] of lilyPads(sides).entries()) {
+    const [da, db] = [a - ca, b - cb];
+    const distance = Math.hypot(da, db);
+    if (distance >= radius) continue;
+    if (i === 0 && hasFlower && distance < 2) return distance < 0.9 ? 'yellow' : 'pinkLight';
+    // O corte em cunha, típico da folha.
+    if (i === 0 && da > 1 && Math.abs(db) < da * 0.35) continue;
+    if (distance > radius - 1) return art.detail;
+    return da + db < -1.5 ? art.walk : art.base;
+  }
+  return null;
+}
+
 /** Se a rua segue na direção das colunas, contando os lados em que ela continua. */
 function runsAlongA(sides: number): boolean {
   const count = (bit: number): number => (sides & bit ? 1 : 0);
@@ -106,6 +142,7 @@ function surfaceColor(
 ): ColorName {
   switch (art.surface) {
     case 'smooth':
+    case 'lilies':
       return art.base;
     case 'worn':
       // As marcas das rodas acompanham a calçada, então também fazem as curvas.
@@ -138,6 +175,7 @@ export function roadTile(
 ): PixelImage {
   const walk = SIDEWALK * 16;
   return paintTile((a, b) => {
+    if (art.surface === 'lilies') return lilyColor(art, a, b, sides ?? 0, { col, row, isOnDeck });
     let distance = edgeDistance(a, b, sides ?? 0);
     const cornerAt = (bit: number, da: number, db: number): void => {
       if (corners & bit) distance = Math.min(distance, Math.max(da, db));
@@ -201,7 +239,11 @@ export function roadPicture(art: RoadArt): PixelImage {
   ];
   return patch(2, 2, (col, row) => {
     const shape = roads[row]?.[col];
-    const tile = grassTile(col, row);
+    // Folhas de vitória-régia aparecem sobre a água, e não sobre a grama.
+    const tile =
+      art.surface === 'lilies'
+        ? paintTile((a, b) => samplePoint('water', a + col * 16 + 64, b + row * 16 + 64, 160).color)
+        : grassTile(col, row);
     if (!shape) return tile;
     const road = roadTile(shape, art, { col, row, isOnDeck: false });
     return { ...tile, data: tile.data.map((color, i) => road.data[i] || color) };

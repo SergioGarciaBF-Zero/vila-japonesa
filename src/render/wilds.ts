@@ -43,7 +43,10 @@ const RIPPLES = [
 ];
 const RIPPLE_CYCLE = 9;
 
-export function createWilds(terrains: Terrains): {
+export function createWilds(
+  terrains: Terrains,
+  walkOnly: ReadonlySet<string>,
+): {
   of(city: City, buildings: readonly { readonly area: Area }[]): Wilds;
   /** Imagem de uma marola em um quadro da animação, ou `null` quando ela não aparece. */
   ripple(frame: number, phase: number): HTMLCanvasElement | null;
@@ -144,13 +147,16 @@ export function createWilds(terrains: Terrains): {
         }
       }
       const isFree = (key: string): boolean => !built.has(key) && !city.roads.has(key);
+      /** Do lado de um caminho que boia, a frente do deck continua à mostra. */
+      const isOpen = (key: string): boolean =>
+        !built.has(key) && walkOnly.has(city.roads.get(key) ?? '') ? true : isFree(key);
       const decks: (Placed & { depth: number })[] = [];
       const addDeck = (key: string, isRoad: boolean): void => {
         const { col, row } = parseTileKey(key);
         if (spotOf(city, col, row).kind !== 'water') return;
         const sides =
-          (isFree(tileKey(col + 1, row)) ? PIER_FRONT.frontA : 0) |
-          (isFree(tileKey(col, row + 1)) ? PIER_FRONT.frontB : 0);
+          (isOpen(tileKey(col + 1, row)) ? PIER_FRONT.frontA : 0) |
+          (isOpen(tileKey(col, row + 1)) ? PIER_FRONT.frontB : 0);
         if (isRoad && sides === 0) return;
         const { x, y } = gridToWorld(col, row);
         const image = pierImage(sides, isRoad);
@@ -158,7 +164,8 @@ export function createWilds(terrains: Terrains): {
       };
       if (hasWater) {
         for (const key of built) addDeck(key, false);
-        for (const key of city.roads.keys()) addDeck(key, true);
+        // Caminhos só de pessoas boiam na água: não ganham deck.
+        for (const [key, type] of city.roads) if (!walkOnly.has(type)) addDeck(key, true);
         decks.sort((one, other) => one.depth - other.depth);
       }
       current = {
