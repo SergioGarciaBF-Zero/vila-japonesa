@@ -2,6 +2,16 @@
 
 Jogo de navegador de construção de cidades, em pixel art isométrica, com casas, comércios e decorações de todas as épocas do Japão, muitas cerejeiras e o Monte Fuji. Roda no celular e no computador, não precisa de servidor e, depois da primeira visita, abre sem internet.
 
+**Versão atual: 1.0.0** · [Jogar no navegador](https://vila-japonesa.vercel.app) · [Baixar o APK para Android](../../releases/latest/download/vila-japonesa.apk)
+
+## Instalar no Android
+
+1. No celular, [baixe o APK](../../releases/latest/download/vila-japonesa.apk) da versão mais nova. As anteriores ficam em [Releases](../../releases).
+2. Abra o arquivo baixado. Se o Android pedir, permita que o navegador instale aplicativos.
+3. Toque em **Instalar**. O Play Protect pode avisar que não conhece o desenvolvedor, porque o aplicativo não vem da Play Store.
+
+Este APK é de teste, assinado com uma chave de desenvolvimento. O jogo funciona sem internet, e a cidade fica salva no aparelho. Desinstalar o aplicativo apaga a cidade: antes, exporte-a em Ajustes.
+
 ## Rodar no computador
 
 É preciso ter o [Node.js](https://nodejs.org) LTS.
@@ -38,6 +48,30 @@ Cuidados:
 - Pode ficar em uma subpasta, como `site.com/jogo/`.
 - Se a hospedagem permitir, use `Cache-Control: no-cache` para `index.html` e `sw.js`. Assim as versões novas chegam logo.
 - O progresso fica salvo no navegador de cada pessoa e pertence ao endereço. Se o jogo mudar de endereço, a cidade não vai junto: é preciso exportar e importar em Ajustes.
+
+## Versões
+
+O número tem três partes, `MAIOR.MENOR.CORREÇÃO` (versionamento semântico):
+
+- **MAIOR**: mudança que impede aproveitar cidades salvas em versões anteriores.
+- **MENOR**: novidade no jogo, sem perder cidades salvas.
+- **CORREÇÃO**: conserto de defeito.
+
+Cada versão tem uma etiqueta no Git (`v1.0.0`) e uma página em [Releases](../../releases) com o APK. O formato do save tem uma numeração própria (hoje 11), e cidades de formatos antigos são atualizadas ao abrir.
+
+### Histórico
+
+| Versão | Data       | O que há                                                                                                                                                                                             |
+| ------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.0  | 26/12/2026 | Primeira versão publicada: 67 casas, 67 empreendimentos, 72 decorações e o Monte Fuji; ruas, terrenos e ilhas; missões; ciclo de dia e noite; toque, mouse, teclado e controle; giro das construções |
+
+### Lançar uma versão nova
+
+1. Mude o número: `npm version 1.1.0 --no-git-tag-version`.
+2. No projeto Android, que fica fora deste repositório, aumente `versionCode` em 1 e ajuste `versionName`. Depois gere o APK.
+3. Atualize neste arquivo a versão atual e o histórico.
+4. Faça o commit, crie a etiqueta (`git tag -a v1.1.0 -m "Versão 1.1.0"`) e envie com `git push --follow-tags`.
+5. No GitHub, crie a release dessa etiqueta e anexe o APK com o nome exato `vila-japonesa.apk`; o link de download depende dele.
 
 ## Criar uma construção
 
