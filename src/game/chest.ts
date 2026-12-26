@@ -1,6 +1,7 @@
+import { isUntouched } from './landmarks';
 import { CHUNK_SIZE } from '../core/config';
 import { parseTileKey, tileKey, type Tile } from '../iso/coords';
-import { getBuildingDef, type Catalog } from './catalog';
+import { type Catalog } from './catalog';
 import { buildingAt, isLand, type City } from './city';
 import { hashToUnit } from './random';
 import type { GameState } from './state';
@@ -29,11 +30,6 @@ function isFree(city: City, catalog: Catalog, tile: Tile): boolean {
     !city.roads.has(tileKey(tile.col, tile.row)) &&
     !buildingAt(city, catalog, tile)
   );
-}
-
-/** Diz se a ilha só tem os marcos com que nasceu, como o Monte Fuji. */
-function isUntouched(city: City, catalog: Catalog): boolean {
-  return city.buildings.every(({ defId }) => getBuildingDef(catalog, defId).type === 'landmark');
 }
 
 function pickSpot(city: City, catalog: Catalog, seed: number): Tile | null {

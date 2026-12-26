@@ -8,6 +8,11 @@ export function isLandmark(city: City, catalog: Catalog, id: number): boolean {
   return building !== null && getBuildingDef(catalog, building.defId).type === 'landmark';
 }
 
+/** Diz se a ilha só tem os marcos com que nasceu, como o Monte Fuji. */
+export function isUntouched(city: City, catalog: Catalog): boolean {
+  return city.buildings.every(({ defId }) => getBuildingDef(catalog, defId).type === 'landmark');
+}
+
 /** A partida com os marcos do catálogo no lugar deles, na primeira ilha. */
 export function withLandmarks(state: GameState, catalog: Catalog): GameState {
   const [home, ...others] = state.cities;

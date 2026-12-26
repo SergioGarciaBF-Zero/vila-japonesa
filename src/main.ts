@@ -36,7 +36,7 @@ import {
   type Camera,
   type ViewSize,
 } from './iso/camera';
-import { isLandmark } from './game/landmarks';
+import { isLandmark, isUntouched } from './game/landmarks';
 import { gridToWorld, worldToGrid, worldToGridExact, type Point, type Tile } from './iso/coords';
 import { sortBackToFront } from './iso/sorting';
 import { createEffects } from './render/effects';
@@ -834,7 +834,8 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   startSaving(ui, game, showToast);
   sprites.warmUp(game.state.level);
   // Quem está começando vê primeiro a ilha; o presente fica no topo da tela.
-  if (game.dailyGems > 0 && game.city.buildings.length > 0) openDailyReward(ui, game);
+  const isStarting = game.state.cities.every((city) => isUntouched(city, catalog));
+  if (game.dailyGems > 0 && !isStarting) openDailyReward(ui, game);
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {

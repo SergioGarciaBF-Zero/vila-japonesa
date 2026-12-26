@@ -5,6 +5,7 @@ import { Editor } from '../src/core/editor';
 import { Game } from '../src/core/game';
 import { parseSave } from '../src/core/save';
 import { NO_CHEST } from '../src/game/chest';
+import { isUntouched } from '../src/game/landmarks';
 import { ERAS } from '../src/game/eras';
 import { CatalogError } from '../src/game/catalog';
 import { testCatalog, testData, testItem } from './helpers';
@@ -95,6 +96,12 @@ describe('marcos da ilha', () => {
     expect(peaks()).toEqual([1]);
     game.reset();
     expect(peaks()).toEqual([1]);
+  });
+
+  it('não conta como cidade começada: o presente não abre sozinho na primeira visita', () => {
+    const game = new Game(loadGameData(), () => 0, null);
+    expect(game.city.buildings.length).toBeGreaterThan(0);
+    expect(isUntouched(game.city, loadGameData().catalog)).toBe(true);
   });
 
   it('não traz baú: ele só surge depois da primeira construção do jogador', () => {
