@@ -2,7 +2,7 @@
 
 Jogo de navegador de construção de cidades, em pixel art isométrica, com casas, comércios e decorações de todas as épocas do Japão, muitas cerejeiras e o Monte Fuji. Roda no celular e no computador, não precisa de servidor e, depois da primeira visita, abre sem internet.
 
-![A ilha da Vila Japonesa, com casas, comércios, cerejeiras e o Monte Fuji](docs/imagem-do-jogo.png)
+![Uma ilha avançada da Vila Japonesa, ampliada, com os 67 empreendimentos, casas, decorações e o Monte Fuji](docs/imagem-do-jogo.png)
 
 **Versão atual: 1.0.0** · [Jogar no navegador](https://vila-japonesa.vercel.app) · [Baixar o APK para Android](../../releases/latest/download/vila-japonesa.apk)
 
