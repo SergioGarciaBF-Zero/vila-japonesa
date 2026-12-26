@@ -1,6 +1,7 @@
 import type { IconName } from '../art/icons';
 import type { Editor, Mode, Tool } from '../core/editor';
 import type { Game } from '../core/game';
+import { ROTATE_KEY } from '../core/shortcuts';
 import { canUpgrade, speedUpCost } from '../game/actions';
 import {
   areaDistance,
@@ -125,6 +126,15 @@ export function createToolbar(
     },
   });
 
+  const rotate: Action = {
+    label: 'Girar',
+    pad: 'X',
+    hint: `Girar um quarto de volta para a direita (${ROTATE_KEY})`,
+    run: () => {
+      editor.rotate();
+    },
+  };
+
   const priceText = ({ coins, gems }: Price): string =>
     [coins > 0 && money(coins), gems > 0 && plural(gems, 'gema', 'gemas')]
       .filter(Boolean)
@@ -200,6 +210,7 @@ export function createToolbar(
       });
     }
     list.push(
+      rotate,
       {
         label: 'Mover',
         run: () => {
@@ -241,6 +252,7 @@ export function createToolbar(
           actions: [
             // Decorações continuam em prévia depois de colocadas.
             cancel(def.type === 'decoration' && mode.kind === 'placing' ? 'Concluir' : 'Cancelar'),
+            rotate,
             {
               label: 'Confirmar',
               pad: 'A',
@@ -354,6 +366,8 @@ export function createToolbar(
       if (count > 0) element.dataset['badge'] = String(count);
       else delete element.dataset['badge'];
     }
+    // No controle, o X passa a girar: a marca dele sai do botão Coletar.
+    document.body.classList.toggle('can-rotate', editor.canRotate);
     const next = describe(editor.mode);
     panel.hidden = next === null;
     if (title.textContent !== (next?.title ?? '')) title.textContent = next?.title ?? '';

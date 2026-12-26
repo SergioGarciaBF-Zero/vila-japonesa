@@ -88,3 +88,14 @@ export function tileLine(from: Tile, to: Tile): Tile[] {
   }
   return tiles;
 }
+
+/** Posições de giro de uma construção: cada uma é 90 graus para a direita a partir da anterior. */
+export const TURNS = 4;
+
+/** A área ocupada depois de `turn` giros: nos ímpares, colunas e linhas trocam de lugar. */
+export function turnedFootprint(
+  [cols, rows]: readonly [number, number],
+  turn: number,
+): readonly [cols: number, rows: number] {
+  return turn % 2 === 0 ? [cols, rows] : [rows, cols];
+}

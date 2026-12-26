@@ -27,6 +27,9 @@ const BY_CODE: ReadonlyMap<string, ShortcutId> = new Map<string, ShortcutId>(
   ]),
 );
 
+/** Tecla que gira a prévia ou a construção selecionada; não tem botão fixo, nem número. */
+export const ROTATE_KEY = 'G';
+
 /** Atalho de uma tecla, pela posição física dela (`KeyboardEvent.code`). */
 export function shortcutFor(code: string): ShortcutId | null {
   return BY_CODE.get(code) ?? null;

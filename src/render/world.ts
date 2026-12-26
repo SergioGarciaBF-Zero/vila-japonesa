@@ -93,7 +93,7 @@ export interface WorldRenderer {
   topOf(building: SceneBuilding): Point;
   isOverChest(chest: Tile, world: Point, margin: number): boolean;
   /** Diz se o ponto do mundo cai sobre o desenho de uma construção na área dada. */
-  isOverBuilding(defId: string, area: Area, world: Point): boolean;
+  isOverBuilding(defId: string, look: Look, area: Area, world: Point): boolean;
 }
 
 /** Canto superior esquerdo do sprite, em pixels do mundo. */
@@ -254,7 +254,8 @@ export function createWorldRenderer(
 
   return {
     pickBuilding,
-    isOverBuilding: (defId, area, world) => isOverSprite(sprites.get(defId), area, world),
+    isOverBuilding: (defId, look, area, world) =>
+      isOverSprite(sprites.get(defId, look), area, world),
 
     topOf(building) {
       const { x, y } = bubblePosition(building);

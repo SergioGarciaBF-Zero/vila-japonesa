@@ -10,9 +10,11 @@ import type { Vec } from './solids';
 export interface Look {
   readonly stars: number;
   readonly variant: number;
+  /** Giros de 90 graus para a direita. */
+  readonly turn: number;
 }
 
-export const PLAIN_LOOK: Look = { stars: 0, variant: 0 };
+export const PLAIN_LOOK: Look = { stars: 0, variant: 0, turn: 0 };
 
 /** Cores vivas em ordem de matiz; trocar de variação é andar nesta roda. */
 const WHEEL: readonly MaterialName[] = [

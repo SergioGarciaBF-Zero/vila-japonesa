@@ -1,10 +1,18 @@
 import type { PurchaseProblem } from '../game/actions';
 import { getBuildingDef } from '../game/catalog';
-import { areaFor, checkPlacement, chunkOf, findBuilding, type PlacementCheck } from '../game/city';
+import {
+  areaFor,
+  centeredTile,
+  checkPlacement,
+  chunkOf,
+  findBuilding,
+  turnedTile,
+  type PlacementCheck,
+} from '../game/city';
 import { isLandmark } from '../game/landmarks';
 import { expansionOptions } from '../game/expansion';
 import type { GameState } from '../game/state';
-import { tileLine, type Area, type Tile } from '../iso/coords';
+import { tileLine, TURNS, type Area, type Tile } from '../iso/coords';
 import type { Game } from './game';
 
 export type Tool = 'build' | 'move' | 'sell';
@@ -13,13 +21,19 @@ export type Tool = 'build' | 'move' | 'sell';
 export type Mode =
   | { readonly kind: 'idle'; readonly selectedId: number | null }
   | { readonly kind: 'shop' }
-  | { readonly kind: 'placing'; readonly defId: string; readonly tile: Tile }
+  | {
+      readonly kind: 'placing';
+      readonly defId: string;
+      readonly tile: Tile;
+      readonly turn: number;
+    }
   | { readonly kind: 'pick-move' }
   | {
       readonly kind: 'moving';
       readonly buildingId: number;
       readonly defId: string;
       readonly tile: Tile;
+      readonly turn: number;
     }
   | { readonly kind: 'road'; readonly typeId: string }
   /** Escolhendo onde pôr um terreno; `chunk` é o bloco tocado, à espera da confirmação. */
@@ -29,6 +43,7 @@ export type Mode =
 export interface Preview {
   readonly defId: string;
   readonly area: Area;
+  readonly turn: number;
   readonly check: PlacementCheck;
   /** O que falta para comprar; sempre `null` ao mover. */
   readonly problem: PurchaseProblem | null;
@@ -62,11 +77,12 @@ export class Editor {
   get preview(): Preview | null {
     const { mode } = this;
     if (mode.kind !== 'placing' && mode.kind !== 'moving') return null;
-    const area = areaFor(this.game.catalog, mode.defId, mode.tile);
+    const area = areaFor(this.game.catalog, mode.defId, mode.tile, mode.turn);
     const ignoreId = mode.kind === 'moving' ? mode.buildingId : null;
     return {
       defId: mode.defId,
       area,
+      turn: mode.turn,
       check: checkPlacement(this.game.city, this.game.catalog, area, ignoreId),
       problem: mode.kind === 'placing' ? this.game.problemWith(mode.defId) : null,
     };
@@ -136,7 +152,8 @@ export class Editor {
     this.setMode({
       kind: 'placing',
       defId,
-      tile: this.nearestFree(defId, this.centered(defId, center)),
+      tile: this.nearestFree(defId, this.centered(defId, center, 0)),
+      turn: 0,
     });
   }
 
@@ -148,7 +165,37 @@ export class Editor {
       buildingId: id,
       defId: building.defId,
       tile: building.tile,
+      turn: building.turn,
     });
+  }
+
+  /** Há algo na mão ou selecionado para girar. */
+  get canRotate(): boolean {
+    const { mode } = this;
+    if (mode.kind === 'placing' || mode.kind === 'moving') return true;
+    // Os marcos, como o Monte Fuji, não giram.
+    return (
+      mode.kind === 'idle' &&
+      mode.selectedId !== null &&
+      !isLandmark(this.game.city, this.game.catalog, mode.selectedId)
+    );
+  }
+
+  /**
+   * Gira 90 graus para a direita a prévia ou a construção selecionada. Se a selecionada não couber
+   * girada onde está, ela vai para a mão, já girada, para o jogador escolher o lugar.
+   */
+  rotate(): void {
+    const { mode } = this;
+    if (mode.kind === 'placing' || mode.kind === 'moving') {
+      const turn = (mode.turn + 1) % TURNS;
+      const tile = turnedTile(this.game.catalog, mode.defId, mode.tile, mode.turn, turn);
+      this.setMode({ ...mode, tile, turn });
+    } else if (this.canRotate && mode.kind === 'idle' && mode.selectedId !== null) {
+      if (this.game.rotate(mode.selectedId)) return;
+      this.startMoving(mode.selectedId);
+      this.rotate();
+    }
   }
 
   askSale(id: number): void {
@@ -177,7 +224,7 @@ export class Editor {
         break;
       case 'placing':
       case 'moving':
-        this.movePreviewTo(this.centered(mode.defId, tile));
+        this.movePreviewTo(this.centered(mode.defId, tile, mode.turn));
         break;
       case 'pick-move':
         if (buildingId !== null) this.startMoving(buildingId);
@@ -205,16 +252,13 @@ export class Editor {
   confirm(): void {
     const { mode } = this;
     if (mode.kind === 'placing' || mode.kind === 'moving') {
-      const isDone =
-        mode.kind === 'placing'
-          ? this.game.buy(mode.defId, mode.tile)
-          : isSameTile(findBuilding(this.game.city, mode.buildingId)?.tile, mode.tile) ||
-            this.game.move(mode.buildingId, mode.tile);
+      const isDone = mode.kind === 'placing' ? this.buy(mode) : this.drop(mode);
       if (!isDone) return;
-      const { type, footprint } = getBuildingDef(this.game.catalog, mode.defId);
+      const { type } = getBuildingDef(this.game.catalog, mode.defId);
       if (mode.kind === 'placing' && type === 'decoration') {
         // Decorações costumam ser colocadas em série: a prévia segue para o lado.
-        const tile = { col: mode.tile.col + footprint[0], row: mode.tile.row };
+        const { cols } = areaFor(this.game.catalog, mode.defId, mode.tile, mode.turn);
+        const tile = { col: mode.tile.col + cols, row: mode.tile.row };
         this.setMode({ ...mode, tile });
       } else {
         this.setMode(IDLE);
@@ -262,12 +306,19 @@ export class Editor {
     }
   }
 
-  private centered(defId: string, center: Tile): Tile {
-    const { cols, rows } = areaFor(this.game.catalog, defId, center);
-    return {
-      col: center.col - Math.floor((cols - 1) / 2),
-      row: center.row - Math.floor((rows - 1) / 2),
-    };
+  private buy({ defId, tile, turn }: Extract<Mode, { kind: 'placing' }>): boolean {
+    return this.game.buy(defId, tile, turn);
+  }
+
+  /** Solta a construção que estava na mão. Deixá-la como estava também vale. */
+  private drop({ buildingId, tile, turn }: Extract<Mode, { kind: 'moving' }>): boolean {
+    const building = findBuilding(this.game.city, buildingId);
+    const isUnchanged = isSameTile(building?.tile, tile) && building?.turn === turn;
+    return isUnchanged || this.game.move(buildingId, tile, turn);
+  }
+
+  private centered(defId: string, center: Tile, turn: number): Tile {
+    return centeredTile(center, areaFor(this.game.catalog, defId, center, turn));
   }
 
   /** O tile livre mais próximo para a construção; sem nenhum por perto, o próprio `start`. */

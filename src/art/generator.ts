@@ -1,6 +1,15 @@
 import { createDetail, detailVent, isAnimatedDetail } from './details';
 import { noise } from './noise';
-import { darker, rasterize, type Paint, type Painter, type Part, type Raster } from './raster';
+import { TURNS, turnedFootprint } from '../iso/coords';
+import {
+  darker,
+  rasterize,
+  turnPart,
+  type Paint,
+  type Painter,
+  type Part,
+  type Raster,
+} from './raster';
 import type { BuildingArt, Ground, Texture, VolumeArt } from './recipe';
 import { isJapaneseRoof, isThatch, japaneseRoof, roofPainter } from './roofs';
 import { isJapaneseTexture, japaneseWall } from './walls';
@@ -14,6 +23,7 @@ import {
   gambrel,
   hip,
   taper,
+  turnPoint,
   vault,
   wedge,
   type Solid,
@@ -33,8 +43,12 @@ export function generateBuilding(
   look = PLAIN_LOOK,
   phase = 0,
 ): Raster {
-  const lot: Lot = { width: footprint[0] * 16, depth: footprint[1] * 16 };
-  return rasterize(buildingParts(art, lot, look, phase), lot.width, lot.depth);
+  const [cols, rows] = turnedFootprint(footprint, look.turn);
+  return rasterize(buildingParts(art, lotOf(footprint), look, phase), cols * 16, rows * 16);
+}
+
+function lotOf([cols, rows]: readonly [number, number]): Lot {
+  return { width: cols * 16, depth: rows * 16 };
 }
 
 /** Centro do topo do corpo principal, onde ficam os enfeites de telhado. */
@@ -57,17 +71,29 @@ export function isAnimated(art: BuildingArt): boolean {
 export function buildingVents(
   art: BuildingArt,
   footprint: readonly [number, number],
+  turn = 0,
 ): { readonly x: number; readonly up: number }[] {
-  const lot: Lot = { width: footprint[0] * 16, depth: footprint[1] * 16 };
+  const lot = lotOf(footprint);
   const roofTop = roofTopOf(art, lot);
   return art.details.flatMap((detail) => {
     const vent = detailVent(detail, roofTop, lot);
     if (!vent) return [];
-    const [a, b, z] = vent;
-    return [{ x: a - b + lot.depth, up: (lot.width + lot.depth - a - b) / 2 + z }];
+    const [[a, b, z], turned] = turnedPoint(vent, lot, turn);
+    return [{ x: a - b + turned.depth, up: (turned.width + turned.depth - a - b) / 2 + z }];
   });
 }
 
+/** Um ponto e a área depois dos giros. */
+function turnedPoint(point: Vec, lot: Lot, turn: number): [Vec, Lot] {
+  let [turned, area] = [point, lot];
+  for (let step = 0; step < turn % TURNS; step++) {
+    turned = turnPoint(turned, area.depth);
+    area = { width: area.depth, depth: area.width };
+  }
+  return [turned, area];
+}
+
+/** Peças já nas posições finais: com giro de 90 graus ou 270°, a área fica `depth` x `width`. */
 export function buildingParts(
   original: BuildingArt,
   lot: Lot,
@@ -77,12 +103,20 @@ export function buildingParts(
   const art = recolor(original, look.variant);
   const main = art.volumes[0];
   const roofTop = roofTopOf(art, lot);
-  const parts = [
+  let parts = [
     groundPart(art.ground, lot),
     ...art.volumes.flatMap(volumeParts),
     ...art.details.flatMap((detail) => createDetail(detail, roofTop, main ?? null, lot, phase)),
   ];
-  return [...parts, ...starParts(look.stars, lot, roofTop)];
+  let area = lot;
+  for (let step = 0; step < look.turn % TURNS; step++) {
+    const { width, depth } = area;
+    parts = parts.map((part) => turnPart(part, depth));
+    area = { width: depth, depth: width };
+  }
+  // Os enfeites das estrelas não giram: ficam sempre nas frentes, à vista.
+  const [turnedTop] = turnedPoint(roofTop, lot, look.turn);
+  return [...parts, ...starParts(look.stars, area, turnedTop)];
 }
 
 const GROUND_MATERIALS: Readonly<Record<Ground, MaterialName>> = {

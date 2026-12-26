@@ -1,4 +1,4 @@
-import { tileKey, type Tile } from '../iso/coords';
+import { tileKey, TURNS, type Tile } from '../iso/coords';
 import { incomeOf, MAX_STARS, SELL_REFUND, sellValue, upgradeCost } from './bonus';
 import { getBuildingDef, type BuildingDef, type Catalog } from './catalog';
 import {
@@ -12,6 +12,7 @@ import {
   removeBuilding,
   removeRoad,
   updateBuilding,
+  turnedTile,
   type PlacedBuilding,
 } from './city';
 import { advanceCity, cityPopulation, cycleMs, cycleProgressMs, shiftCityTime } from './production';
@@ -83,11 +84,12 @@ export function buyBuilding(
   defId: string,
   tile: Tile,
   now: number,
+  turn = 0,
 ): GameState | null {
   const def = getBuildingDef(catalog, defId);
   const city = currentCity(state);
   if (def.type === 'landmark') return null;
-  if (checkPlacement(city, catalog, areaFor(catalog, defId, tile)) !== 'ok') return null;
+  if (checkPlacement(city, catalog, areaFor(catalog, defId, tile, turn)) !== 'ok') return null;
   if (purchaseProblem(state, catalog, def)) return null;
   const buildEndsAt = def.buildSeconds > 0 ? now + def.buildSeconds * 1000 : null;
   const paid = {
@@ -98,7 +100,7 @@ export function buyBuilding(
   const alreadyBuilt = state.built[defId] ?? 0;
   const placed = withCity(
     { ...paid, built: { ...state.built, [defId]: alreadyBuilt + 1 } },
-    placeBuilding(city, catalog, defId, tile, buildEndsAt),
+    placeBuilding(city, catalog, defId, tile, buildEndsAt, turn),
   );
   return advanceState(gainXp(placed, levels, buildXp(def, alreadyBuilt)), catalog, now);
 }
@@ -109,11 +111,26 @@ export function relocateBuilding(
   id: number,
   tile: Tile,
   now: number,
+  turn?: number,
 ): GameState | null {
   const city = currentCity(state);
   if (isLandmark(city, catalog, id)) return null;
-  const moved = moveBuilding(city, catalog, id, tile);
+  const moved = moveBuilding(city, catalog, id, tile, turn);
   return moved === city ? null : advanceState(withCity(state, moved), catalog, now);
+}
+
+/** Gira 90 graus para a direita sem tirar o centro do lugar; `null` se não couber assim. */
+export function rotateBuilding(
+  state: GameState,
+  catalog: Catalog,
+  id: number,
+  now: number,
+): GameState | null {
+  const building = findBuilding(currentCity(state), id);
+  if (!building) return null;
+  const turn = (building.turn + 1) % TURNS;
+  const tile = turnedTile(catalog, building.defId, building.tile, building.turn, turn);
+  return relocateBuilding(state, catalog, id, tile, now, turn);
 }
 
 export function sellBuilding(

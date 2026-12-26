@@ -1,4 +1,5 @@
 import type { Catalog } from '../game/catalog';
+import { turnedFootprint } from '../iso/coords';
 import { getBuildingDef } from '../game/catalog';
 import { DETAIL_TYPES } from './details';
 import { PHASES } from './detail-kit';
@@ -40,7 +41,7 @@ export interface SpriteStore {
   forMap(defId: string, look: Look, isInView: boolean): BuildingSprite;
   /** Gera aos poucos, nos momentos livres, os sprites do que já foi liberado até `level`. */
   warmUp(level: number): void;
-  /** Canteiro de obra para uma área desse tamanho. */
+  /** Canteiro de obra para uma área desse tamanho, já contando o giro. */
   construction(cols: number, rows: number): BuildingSprite;
 }
 
@@ -216,11 +217,23 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
     isWorking = true;
   };
 
-  /** Nome da aparência no cache. Um PNG feito à mão vale para todas as da construção. */
-  const keyOf = (defId: string, look: Look): string =>
-    replaced.has(defId) || (look.stars === 0 && look.variant === 0)
+  /**
+   * Nome da aparência no cache. Um PNG feito à mão vale para todas as da construção; nos giros
+   * de 90 e 270 graus, ele aparece espelhado, para caber na área virada.
+   */
+  const keyOf = (defId: string, look: Look): string => {
+    if (replaced.has(defId)) return look.turn % 2 === 0 ? defId : `${defId}:mirror`;
+    return look.stars === 0 && look.variant === 0 && look.turn === 0
       ? defId
-      : `${defId}:${look.stars}:${look.variant}`;
+      : `${defId}:${look.stars}:${look.variant}:${look.turn}`;
+  };
+
+  const mirrored = ({ image, width, height, anchorX }: BuildingSprite): BuildingSprite => {
+    const [canvas, context] = createCanvas(width, height);
+    context.scale(-1, 1);
+    context.drawImage(image, -width, 0);
+    return createSprite(canvas, width - anchorX);
+  };
 
   let frameDeadline = 0;
 
@@ -236,7 +249,7 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
         if (performance.now() < frameDeadline) return store.get(defId, look);
         onChange();
       }
-      const [cols, rows] = getBuildingDef(catalog, defId).footprint;
+      const [cols, rows] = turnedFootprint(getBuildingDef(catalog, defId).footprint, look.turn);
       return store.construction(cols, rows);
     },
 
@@ -276,6 +289,12 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
       const cached = cache.get(key);
       if (cached) return cached;
       const def = getBuildingDef(catalog, defId);
+      const replacement = replaced.has(defId) ? cache.get(defId) : undefined;
+      if (replacement) {
+        const flipped = mirrored(replacement);
+        cache.set(key, flipped);
+        return flipped;
+      }
       const raster = generateBuilding(def.art, def.footprint, look);
       const first = toCanvas(raster);
       const frames = [first];
@@ -289,8 +308,9 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
           });
         }
       }
-      const vents = buildingVents(def.art, def.footprint);
-      const sprite = createSprite(first, def.footprint[0] * 16, { frames, vents, raster });
+      const vents = buildingVents(def.art, def.footprint, look.turn);
+      const [cols] = turnedFootprint(def.footprint, look.turn);
+      const sprite = createSprite(first, cols * 16, { frames, vents, raster });
       cache.set(key, sprite);
       return sprite;
     },

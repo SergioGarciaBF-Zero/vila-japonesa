@@ -5,6 +5,7 @@ import {
   parseTileKey,
   tileKey,
   type Area,
+  turnedFootprint,
   type Tile,
 } from '../iso/coords';
 import { getBuildingDef, type Catalog } from './catalog';
@@ -24,6 +25,8 @@ export interface PlacedBuilding {
   readonly stars: number;
   /** Combinação de cores escolhida; 0 é a original. */
   readonly variant: number;
+  /** Giros de 90 graus para a direita, de 0 a 3. */
+  readonly turn: number;
 }
 
 /** Estado da cidade. É imutável: cada ação devolve uma cidade nova. */
@@ -78,13 +81,13 @@ export function landBounds(city: City): Area {
   };
 }
 
-export function areaFor(catalog: Catalog, defId: string, tile: Tile): Area {
-  const [cols, rows] = getBuildingDef(catalog, defId).footprint;
+export function areaFor(catalog: Catalog, defId: string, tile: Tile, turn = 0): Area {
+  const [cols, rows] = turnedFootprint(getBuildingDef(catalog, defId).footprint, turn);
   return { col: tile.col, row: tile.row, cols, rows };
 }
 
 export function buildingArea(catalog: Catalog, building: PlacedBuilding): Area {
-  return areaFor(catalog, building.defId, building.tile);
+  return areaFor(catalog, building.defId, building.tile, building.turn);
 }
 
 export function findBuilding(city: City, id: number): PlacedBuilding | null {
@@ -128,8 +131,9 @@ export function placeBuilding(
   defId: string,
   tile: Tile,
   buildEndsAt: number | null = null,
+  turn = 0,
 ): City {
-  if (checkPlacement(city, catalog, areaFor(catalog, defId, tile)) !== 'ok') return city;
+  if (checkPlacement(city, catalog, areaFor(catalog, defId, tile, turn)) !== 'ok') return city;
   return {
     ...city,
     buildings: [
@@ -143,21 +147,31 @@ export function placeBuilding(
         runningSince: null,
         stars: 0,
         variant: 0,
+        turn,
       },
     ],
     nextId: city.nextId + 1,
   };
 }
 
-/** Move uma construção. Se o destino for inválido, devolve a mesma cidade. */
-export function moveBuilding(city: City, catalog: Catalog, id: number, tile: Tile): City {
+/** Move uma construção, e pode girá-la. Se o destino for inválido, devolve a mesma cidade. */
+export function moveBuilding(
+  city: City,
+  catalog: Catalog,
+  id: number,
+  tile: Tile,
+  turn?: number,
+): City {
   const building = findBuilding(city, id);
   if (!building) return city;
-  const area = areaFor(catalog, building.defId, tile);
+  const nextTurn = turn ?? building.turn;
+  const area = areaFor(catalog, building.defId, tile, nextTurn);
   if (checkPlacement(city, catalog, area, id) !== 'ok') return city;
   return {
     ...city,
-    buildings: city.buildings.map((other) => (other.id === id ? { ...other, tile } : other)),
+    buildings: city.buildings.map((other) =>
+      other.id === id ? { ...other, tile, turn: nextTurn } : other,
+    ),
   };
 }
 
@@ -209,4 +223,28 @@ export function touchesRoad(city: City, area: Area): boolean {
     if (city.roads.has(tileKey(area.col + area.cols, row))) return true;
   }
   return false;
+}
+
+/** Canto de uma área desse tamanho em volta do tile central. */
+export function centeredTile(center: Tile, { cols, rows }: Area): Tile {
+  return {
+    col: center.col - Math.floor((cols - 1) / 2),
+    row: center.row - Math.floor((rows - 1) / 2),
+  };
+}
+
+/** Onde fica o canto ao girar para `turn` sem tirar o centro do lugar. */
+export function turnedTile(
+  catalog: Catalog,
+  defId: string,
+  tile: Tile,
+  from: number,
+  turn: number,
+): Tile {
+  const { cols, rows } = areaFor(catalog, defId, tile, from);
+  const center = {
+    col: tile.col + Math.floor((cols - 1) / 2),
+    row: tile.row + Math.floor((rows - 1) / 2),
+  };
+  return centeredTile(center, areaFor(catalog, defId, tile, turn));
 }

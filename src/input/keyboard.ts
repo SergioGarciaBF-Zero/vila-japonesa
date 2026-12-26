@@ -1,4 +1,4 @@
-import { shortcutFor, type ShortcutId } from '../core/shortcuts';
+import { ROTATE_KEY, shortcutFor, type ShortcutId } from '../core/shortcuts';
 import type { Point } from '../iso/coords';
 
 /** `code` é a posição física da tecla: WASD funciona em qualquer layout de teclado. */
@@ -18,6 +18,7 @@ export interface KeyboardHandlers {
   onMoveStart(): void;
   onZoomStep(direction: 1 | -1): void;
   onConfirm(): void;
+  onRotate(): void;
   onEscape(): void;
   onShortcut(id: ShortcutId): void;
   /** Com uma janela aberta, as teclas são só dela. */
@@ -44,6 +45,8 @@ export function attachKeyboard(handlers: KeyboardHandlers): Keyboard {
       handlers.onZoomStep(1);
     } else if (event.key === '-' || event.key === '_') {
       handlers.onZoomStep(-1);
+    } else if (event.code === `Key${ROTATE_KEY}`) {
+      if (!event.repeat) handlers.onRotate();
     } else if (shortcut) {
       if (!event.repeat) handlers.onShortcut(shortcut);
     } else if (event.key === 'Escape') {

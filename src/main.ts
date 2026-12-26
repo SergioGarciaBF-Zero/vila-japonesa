@@ -188,7 +188,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
           defId: building.defId,
           area,
           hasRoad: touchesRoad(city, area),
-          look: { stars: building.stars, variant: building.variant },
+          look: { stars: building.stars, variant: building.variant, turn: building.turn },
           status: 'idle',
           buildProgress: 0,
         };
@@ -347,11 +347,12 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     invalidate();
   }
 
-  /** Ao mover, a prévia mantém as estrelas e a cor da construção. */
+  /** A prévia mostra o giro escolhido; ao mover, mantém as estrelas e a cor. */
   function previewLook(): Look {
     const { mode } = editor;
     const building = mode.kind === 'moving' ? findBuilding(game.city, mode.buildingId) : null;
-    return building ?? PLAIN_LOOK;
+    const { stars, variant } = building ?? PLAIN_LOOK;
+    return { stars, variant, turn: editor.preview?.turn ?? 0 };
   }
 
   let expanded: { source: City; key: string; city: City } | null = null;
@@ -548,6 +549,14 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     },
   };
 
+  /** Devolve se havia o que girar. */
+  function rotate(): boolean {
+    if (!editor.canRotate) return false;
+    sounds.play('tap');
+    editor.rotate();
+    return true;
+  }
+
   const keyboard = attachKeyboard({
     isBlocked: isDialogOpen,
     onMoveStart: invalidate,
@@ -560,6 +569,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     onConfirm() {
       editor.confirm();
     },
+    onRotate: rotate,
     onEscape() {
       // Primeiro larga o que está na mão; sem nada em andamento, abre os Ajustes.
       const { mode } = editor;
@@ -628,7 +638,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       }
       if (!preview) return false;
       const world = worldAt(camera, position);
-      if (!renderer.isOverBuilding(preview.defId, preview.area, world)) return false;
+      if (!renderer.isOverBuilding(preview.defId, previewLook(), preview.area, world)) return false;
       const grabbed = worldToGridExact(world.x, world.y);
       previewGrip = { col: preview.area.col - grabbed.col, row: preview.area.row - grabbed.row };
       toolGesture = 'preview';
@@ -789,6 +799,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       shortcutActions[id]();
     },
     onSettings: showSettings,
+    onRotate: rotate,
     keepsPanelFocus() {
       const { mode } = editor;
       return (

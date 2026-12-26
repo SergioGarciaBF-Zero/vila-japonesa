@@ -43,6 +43,8 @@ export interface PadHandlers {
   onBack(): void;
   onShortcut(id: ShortcutId): void;
   onSettings(): void;
+  /** Gira o que estiver na mão ou selecionado; `false` se não há o que girar. */
+  onRotate(): boolean;
   /** Depois de um botão do painel: a escolha continua no painel? */
   keepsPanelFocus(): boolean;
 }
@@ -117,6 +119,9 @@ export function attachPadControls(handlers: PadHandlers): void {
       handlers.onZoomStep(name === 'rt' ? 1 : -1);
     } else if (name === 'lb' || name === 'rb') {
       stepToolbar(name === 'rb' ? 1 : -1);
+    } else if (name === 'x' && handlers.onRotate()) {
+      // Com algo para girar, o X gira; sem nada, continua ligando a coleta ao passar.
+      return;
     } else if (name === 'menu') {
       blur();
       handlers.onSettings();

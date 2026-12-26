@@ -1022,6 +1022,10 @@ body {
   flex: 1;
 }
 
+.using-gamepad.can-rotate .hover-collect[data-pad]::before {
+  content: none;
+}
+
 .pad-key {
   display: none;
 }

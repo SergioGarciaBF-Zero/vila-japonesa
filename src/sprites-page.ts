@@ -51,12 +51,20 @@ function render(): void {
   const sample = catalog.items.filter((def) => def.income > 0).filter((_, i) => i % 6 === 0);
   for (const def of sample) {
     for (const stars of [1, 2, 3, 4, 5]) {
-      const { image } = sprites.get(def.id, { stars, variant: 0 });
+      const { image } = sprites.get(def.id, { stars, variant: 0, turn: 0 });
       addFigure(looks, enlarge(image), `${def.name}, ${stars}★`);
     }
     for (const variant of [1, 2, 3]) {
-      const { image } = sprites.get(def.id, { stars: 0, variant });
+      const { image } = sprites.get(def.id, { stars: 0, variant, turn: 0 });
       addFigure(looks, enlarge(image), `${def.name}, cor ${variant}`);
+    }
+  }
+
+  const turns = addSection('Giros para a direita (um, dois e três quartos de volta)');
+  for (const def of catalog.items) {
+    for (const turn of [1, 2, 3]) {
+      const { image } = sprites.get(def.id, { stars: 0, variant: 0, turn });
+      addFigure(turns, enlarge(image), `${def.name}, giro ${turn}`);
     }
   }
 

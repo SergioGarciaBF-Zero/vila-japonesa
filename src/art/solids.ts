@@ -428,3 +428,33 @@ export function heightfield(min: Vec, max: Vec, height: (a: number, b: number) =
     },
   };
 }
+
+/**
+ * Leva um ponto para a área girada 90 graus para a direita (vista de cima). `depth` é a
+ * profundidade antes do giro, que passa a ser a largura.
+ */
+export function turnPoint([a, b, z]: Vec, depth: number): Vec {
+  return [depth - b, a, z];
+}
+
+/** O caminho de volta de um ponto, para pintar a forma com as medidas originais. */
+export function unturnPoint([a, b, z]: Vec, depth: number): Vec {
+  return [b, depth - a, z];
+}
+
+/** Direções e normais giram sem o deslocamento. */
+export const turnVector = ([a, b, z]: Vec): Vec => [-b, a, z];
+export const unturnVector = ([a, b, z]: Vec): Vec => [b, -a, z];
+
+/** A forma girada 90 graus para a direita dentro de uma área com `depth` de profundidade. */
+export function turnSolid(solid: Solid, depth: number): Solid {
+  const { min, max } = solid;
+  return {
+    min: [depth - max[1], min[0], min[2]],
+    max: [depth - min[1], max[0], max[2]],
+    span(origin, direction) {
+      const span = solid.span(unturnPoint(origin, depth), unturnVector(direction));
+      return span && { ...span, normal: turnVector(span.normal) };
+    },
+  };
+}

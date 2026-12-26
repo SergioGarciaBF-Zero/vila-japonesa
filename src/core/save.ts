@@ -2,14 +2,14 @@ import { MAX_STARS } from '../game/bonus';
 import type { Catalog } from '../game/catalog';
 import { NO_CHEST, type ChestState } from '../game/chest';
 import type { City, PlacedBuilding } from '../game/city';
-import type { Tile } from '../iso/coords';
+import { TURNS, type Tile } from '../iso/coords';
 import { GOAL_KINDS, NO_MISSIONS, type ActiveMission, type MissionState } from '../game/missions';
 import type { GameState } from '../game/state';
 import { firstMidnight } from '../game/daytime';
 import { START_TERRAIN } from './config';
 
 /** Versão do formato do save. Ao mudar o formato, some 1 e acrescente uma migração. */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 type RawObject = Record<string, unknown>;
 
@@ -75,6 +75,18 @@ const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {
       if (grass === undefined) return raw;
       const dirt = [...asList(roads['dirt'] ?? [], 'roads.dirt'), ...asList(grass, 'roads.grass')];
       return { ...raw, roads: { ...roads, dirt } };
+    }),
+  }),
+  // 11: giro das construções. Antes, todas ficavam na posição original.
+  10: (save) => ({
+    ...save,
+    cities: asList(save['cities'], 'cities').map((city) => {
+      const raw = asObject(city, 'cities');
+      const buildings = asList(raw['buildings'], 'buildings').map((building) => ({
+        ...asObject(building, 'buildings'),
+        turn: 0,
+      }));
+      return { ...raw, buildings };
     }),
   }),
 };
@@ -226,6 +238,7 @@ function readBuilding(value: unknown, path: string): PlacedBuilding {
     runningSince: asTime(raw['runningSince'], `${path}.runningSince`),
     stars: Math.min(MAX_STARS, asInteger(raw['stars'], `${path}.stars`, 0)),
     variant: asInteger(raw['variant'], `${path}.variant`, 0),
+    turn: asInteger(raw['turn'], `${path}.turn`, 0) % TURNS,
   };
 }
 

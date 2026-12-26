@@ -5,6 +5,7 @@ import {
   collectIncome,
   purchaseProblem,
   relocateBuilding,
+  rotateBuilding,
   repaintBuilding,
   sellBuilding,
   sellRoad,
@@ -135,15 +136,21 @@ export class Game {
     return purchaseProblem(this.current, this.catalog, getBuildingDef(this.catalog, defId));
   }
 
-  buy(defId: string, tile: Tile): boolean {
+  buy(defId: string, tile: Tile, turn = 0): boolean {
     return this.act({ type: 'placed', buildingId: this.city.nextId }, (state, now) =>
-      buyBuilding(state, this.data, defId, tile, now),
+      buyBuilding(state, this.data, defId, tile, now, turn),
     );
   }
 
-  move(id: number, tile: Tile): boolean {
+  move(id: number, tile: Tile, turn?: number): boolean {
     return this.act({ type: 'placed', buildingId: id }, (state, now) =>
-      relocateBuilding(state, this.catalog, id, tile, now),
+      relocateBuilding(state, this.catalog, id, tile, now, turn),
+    );
+  }
+
+  rotate(id: number): boolean {
+    return this.act({ type: 'placed', buildingId: id }, (state, now) =>
+      rotateBuilding(state, this.catalog, id, now),
     );
   }
 

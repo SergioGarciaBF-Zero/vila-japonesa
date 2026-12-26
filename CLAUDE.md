@@ -513,7 +513,8 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - **Expansão**: um cartão por terreno. Depois de escolher, tocar em um bloco marcado no mar mostra como ele fica, já misturado com os vizinhos, antes de comprar
 - **Ilhas**: um cartão por ilha, com a miniatura do mapa dela, para visitar; o último compra a próxima, com confirmação. O botão com o nome da ilha, no topo, abre essa aba
 - Ao posicionar: prévia fantasma, verde se válido e vermelho se não, com confirmar e cancelar
-- Toque em construção: nome com a época, rendimento, tempo restante, acelerar, mover, melhorar, vender (devolve 50%, com confirmação)
+- Toque em construção: nome com a época, rendimento, tempo restante, acelerar, girar, mover, melhorar, vender (devolve 50%, com confirmação)
+- **Girar** (botão Girar, tecla G, X no controle): 90 graus para a direita por vez, em construções e decorações, de graça e sem nível exigido; o Monte Fuji não gira. Vale na prévia (ao construir e ao mover) e na construção selecionada, que gira em volta do próprio centro; se não couber assim, vai para a mão, já girada. Nas áreas que não são quadradas, largura e profundidade trocam (3x2 vira 2x3). O desenho gira de verdade (as formas são giradas antes de pintar) e a luz continua do mesmo lado; os enfeites das estrelas ficam sempre na frente. Um PNG próprio aparece espelhado nos giros de 90 e 270 graus
 - Números sempre completos, com pontos (1.234.567), sem abreviação
 - Tutorial curto: construir casa, abrir rua, coletar, construir comércio. O passo é deduzido do estado da cidade, dá para pular, e quem já tem cidade não o vê
 - O jogo pode ser instalado e abre sem internet: o build gera um `sw.js` que guarda todos os arquivos e troca tudo a cada versão nova
@@ -535,6 +536,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 | 5 ou F | liga ou desliga a coleta ao passar o mouse |
 | 6 ou R | mostra as ruas |
 | 7 ou O | mostra ou oculta os botões |
+| G | gira a prévia ou a construção selecionada |
 | Enter | confirma |
 | Esc | larga a ferramenta ou a seleção; sem nada em andamento, abre os Ajustes |
 
@@ -546,7 +548,7 @@ Pela Gamepad API (`input/gamepad.ts`, `input/pad-controls.ts`, `ui/focus.ts` e a
 | Analógico esquerdo | move o mapa; nas janelas, navega pelos botões (na loja, pelos itens) |
 | A | seleciona, coleta ou confirma; segurado, traça rua |
 | B | cancela, fecha a janela ou sai da visão das ruas |
-| X | liga ou desliga a coleta ao passar |
+| X | gira a prévia ou a construção selecionada; sem nada para girar, liga ou desliga a coleta ao passar |
 | Y | abre a loja |
 | LB e RB | percorrem a barra de baixo (A usa o botão escolhido); na loja, trocam de aba |
 | LT e RT | zoom: LT afasta, RT aproxima |
@@ -572,7 +574,7 @@ Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar sal
 Coletas em sequência sobem de tom. Não há música.
 
 ## 14. Salvamento
-- Estado com `version` e funções de migração (versão atual: 10; em saves antigos, ruas sem tipo viram asfalto, a rua de grama vira rua de terra e blocos sem terreno viram campo)
+- Estado com `version` e funções de migração (versão atual: 11; em saves antigos, construções ficam sem giro, ruas sem tipo viram asfalto, a rua de grama vira rua de terra e blocos sem terreno viram campo)
 - Salvar a cada ação relevante, a cada 30 s e ao ocultar a aba
 - Exportar e importar o save como arquivo
 - Save corrompido: guardar cópia e avisar antes de começar outro

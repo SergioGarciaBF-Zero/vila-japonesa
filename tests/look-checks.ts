@@ -5,7 +5,7 @@ import type { BuildingDef, BuildingType } from '../src/game/catalog';
 import { testCatalog } from './helpers';
 
 function draw({ art, footprint }: BuildingDef, stars: number, variant: number, phase = 0) {
-  return generateBuilding(art, footprint, { stars, variant }, phase);
+  return generateBuilding(art, footprint, { stars, variant, turn: 0 }, phase);
 }
 
 /**

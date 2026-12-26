@@ -1,5 +1,5 @@
 import { MATERIALS, PALETTE, type ColorName, type MaterialName } from './palette';
-import type { Solid, Vec } from './solids';
+import { turnSolid, unturnPoint, unturnVector, type Solid, type Vec } from './solids';
 
 const COLOR_NAMES = Object.keys(PALETTE) as ColorName[];
 const COLOR_INDEX = new Map(COLOR_NAMES.map((name, index) => [name, index + 1] as const));
@@ -43,6 +43,19 @@ export interface Part {
   readonly paint?: Painter;
   /** Chão do terreno: recebe sombras e não ganha contorno escuro. */
   readonly isGround?: boolean;
+}
+
+/** A peça girada 90 graus para a direita: a luz e a visão continuam onde estavam. */
+export function turnPart(part: Part, depth: number): Part {
+  const { paint } = part;
+  return {
+    ...part,
+    solid: turnSolid(part.solid, depth),
+    ...(paint && {
+      paint: (point: Vec, normal: Vec, tone: Tone) =>
+        paint(unturnPoint(point, depth), unturnVector(normal), tone),
+    }),
+  };
 }
 
 const VIEW: Vec = [1, 1, 1];
