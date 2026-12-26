@@ -243,6 +243,14 @@ export function createShop(
     card.addEventListener('pointerenter', showDetails);
     card.addEventListener('pointermove', showDetails);
     card.addEventListener('pointerleave', tooltip.hide);
+    // Com o controle, o balão acompanha o cartão escolhido.
+    card.addEventListener('focus', () => {
+      if (!document.body.classList.contains('using-gamepad')) return;
+      const { right, top } = card.getBoundingClientRect();
+      // O balão se afasta 20 pixels do ponto: assim ele começa na beira do cartão.
+      tooltip.show(right - 20, top, def.name, lines);
+    });
+    card.addEventListener('blur', tooltip.hide);
     card.addEventListener('click', () => {
       editor.startPlacing(def.id, centerTile());
     });

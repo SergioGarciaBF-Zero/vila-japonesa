@@ -16,11 +16,27 @@ const PLACING_TEXT = 'Arraste até um bom lugar e toque em Confirmar.';
 const ROAD_DONE_TEXT = 'A rua ficou ótima! Toque em Concluir.';
 const ROAD_TEXT = 'Arraste pelo mapa para traçar a rua. Ela precisa encostar em um lado da casa.';
 
+/** Os mesmos passos, para quem joga com controle. */
+const PAD_TEXT: Readonly<Record<TutorialStep, string>> = {
+  house: 'Bem-vindo à sua ilha! Aperte Y, escolha uma casa com o direcional e aperte A.',
+  road: 'Casas só rendem ao lado de uma rua. Aperte Y, vá até Ruas com RB, escolha um tipo de rua, segure A e trace uma encostada na casa.',
+  collect:
+    'A casa já está rendendo. Quando a cédula aparecer em cima dela, leve o cursor até lá e aperte A.',
+  business:
+    'Quem mora aqui também trabalha! Aperte Y, vá até Empreendimentos com RB e monte a sua primeira loja.',
+};
+
+const PAD_PLACING_TEXT = 'Mova o analógico direito até um bom lugar e aperte A para confirmar.';
+const PAD_ROAD_DONE_TEXT = 'A rua ficou ótima! Aperte B para concluir.';
+const PAD_ROAD_TEXT =
+  'Segure A e mova o analógico direito. A rua precisa encostar em um lado da casa.';
+
 /** Balão de ajuda dos primeiros minutos. Some sozinho quando o tutorial acaba. */
 export function createTutorial(
   root: HTMLElement,
   game: Game,
   editor: Editor,
+  isPad: () => boolean,
   onFinish: () => void,
 ): { update(): void } {
   const text = el('p', '');
@@ -53,8 +69,18 @@ export function createTutorial(
       document.body.classList.toggle('hint-build', needsShop);
       if (!step) return;
       const { kind } = editor.mode;
-      const roadText = step === 'road' ? ROAD_TEXT : ROAD_DONE_TEXT;
-      const next = kind === 'placing' ? PLACING_TEXT : kind === 'road' ? roadText : TEXT[step];
+      const pad = isPad();
+      const roadText =
+        step === 'road'
+          ? pad
+            ? PAD_ROAD_TEXT
+            : ROAD_TEXT
+          : pad
+            ? PAD_ROAD_DONE_TEXT
+            : ROAD_DONE_TEXT;
+      const placing = pad ? PAD_PLACING_TEXT : PLACING_TEXT;
+      const stepText = (pad ? PAD_TEXT : TEXT)[step];
+      const next = kind === 'placing' ? placing : kind === 'road' ? roadText : stepText;
       if (text.textContent !== next) text.textContent = next;
     },
   };

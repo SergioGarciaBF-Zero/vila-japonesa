@@ -1,6 +1,7 @@
+import { CURSORS } from './art/cursors';
 import { tintAt } from './art/daylight';
 import { PLAIN_LOOK, type Look } from './art/looks';
-import { createSpriteStore } from './art/sprites';
+import { createSpriteStore, toCanvas } from './art/sprites';
 import { GAME_NAME, SAVE_KEY } from './core/config';
 import { loadGameData, type GameData } from './core/data';
 import { Editor } from './core/editor';
@@ -12,6 +13,7 @@ import { getBuildingDef } from './game/catalog';
 import {
   buildingAt,
   buildingArea,
+  chunkOf,
   findBuilding,
   isLand,
   landBounds,
@@ -22,6 +24,8 @@ import {
 import { expansionOptions } from './game/expansion';
 import { buildingStatus, cityPopulation } from './game/production';
 import { attachKeyboard } from './input/keyboard';
+import { moveCursor } from './core/gamepad';
+import { attachPadControls } from './input/pad-controls';
 import { attachPointer } from './input/pointer';
 import {
   createCamera,
@@ -41,6 +45,7 @@ import { createWalkers } from './render/walkers';
 import { createWorldRenderer, type SceneBuilding } from './render/world';
 import { createDebugPanel } from './ui/debug';
 import { openDialog, showFatalError } from './ui/dialogs';
+import { el } from './ui/dom';
 import { formatDuration, formatNumber, plural } from './ui/format';
 import { createHud } from './ui/hud';
 import { createMissions } from './ui/missions';
@@ -138,6 +143,11 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
 
   let frameRequest = 0;
   let lastFrameTime: number | null = null;
+
+  /** Jogando com o controle, há um cursor próprio, que faz as vezes do mouse. */
+  let isPadActive = false;
+  /** Tile sob o cursor do controle, para saber quando ele mudou. */
+  let padTile = '';
 
   const walkers = createWalkers();
   const effects = createEffects();
@@ -329,6 +339,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     const next = update(camera);
     if (next === camera) return;
     camera = next;
+    if (isPadActive) followPadCursor();
     // O mapa andou debaixo do mouse parado.
     collectUnderMouse();
     updateTooltip();
@@ -440,6 +451,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
   const showSettings = (): void => {
     openSettings(ui, game, showToast);
   };
+  const isPad = (): boolean => isPadActive;
   const hud = createHud(
     requireElement('#hud', HTMLElement),
     game,
@@ -452,13 +464,16 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     showSettings,
   );
   const missions = createMissions(ui, game);
-  const shop = createShop(ui, game, editor, sprites, () =>
-    camera ? worldToGrid(camera.x, camera.y) : { col: 0, row: 0 },
-  );
+  // A prévia nasce no centro da tela; com o controle, onde está o cursor.
+  const shop = createShop(ui, game, editor, sprites, () => {
+    if (!camera) return { col: 0, row: 0 };
+    const { x, y } = isPadActive && hover ? worldAt(camera, hover) : camera;
+    return worldToGrid(x, y);
+  });
   ui.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('button')) sounds.play('tap');
   });
-  const toolbar = createToolbar(controls, game, editor, [
+  const toolbar = createToolbar(controls, game, editor, isPad, [
     {
       label: 'Missões',
       icon: 'missions',
@@ -469,7 +484,8 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       },
     },
   ]);
-  const tutorial = createTutorial(requireElement('#help', HTMLElement), game, editor, () => {
+  const help = requireElement('#help', HTMLElement);
+  const tutorial = createTutorial(help, game, editor, isPad, () => {
     showToast('Muito bem! Veja em Missões o que fazer agora.');
   });
   const sounds = createSounds(() => game.state.settings.isMuted);
@@ -555,6 +571,37 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     },
   });
 
+  /** Um toque no mapa, com o dedo, o mouse ou o A do controle. */
+  function tapAt(position: Point): void {
+    if (!camera) return;
+    if (editor.mode.kind === 'expand') {
+      const { x, y } = worldAt(camera, position);
+      editor.tap(worldToGrid(x, y), null);
+      return;
+    }
+    if (editor.mode.kind === 'idle') {
+      const chest = chestTile();
+      const isOnChest =
+        chest !== null &&
+        renderer.isOverChest(chest, worldAt(camera, position), touchMargin(camera, CHEST_SIZE));
+      if (isOnChest && game.openChest()) return;
+      const bubbleId = editor.isRoadView ? null : bubbleAt(camera, position);
+      if (bubbleId !== null && game.collect(bubbleId)) return;
+    }
+    const world = worldAt(camera, position);
+    // Na visão das ruas, o toque atravessa as construções e chega ao chão.
+    const buildingId = editor.isRoadView ? null : pickAt(world);
+    // Tocar no próprio prédio também coleta, se houver algo pronto.
+    if (editor.mode.kind === 'idle' && buildingId !== null && game.collect(buildingId)) return;
+    const tile = tileAt(camera, position);
+    // Prédios altos no fundo da ilha aparecem sobre a água; o toque neles também vale.
+    if (tile || buildingId !== null) {
+      editor.tap(tile ?? worldToGrid(world.x, world.y), buildingId);
+    } else if (editor.mode.kind === 'idle') {
+      editor.cancel();
+    }
+  }
+
   attachPointer(canvas, {
     onDrag(deltaX, deltaY) {
       updateCamera((current) => dragCamera(current, deltaX, deltaY, bounds));
@@ -606,35 +653,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       if (toolGesture === 'road') editor.endRoadStroke(interrupted);
       toolGesture = null;
     },
-    onTap(position) {
-      if (!camera) return;
-      if (editor.mode.kind === 'expand') {
-        const { x, y } = worldAt(camera, position);
-        editor.tap(worldToGrid(x, y), null);
-        return;
-      }
-      if (editor.mode.kind === 'idle') {
-        const chest = chestTile();
-        const isOnChest =
-          chest !== null &&
-          renderer.isOverChest(chest, worldAt(camera, position), touchMargin(camera, CHEST_SIZE));
-        if (isOnChest && game.openChest()) return;
-        const bubbleId = editor.isRoadView ? null : bubbleAt(camera, position);
-        if (bubbleId !== null && game.collect(bubbleId)) return;
-      }
-      const world = worldAt(camera, position);
-      // Na visão das ruas, o toque atravessa as construções e chega ao chão.
-      const buildingId = editor.isRoadView ? null : pickAt(world);
-      // Tocar no próprio prédio também coleta, se houver algo pronto.
-      if (editor.mode.kind === 'idle' && buildingId !== null && game.collect(buildingId)) return;
-      const tile = tileAt(camera, position);
-      // Prédios altos no fundo da ilha aparecem sobre a água; o toque neles também vale.
-      if (tile || buildingId !== null) {
-        editor.tap(tile ?? worldToGrid(world.x, world.y), buildingId);
-      } else if (editor.mode.kind === 'idle') {
-        editor.cancel();
-      }
-    },
+    onTap: tapAt,
     onHover(position, isPressed) {
       const before = camera && hoverTile(camera);
       const beforeId = camera && hoverBuilding(camera);
@@ -657,6 +676,123 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     onZoomStep(position, direction) {
       updateCamera((current) =>
         zoomCameraAt(current, view, position, current.zoom + direction, bounds),
+      );
+    },
+  });
+
+  const screenCenter = (): Point => ({ x: view.width / 2, y: view.height / 2 });
+  const cursorTile = (current: Camera, position: Point): Tile => {
+    const { x, y } = worldAt(current, position);
+    return worldToGrid(x, y);
+  };
+  /** A prévia e o traço de rua acompanham o cursor do controle. */
+  function followPadCursor(): void {
+    if (!camera || !hover) return;
+    const tile = cursorTile(camera, hover);
+    const key = `${tile.col},${tile.row}`;
+    if (key === padTile) return;
+    padTile = key;
+    if (toolGesture === 'road') editor.extendRoadStroke(tile);
+    else if (editor.preview) editor.tap(tile, null);
+  }
+
+  /** A no mapa: confirma o que está esperando ou faz o mesmo que um toque no cursor. */
+  function pressOnMap(): void {
+    if (!camera || !hover) return;
+    const { mode } = editor;
+    const tile = cursorTile(camera, hover);
+    padTile = `${tile.col},${tile.row}`;
+    toolGesture = null;
+    if (mode.kind === 'road') {
+      if (!isLand(game.city, tile)) return;
+      toolGesture = 'road';
+      editor.beginRoadStroke(tile);
+      return;
+    }
+    const chunk = chunkOf(tile);
+    const isChosenChunk =
+      mode.kind === 'expand' && mode.chunk?.col === chunk.col && mode.chunk.row === chunk.row;
+    const isPendingSale =
+      mode.kind === 'sell' &&
+      mode.pendingId !== null &&
+      pickAt(worldAt(camera, hover)) === mode.pendingId;
+    if (editor.preview || isChosenChunk || isPendingSale) editor.confirm();
+    else tapAt(hover);
+  }
+
+  const padCursor = el('img', 'pad-cursor');
+  padCursor.alt = '';
+  padCursor.src = toCanvas(CURSORS.arrow.image).toDataURL();
+  padCursor.style.width = `calc(${CURSORS.arrow.image.width} * var(--px))`;
+  ui.append(padCursor);
+
+  /** Põe o cursor do controle em um ponto da tela, em pixels do aparelho. */
+  function placeCursor(position: Point): void {
+    hover = position;
+    const ratio = canvas.clientWidth / canvas.width;
+    padCursor.style.left = `${position.x * ratio}px`;
+    padCursor.style.top = `${position.y * ratio}px`;
+  }
+
+  const panBy = (deltaX: number, deltaY: number): void => {
+    updateCamera((current) => dragCamera(current, -deltaX, -deltaY, bounds));
+  };
+
+  attachPadControls({
+    onActiveChange(isActive) {
+      isPadActive = isActive;
+      padTile = '';
+      if (isActive) placeCursor(screenCenter());
+      else hover = null;
+      onChange();
+    },
+    onConnect() {
+      showToast('Controle conectado.');
+    },
+    onCursor(direction, distance) {
+      if (!hover) return;
+      const from = hover;
+      const step = distance * window.devicePixelRatio;
+      const delta = { x: direction.x * step, y: direction.y * step };
+      const { cursor, overflow } = moveCursor(from, delta, view);
+      placeCursor(cursor);
+      // Na borda, o cursor empurra o mapa.
+      if (overflow.x !== 0 || overflow.y !== 0) panBy(overflow.x, overflow.y);
+      followPadCursor();
+      collectUnderMouse(from);
+      updateTooltip();
+      invalidate();
+    },
+    onPan(direction, distance) {
+      const step = distance * window.devicePixelRatio;
+      panBy(direction.x * step, direction.y * step);
+    },
+    onZoomStep(direction) {
+      updateCamera((current) =>
+        zoomCameraAt(current, view, hover ?? screenCenter(), current.zoom + direction, bounds),
+      );
+    },
+    onPress: pressOnMap,
+    onRelease() {
+      if (toolGesture !== 'road') return;
+      editor.endRoadStroke(false);
+      toolGesture = null;
+    },
+    onBack() {
+      const { mode } = editor;
+      if (mode.kind !== 'idle' || mode.selectedId !== null) editor.cancel();
+      else if (editor.isRoadView) editor.toggleRoadView();
+    },
+    onShortcut(id) {
+      sounds.play('tap');
+      shortcutActions[id]();
+    },
+    onSettings: showSettings,
+    keepsPanelFocus() {
+      const { mode } = editor;
+      return (
+        (mode.kind === 'idle' && mode.selectedId !== null) ||
+        (mode.kind === 'sell' && mode.pendingId !== null)
       );
     },
   });

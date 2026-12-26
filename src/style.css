@@ -892,3 +892,39 @@ body {
     animation: none;
   }
 }
+
+/*
+ * Jogando com controle (src/input/pad-controls.ts): cursor no centro do mapa, botão escolhido em
+ * destaque e sem os números do teclado.
+ */
+.pad-cursor {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.using-gamepad .pad-cursor {
+  display: block;
+}
+
+.using-gamepad,
+.using-gamepad * {
+  cursor: none;
+}
+
+.using-gamepad .button:focus,
+.using-gamepad .card:focus {
+  outline: calc(2 * var(--px)) solid var(--blue-dark);
+}
+
+.using-gamepad .button[data-key]::before {
+  content: none;
+}
+
+/* Em telas de toque o botão Coletar não aparece, mas o X do controle liga a mesma coisa. */
+.using-gamepad .hover-collect {
+  display: inline-flex;
+}

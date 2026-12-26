@@ -87,7 +87,7 @@ src/
   render/            desenho do mapa, construções, efeitos
   art/               gerador de sprites, paleta
   game/              economia, construção, níveis, missões (sem DOM)
-  input/             mouse, toque, teclado
+  input/             mouse, toque, teclado, controle
   ui/                HUD, loja, painéis
   data/              buildings.json, roads.json, terrains.json, levels.json, missions.json
 public/sprites/      PNGs opcionais que substituem os sprites gerados
@@ -536,6 +536,27 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 | 7 ou O | mostra ou oculta os botões |
 | Enter | confirma |
 | Esc | larga a ferramenta ou a seleção; sem nada em andamento, abre os Ajustes |
+
+### Controle (joystick)
+Pela Gamepad API (`input/gamepad.ts`, `input/pad-controls.ts`, `ui/focus.ts` e as regras puras em `core/gamepad.ts`). Os nomes são os do Xbox.
+
+| Botão | Ação |
+|-------|------|
+| Analógico esquerdo | move o mapa; nas janelas, navega pelos botões |
+| A | seleciona, coleta ou confirma; segurado, traça rua |
+| B | cancela, fecha a janela ou sai da visão das ruas |
+| X | liga ou desliga a coleta ao passar |
+| Y | abre a loja |
+| LB e RB | percorrem a barra de baixo (A usa o botão escolhido); na loja, trocam de aba |
+| LT e RT | zoom: LT afasta, RT aproxima |
+| Direcional | navega pelos botões e cartões |
+| Analógico direito | move o cursor (faz as vezes do mouse); perto da borda, ele empurra o mapa. Nas janelas, rola a lista |
+| View | mostra as ruas |
+| Menu | abre os Ajustes |
+| R3 (clique do analógico direito) | mostra ou oculta os botões |
+
+- Jogando com controle, o cursor do mouse some, os botões não mostram números, o botão escolhido ganha contorno e o tutorial e os painéis falam dos botões do controle. Mexer o mouse, tocar ou usar o teclado volta ao normal.
+- O navegador só mostra o controle depois que um botão é apertado nele. Importar o save pode exigir mouse ou toque.
 
 ### Aparência da interface
 - Toda a interface é pixel art: fonte, molduras, botões, barras e ícones.

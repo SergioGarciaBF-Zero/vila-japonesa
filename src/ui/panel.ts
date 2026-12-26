@@ -50,6 +50,7 @@ export function createToolbar(
   root: HTMLElement,
   game: Game,
   editor: Editor,
+  isPad: () => boolean,
   extraTools: readonly Action[],
 ): { update(): void } {
   const title = el('strong', 'panel-title');
@@ -250,7 +251,12 @@ export function createToolbar(
         };
       }
       case 'pick-move':
-        return { text: 'Toque na construção que quer mover.', actions: [cancel()] };
+        return {
+          text: isPad()
+            ? 'Leve o cursor até a construção que quer mover e aperte A.'
+            : 'Toque na construção que quer mover.',
+          actions: [cancel()],
+        };
       case 'road': {
         const type = getRoadType(game.data.roads, mode.typeId);
         return {
@@ -258,7 +264,9 @@ export function createToolbar(
           text:
             game.state.coins < type.cost
               ? 'Dinheiro insuficiente.'
-              : 'Arraste para traçar. Dois dedos ou o botão direito movem o mapa.',
+              : isPad()
+                ? 'Segure A e mova o analógico direito para traçar. B conclui.'
+                : 'Arraste para traçar. Dois dedos ou o botão direito movem o mapa.',
           actions: [cancel('Concluir')],
         };
       }
@@ -269,7 +277,9 @@ export function createToolbar(
         if (!mode.chunk) {
           return {
             title,
-            text: 'Toque em um dos blocos marcados no mar para ver como fica.',
+            text: isPad()
+              ? 'Leve o cursor a um bloco marcado no mar e aperte A para ver como fica.'
+              : 'Toque em um dos blocos marcados no mar para ver como fica.',
             actions: [cancel('Concluir')],
           };
         }
@@ -293,10 +303,11 @@ export function createToolbar(
       case 'sell': {
         const building = mode.pendingId === null ? null : findBuilding(game.city, mode.pendingId);
         if (!building) {
+          const target = editor.isRoadView ? 'rua' : 'construção ou rua';
           return {
-            text: editor.isRoadView
-              ? 'Toque na rua que quer vender.'
-              : 'Toque na construção ou rua que quer vender.',
+            text: isPad()
+              ? `Leve o cursor até a ${target} que quer vender e aperte A.`
+              : `Toque na ${target} que quer vender.`,
             actions: [cancel('Concluir')],
           };
         }
