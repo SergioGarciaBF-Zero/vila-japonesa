@@ -52,7 +52,7 @@ export function createHud(
   const time = el('span', 'counter-value');
   const clock = el('div', 'counter clock', iconImage(game.dayTime.phase.id), time);
   let shownPhase = game.dayTime.phase;
-  const settings = button({ label: '', icon: 'settings', run: openSettings });
+  const settings = button({ label: '', icon: 'settings', pad: 'Menu', run: openSettings });
   settings.classList.add('settings');
   settings.setAttribute('aria-label', 'Ajustes');
   settings.title = 'Ajustes (Esc)';

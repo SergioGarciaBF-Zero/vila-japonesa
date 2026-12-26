@@ -22,7 +22,7 @@ import { canPay, expansionCost } from '../game/expansion';
 import { getTerrain } from '../game/terrains';
 import { getRoadType } from '../game/road-types';
 import { buildingStatus, cycleMs, cycleProgressMs } from '../game/production';
-import { button, el, iconImage, type Action } from './dom';
+import { button, el, iconImage, padKey, type Action } from './dom';
 import { formatDuration, formatNumber, money, plural } from './format';
 import { problemText } from './shop';
 
@@ -74,7 +74,8 @@ export function createToolbar(
     return { tool, element };
   });
   const extraButtons = extraTools.map((action) => ({ action, element: button(action) }));
-  tools.append(...[...toolButtons, ...extraButtons].map(({ element }) => element));
+  const barButtons = [...toolButtons, ...extraButtons].map(({ element }) => element);
+  tools.append(padKey('LB'), ...barButtons, padKey('RB'));
   const roadView = button({
     label: 'Ver ruas',
     icon: 'roads',
@@ -118,6 +119,7 @@ export function createToolbar(
 
   const cancel = (label = 'Cancelar'): Action => ({
     label,
+    pad: 'B',
     run: () => {
       editor.cancel();
     },
@@ -241,6 +243,7 @@ export function createToolbar(
             cancel(def.type === 'decoration' && mode.kind === 'placing' ? 'Concluir' : 'Cancelar'),
             {
               label: 'Confirmar',
+              pad: 'A',
               style: 'primary',
               isDisabled: isBlocked,
               run: () => {
@@ -291,6 +294,7 @@ export function createToolbar(
             cancel(),
             {
               label: 'Comprar',
+              pad: 'A',
               style: 'primary',
               isDisabled: !isAffordable,
               run: () => {
@@ -320,6 +324,7 @@ export function createToolbar(
             cancel(),
             {
               label: 'Vender',
+              pad: 'A',
               style: 'danger',
               run: () => {
                 editor.confirm();

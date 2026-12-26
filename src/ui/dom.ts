@@ -1,4 +1,5 @@
 import { ICONS, type IconName } from '../art/icons';
+import { shortcutHint, type PadHint } from '../core/gamepad';
 import { SHORTCUTS, type ShortcutId } from '../core/shortcuts';
 import { toCanvas, type BuildingSprite } from '../art/sprites';
 import { fitScale } from './skin';
@@ -16,6 +17,13 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
+/** Marca de um botão do controle que fica ao lado do que ele percorre; só aparece jogando nele. */
+export function padKey(name: 'LB' | 'RB'): HTMLSpanElement {
+  const key = el('span', 'pad-key', name);
+  key.setAttribute('aria-hidden', 'true');
+  return key;
+}
+
 export type ButtonStyle = 'primary' | 'danger' | 'plain';
 
 export interface Action {
@@ -28,6 +36,8 @@ export interface Action {
   readonly badge?: () => number;
   /** Tecla que faz o mesmo que o botão; o número aparece nele. */
   readonly shortcut?: ShortcutId;
+  /** Botão do controle que faz o mesmo; sem ele, vale o do atalho. */
+  readonly pad?: PadHint;
   /** Explicação que aparece ao parar o mouse em cima. */
   readonly hint?: string;
 }
@@ -38,6 +48,7 @@ export function button({
   icon,
   isDisabled,
   shortcut,
+  pad,
   hint,
   run,
 }: Action): HTMLButtonElement {
@@ -46,6 +57,8 @@ export function button({
   element.disabled = isDisabled ?? false;
   element.addEventListener('click', run);
   if (hint) element.title = hint;
+  const padHint = pad ?? (shortcut && shortcutHint(shortcut));
+  if (padHint) element.dataset['pad'] = padHint;
   if (shortcut) {
     const { letter, digit } = SHORTCUTS[shortcut];
     const keys = [digit, letter];

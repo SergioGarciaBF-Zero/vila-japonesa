@@ -542,20 +542,21 @@ Pela Gamepad API (`input/gamepad.ts`, `input/pad-controls.ts`, `ui/focus.ts` e a
 
 | Botão | Ação |
 |-------|------|
-| Analógico esquerdo | move o mapa; nas janelas, navega pelos botões |
+| Analógico esquerdo | move o mapa; nas janelas, navega pelos botões (na loja, pelos itens) |
 | A | seleciona, coleta ou confirma; segurado, traça rua |
 | B | cancela, fecha a janela ou sai da visão das ruas |
 | X | liga ou desliga a coleta ao passar |
 | Y | abre a loja |
 | LB e RB | percorrem a barra de baixo (A usa o botão escolhido); na loja, trocam de aba |
 | LT e RT | zoom: LT afasta, RT aproxima |
-| Direcional | navega pelos botões e cartões |
-| Analógico direito | move o cursor (faz as vezes do mouse); perto da borda, ele empurra o mapa. Nas janelas, rola a lista |
+| Direcional | navega pelos botões; na loja, só pelos itens, inclusive os bloqueados (as abas são do LB e RB) |
+| Analógico direito | move o cursor (faz as vezes do mouse); perto da borda, ele empurra o mapa. Na loja, também escolhe itens; nas outras janelas, rola a lista |
 | View | mostra as ruas |
 | Menu | abre os Ajustes |
 | R3 (clique do analógico direito) | mostra ou oculta os botões |
 
-- Jogando com controle, o cursor do mouse some, os botões não mostram números, o botão escolhido ganha contorno e o tutorial e os painéis falam dos botões do controle. Mexer o mouse, tocar ou usar o teclado volta ao normal.
+- Jogando com controle, o cursor do mouse some, os botões trocam o número do teclado pela marca do botão do controle, o botão escolhido ganha contorno e o tutorial e os painéis falam dos botões do controle. Mexer o mouse, tocar ou usar o teclado volta ao normal.
+- Marcas: quem tem botão próprio mostra sempre o seu (Y, X, B, View, Menu, R3 e, no painel, A em Confirmar e Comprar). LB e RB ficam fora dos botões, um de cada lado da barra de baixo e das abas da loja. Os demais mostram A quando escolhidos; item bloqueado não mostra nada.
 - O navegador só mostra o controle depois que um botão é apertado nele. Importar o save pode exigir mouse ou toque.
 
 ### Aparência da interface

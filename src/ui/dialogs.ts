@@ -59,7 +59,7 @@ export function openDialog(root: HTMLElement, options: DialogOptions): OpenDialo
 }
 
 export function closeAction(label = 'Fechar'): Action {
-  return { label, run: () => undefined };
+  return { label, pad: 'B', run: () => undefined };
 }
 
 /** Mostra um erro que impede o jogo de abrir. */

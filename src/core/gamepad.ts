@@ -1,5 +1,6 @@
 /** Regras do controle (joystick), sem tocar no navegador. */
 import type { Point } from '../iso/coords';
+import type { ShortcutId } from './shortcuts';
 
 export type PadDirection = 'up' | 'down' | 'left' | 'right';
 export type PadButton =
@@ -23,6 +24,29 @@ export const BUTTON_INDEX: Readonly<Record<PadButton, number>> = {
   left: 14,
   right: 15,
 };
+
+/** Botões do controle que fazem direto o mesmo que um botão da tela. */
+export const SHORTCUT_BUTTONS: Readonly<Partial<Record<PadButton, ShortcutId>>> = {
+  x: 'hover-collect',
+  y: 'build',
+  view: 'roads',
+  r3: 'buttons',
+};
+
+/** A marca que um botão da tela mostra para quem joga com controle. */
+export type PadHint = 'A' | 'B' | 'X' | 'Y' | 'R3' | 'View' | 'Menu';
+
+const SHORTCUT_HINTS: Readonly<Partial<Record<ShortcutId, PadHint>>> = {
+  'hover-collect': 'X',
+  build: 'Y',
+  roads: 'View',
+  buttons: 'R3',
+};
+
+/** Sem botão próprio, o atalho está na barra de baixo, que o LB e o RB percorrem. */
+export function shortcutHint(id: ShortcutId): PadHint | undefined {
+  return SHORTCUT_HINTS[id];
+}
 
 export const DIRECTION_BUTTONS: readonly PadDirection[] = ['up', 'down', 'left', 'right'];
 

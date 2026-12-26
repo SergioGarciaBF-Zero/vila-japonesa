@@ -27,12 +27,17 @@ export function focusOn(element: HTMLElement | null | undefined): void {
   element.focus({ preventScroll: true });
 }
 
+/** A lista de itens da loja, quando ela está aberta. */
+export function itemList(): Element | null {
+  return openedDialog()?.querySelector('.cards') ?? null;
+}
+
 /** O primeiro botão que faz sentido: cartão da loja, painel ou barra de baixo. */
 export function focusDefault(): void {
   const root = openedDialog() ?? document.getElementById('ui');
   if (!root) return;
   const preferred = root.querySelector<HTMLElement>(
-    '.card:not(:disabled), .panel:not([hidden]) button:not(:disabled), .tools button',
+    '.card:not([aria-disabled]), .card, .panel:not([hidden]) button:not(:disabled), .tools button',
   );
   focusOn(preferred?.getClientRects().length ? preferred : buttonsIn(root)[0]);
 }
@@ -46,8 +51,10 @@ function isInView(element: Element, scroller: Element): boolean {
 
 export function moveFocus(direction: PadDirection): void {
   const current = focusedButton();
-  const root = openedDialog() ?? document.getElementById('ui');
-  if (!current || !root) {
+  const list = itemList();
+  // Na loja, as direções só escolhem itens: as abas são do LB e do RB, e Fechar, do B.
+  const root = list ?? openedDialog() ?? document.getElementById('ui');
+  if (!current || !root?.contains(current)) {
     focusDefault();
     return;
   }

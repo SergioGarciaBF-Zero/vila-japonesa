@@ -2,6 +2,7 @@
 import {
   createPadTracker,
   DIRECTION_BUTTONS,
+  SHORTCUT_BUTTONS,
   stickDirection,
   type PadButton,
   type PadDirection,
@@ -12,6 +13,7 @@ import {
   dismissDialog,
   focusDefault,
   focusedButton,
+  itemList,
   moveFocus,
   openedDialog,
   scrollDialog,
@@ -25,13 +27,6 @@ const CURSOR_SPEED = 500;
 const PAN_SPEED = 600;
 const SCROLL_SPEED = 700;
 const MAX_FRAME_SECONDS = 0.05;
-
-const SHORTCUT_BUTTONS: Readonly<Partial<Record<PadButton, ShortcutId>>> = {
-  x: 'hover-collect',
-  y: 'build',
-  view: 'roads',
-  r3: 'buttons',
-};
 
 export interface PadHandlers {
   /** O jogador passou a usar o controle (ou voltou ao mouse, toque ou teclado). */
@@ -114,8 +109,10 @@ export function attachPadControls(handlers: PadHandlers): void {
         handlers.onPress();
       }
     } else if (name === 'b') {
-      if (element) blur();
-      else handlers.onBack();
+      // O botão do painel marcado com B vale mesmo com outro botão escolhido.
+      const isCancel = document.querySelector('.panel:not([hidden]) [data-pad="B"]') !== null;
+      blur();
+      if (!element || isCancel) handlers.onBack();
     } else if (name === 'lt' || name === 'rt') {
       handlers.onZoomStep(name === 'rt' ? 1 : -1);
     } else if (name === 'lb' || name === 'rb') {
@@ -135,8 +132,10 @@ export function attachPadControls(handlers: PadHandlers): void {
     lastTime = time;
 
     const buttons = new Set(down);
-    // Nas janelas, o analógico também anda pelos botões.
-    const stick = openedDialog() ? stickDirection(leftStick) : null;
+    // Nas janelas, o analógico esquerdo também anda pelos botões; na loja, os dois.
+    const stick = openedDialog()
+      ? (stickDirection(leftStick) ?? (itemList() ? stickDirection(rightStick) : null))
+      : null;
     if (stick) buttons.add(stick);
     const { pressed, released } = track(buttons, time);
     const isMoving = [leftStick, rightStick].some(({ x, y }) => x !== 0 || y !== 0);
@@ -156,7 +155,8 @@ export function attachPadControls(handlers: PadHandlers): void {
 
     if (openedDialog()) {
       release();
-      const scroll = rightStick.y * SCROLL_SPEED * seconds;
+      // Na loja, a lista rola sozinha, acompanhando o item escolhido.
+      const scroll = itemList() ? 0 : rightStick.y * SCROLL_SPEED * seconds;
       if (scroll !== 0) scrollDialog(scroll);
       return;
     }

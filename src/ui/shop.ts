@@ -19,7 +19,7 @@ import { CHUNK_SIZE } from '../core/config';
 import { tileKey, type Tile } from '../iso/coords';
 import { surfaceMap } from '../render/ground';
 import { closeAction, openDialog, type OpenDialog } from './dialogs';
-import { amount, cardPicture, el, iconImage } from './dom';
+import { amount, cardPicture, el, iconImage, padKey } from './dom';
 import { toUnits } from './skin';
 import { createTooltip } from './tooltip';
 import { formatDuration, formatNumber, money, plural } from './format';
@@ -119,6 +119,14 @@ function scrollByRow(list: HTMLElement): void {
   );
 }
 
+/**
+ * Marca um cartão que não pode ser usado. Não é `disabled`: assim o controle ainda passa por ele,
+ * para o jogador ver o que vem pela frente.
+ */
+function block(card: HTMLElement): void {
+  card.ariaDisabled = 'true';
+}
+
 /** Janela da loja. Abre e fecha conforme o modo do editor. */
 export function createShop(
   root: HTMLElement,
@@ -193,7 +201,15 @@ export function createShop(
       lock,
     );
     card.type = 'button';
-    card.disabled = isLocked;
+    if (isLocked) block(card);
+    // Vem antes dos outros ouvintes: um cartão bloqueado não faz nada.
+    card.addEventListener(
+      'click',
+      (event) => {
+        if (card.ariaDisabled === 'true') event.stopImmediatePropagation();
+      },
+      { capture: true },
+    );
     card.classList.toggle('is-locked', isLocked);
     card.classList.toggle('is-unavailable', !isLocked && isShort);
     return card;
@@ -342,7 +358,7 @@ export function createShop(
         bonusLine(index),
         el('span', isHere ? 'card-here' : 'card-go', isHere ? 'Você está aqui' : 'Visitar'),
       );
-      card.disabled = isHere;
+      if (isHere) block(card);
       card.addEventListener('click', () => {
         game.visitIsland(index);
       });
@@ -367,7 +383,7 @@ export function createShop(
     if (!isAffordable) {
       const missing = Math.ceil(cost.coins - state.coins);
       next.title = `Faltam ${money(missing)}`;
-      next.disabled = true;
+      block(next);
     }
     next.addEventListener('click', () => {
       openDialog(root, {
@@ -447,7 +463,7 @@ export function createShop(
     open = openDialog(root, {
       title: 'Construir',
       className: 'shop',
-      body: [tabs, list],
+      body: [el('div', 'tab-bar', padKey('LB'), tabs, padKey('RB')), list],
       actions: [closeAction()],
       onClose: () => {
         open = null;

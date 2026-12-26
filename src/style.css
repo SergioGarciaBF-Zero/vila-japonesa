@@ -189,7 +189,7 @@ body {
 
 /* Ao apertar, o relevo some e o conteúdo desce junto. */
 .button:active:not(:disabled),
-.card:active:not(:disabled) {
+.card:active:not([aria-disabled]) {
   border-width: calc(4 * var(--px)) calc(2 * var(--px)) calc(3 * var(--px));
   border-image: var(--frame-pressed) calc(4 * var(--scale)) calc(2 * var(--scale))
     calc(3 * var(--scale)) fill;
@@ -316,7 +316,7 @@ body {
 
 .button[aria-pressed='true'],
 .button[aria-selected='true'],
-.hint-build .tools .button:first-child {
+.hint-build .tools .button:first-of-type {
   --frame: var(--frame-key-selected);
   --fill: var(--yellow-light);
   --frame-pressed: var(--frame-key-selected-pressed);
@@ -514,10 +514,13 @@ body {
   color: var(--red-dark);
 }
 
+.card[aria-disabled] {
+  cursor: var(--cursor-blocked), not-allowed;
+}
+
 .card.is-locked {
   --frame: var(--frame-key-locked);
   --fill: var(--steel);
-  cursor: var(--cursor-blocked), not-allowed;
 }
 
 .card.is-locked small,
@@ -877,7 +880,7 @@ body {
   background: var(--wood);
 }
 
-.hint-build .tools .button:first-child {
+.hint-build .tools .button:first-of-type {
   animation: hint 0.8s steps(2) infinite;
 }
 
@@ -888,7 +891,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hint-build .tools .button:first-child {
+  .hint-build .tools .button:first-of-type {
     animation: none;
   }
 }
@@ -920,11 +923,130 @@ body {
   outline: calc(2 * var(--px)) solid var(--blue-dark);
 }
 
+/* Nas listas que rolam o contorno fica por dentro: por fora, as beiradas seriam cortadas. */
+.card:focus-visible,
+.using-gamepad .card:focus,
+.using-gamepad .dialog-body .button:focus {
+  outline-offset: calc(-2 * var(--px));
+}
+
 .using-gamepad .button[data-key]::before {
   content: none;
+}
+
+/*
+ * A marca do botão do controle, como uma teclinha na beirada de cima. Quem não tem botão próprio
+ * ganha o A quando está escolhido.
+ */
+.using-gamepad .button {
+  position: relative;
+}
+
+.using-gamepad .button[data-pad]::before,
+.using-gamepad .button:focus::before,
+.using-gamepad .card:focus:not([aria-disabled])::before {
+  content: attr(data-pad);
+  position: absolute;
+  z-index: 1;
+  top: calc(-10 * var(--px));
+  left: 0;
+  right: 0;
+  width: max-content;
+  min-width: calc(11 * var(--px));
+  margin-inline: auto;
+  border: solid transparent;
+  border-width: calc(2 * var(--px)) calc(2 * var(--px)) calc(3 * var(--px));
+  border-image: var(--frame-keycap) calc(2 * var(--scale)) calc(2 * var(--scale))
+    calc(3 * var(--scale)) fill;
+  color: var(--ink);
+  line-height: calc(9 * var(--px));
+  text-align: center;
+  pointer-events: none;
+}
+
+.using-gamepad .button:focus:not([data-pad])::before,
+.using-gamepad .card:focus:not([aria-disabled])::before {
+  content: 'A';
+  color: var(--green-dark);
+}
+
+.using-gamepad .button[data-pad='A']::before {
+  color: var(--green-dark);
+}
+
+.using-gamepad .button[data-pad='B']::before {
+  color: var(--red-dark);
+}
+
+.using-gamepad .button[data-pad='X']::before {
+  color: var(--blue-dark);
+}
+
+.using-gamepad .button[data-pad='Y']::before {
+  color: var(--wood);
+}
+
+/* No cartão, a marca fica por dentro, no canto de baixo: no alto, o balão a esconderia. */
+.using-gamepad .card:focus:not([aria-disabled])::before {
+  top: auto;
+  bottom: 0;
+  left: auto;
+  margin: 0;
+}
+
+/* O Fechar da loja fica no alto da janela, que cortaria a marca: ela vai para baixo. */
+.using-gamepad .shop .dialog-actions .button::before {
+  top: auto;
+  bottom: calc(-9 * var(--px));
+}
+
+/* A engrenagem encosta no alto da tela: a marca vai para a beirada de baixo. */
+.using-gamepad #hud > .settings::before {
+  top: auto;
+  bottom: calc(-7 * var(--px));
 }
 
 /* Em telas de toque o botão Coletar não aparece, mas o X do controle liga a mesma coisa. */
 .using-gamepad .hover-collect {
   display: inline-flex;
+}
+
+/* LB e RB, um de cada lado da barra de baixo e das abas da loja. */
+.tab-bar {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--px));
+}
+
+.tab-bar .tabs {
+  flex: 1;
+}
+
+.pad-key {
+  display: none;
+}
+
+.using-gamepad .pad-key {
+  display: block;
+  flex: none;
+  align-self: center;
+  border: solid transparent;
+  border-width: calc(2 * var(--px)) calc(1 * var(--px)) calc(3 * var(--px));
+  border-image: var(--frame-keycap) calc(2 * var(--scale)) calc(2 * var(--scale))
+    calc(3 * var(--scale)) fill;
+  line-height: calc(9 * var(--px));
+}
+
+/* Na barra, as marcas avançam sobre a moldura, para os botões não apertarem. */
+.using-gamepad .tools .pad-key:first-child {
+  margin-left: calc(-3 * var(--px));
+}
+
+.using-gamepad .tools .pad-key:last-child {
+  margin-right: calc(-3 * var(--px));
+}
+
+/* Os botões da barra encolhem um pouco, para caberem as duas marcas em telas estreitas. */
+.using-gamepad .tools .button {
+  width: min(calc(46 * var(--px)), calc((100vw - 41 * var(--px)) / 4));
 }

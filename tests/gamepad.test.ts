@@ -3,6 +3,7 @@ import {
   createPadTracker,
   moveCursor,
   nextInDirection,
+  shortcutHint,
   stickDirection,
   stickVector,
   type Box,
@@ -41,6 +42,23 @@ describe('botões', () => {
       (now) => track(down('down'), now).pressed.length > 0,
     );
     expect(times).toEqual([0, 400, 560, 720]);
+  });
+});
+
+describe('marcas nos botões', () => {
+  it('só marca o atalho que tem botão próprio', () => {
+    expect((['build', 'hover-collect', 'roads', 'buttons'] as const).map(shortcutHint)).toEqual([
+      'Y',
+      'X',
+      'View',
+      'R3',
+    ]);
+    // Estes estão na barra de baixo, percorrida pelo LB e pelo RB.
+    expect((['sell', 'move', 'missions'] as const).map(shortcutHint)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });
 
