@@ -472,7 +472,7 @@ Várias se mexem, soltam pétalas ou fumaça, e várias acendem à noite.
 - Loja mostra itens bloqueados em cinza com o nível exigido.
 - A loja começa pelos itens liberados mais recentes; os bloqueados vêm no fim, em ordem de nível.
 - As construções novas vão até o nível 64. Além delas, depois do nível 30 o jogo continua com:
-  - Melhorias de 1 a 5 estrelas (+20% de rendimento cada, custo crescente; só as três primeiras acrescentam enfeites)
+  - Melhorias de 1 a 5 estrelas (+20% de rendimento cada, custo crescente; só a 2ª e a 3ª acrescentam enfeites; o chão não muda)
   - Variações de cor das construções
   - Missões geradas automaticamente, escaladas pelo nível
   - Novas ilhas, sem limite

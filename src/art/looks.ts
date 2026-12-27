@@ -1,4 +1,3 @@
-import { block } from './detail-kit';
 import { createDetail } from './details';
 import type { Lot } from './generator';
 import type { MaterialName } from './palette';
@@ -64,20 +63,16 @@ function prop(type: string, at: readonly [number, number], color: MaterialName |
   return { type, at, color, z: null, size: 1 };
 }
 
-/** Enfeites das três primeiras estrelas, iguais para qualquer construção. A 4ª e a 5ª só rendem. */
+/**
+ * Enfeites da 2ª e da 3ª estrelas, iguais para qualquer construção. As outras só rendem. O chão
+ * continua o original.
+ */
 export function starParts(stars: number, lot: Lot, roofTop: Vec): readonly Part[] {
   const { width, depth } = lot;
   const extra: Part[] = [];
   const add = (detail: DetailArt): void => {
     extra.push(...createDetail(detail, roofTop, null, lot));
   };
-  if (stars >= 1) {
-    // Meio-fio dourado nas duas frentes do terreno.
-    extra.push(
-      block([1, depth - 2, 0], [width - 1, depth - 1, 2], 'yellow'),
-      block([width - 2, 1, 0], [width - 1, depth - 1, 2], 'yellow'),
-    );
-  }
   if (stars >= 2) {
     add(prop('flowers', [4, depth - 4], 'red'));
     add(prop('flowers', [width - 4, 4], 'red'));
