@@ -26,6 +26,7 @@ export type Mode =
       readonly defId: string;
       readonly tile: Tile;
       readonly turn: number;
+      readonly isTurned: boolean;
     }
   | { readonly kind: 'pick-move' }
   | {
@@ -34,6 +35,7 @@ export type Mode =
       readonly defId: string;
       readonly tile: Tile;
       readonly turn: number;
+      readonly isTurned: boolean;
     }
   | { readonly kind: 'road'; readonly typeId: string }
   /** Escolhendo onde pôr um terreno; `chunk` é o bloco tocado, à espera da confirmação. */
@@ -44,6 +46,8 @@ export interface Preview {
   readonly defId: string;
   readonly area: Area;
   readonly turn: number;
+  /** O jogador apertou Girar: a prévia aparece inteira, com contorno, até confirmar ou cancelar. */
+  readonly isTurned: boolean;
   readonly check: PlacementCheck;
   /** O que falta para comprar; sempre `null` ao mover. */
   readonly problem: PurchaseProblem | null;
@@ -83,6 +87,7 @@ export class Editor {
       defId: mode.defId,
       area,
       turn: mode.turn,
+      isTurned: mode.isTurned,
       check: checkPlacement(this.game.city, this.game.catalog, area, ignoreId),
       problem: mode.kind === 'placing' ? this.game.problemWith(mode.defId) : null,
     };
@@ -154,6 +159,7 @@ export class Editor {
       defId,
       tile: this.nearestFree(defId, this.centered(defId, center, 0)),
       turn: 0,
+      isTurned: false,
     });
   }
 
@@ -166,6 +172,7 @@ export class Editor {
       defId: building.defId,
       tile: building.tile,
       turn: building.turn,
+      isTurned: false,
     });
   }
 
@@ -190,7 +197,7 @@ export class Editor {
     if (mode.kind === 'placing' || mode.kind === 'moving') {
       const turn = (mode.turn + 1) % TURNS;
       const tile = turnedTile(this.game.catalog, mode.defId, mode.tile, mode.turn, turn);
-      this.setMode({ ...mode, tile, turn });
+      this.setMode({ ...mode, tile, turn, isTurned: true });
     } else if (this.canRotate && mode.kind === 'idle' && mode.selectedId !== null) {
       if (this.game.rotate(mode.selectedId)) return;
       this.startMoving(mode.selectedId);
@@ -259,7 +266,7 @@ export class Editor {
         // Decorações costumam ser colocadas em série: a prévia segue para o lado.
         const { cols } = areaFor(this.game.catalog, mode.defId, mode.tile, mode.turn);
         const tile = { col: mode.tile.col + cols, row: mode.tile.row };
-        this.setMode({ ...mode, tile });
+        this.setMode({ ...mode, tile, isTurned: false });
       } else {
         this.setMode(IDLE);
       }

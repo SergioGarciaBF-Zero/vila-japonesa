@@ -61,6 +61,8 @@ export interface WorldScene {
   readonly hoverId: number | null;
   readonly selectedId: number | null;
   readonly preview: {
+    /** Sem o quadriculado da prévia, e com contorno. */
+    readonly isSolid: boolean;
     readonly defId: string;
     readonly look: Look;
     readonly area: Area;
@@ -488,6 +490,15 @@ export function createWorldRenderer(
         }
         const sprite = sprites.get(preview.defId, preview.look);
         const { x, y } = spritePosition(sprite, area);
+        if (preview.isSolid) {
+          // Girando: a construção aparece inteira, com o mesmo contorno da selecionada.
+          const phase = Math.floor(scene.frame / 3) % sprite.frames.length;
+          const image = sprite.frames[phase] ?? sprite.image;
+          const top = y + sprite.height - image.height;
+          drawImage(image, x, top);
+          drawImage(outlineOf(image), x - OUTLINE_MARGIN, top - OUTLINE_MARGIN);
+          return;
+        }
         drawImage(sprite.ghost, x, y);
         // O chão colorido também aparece nos pixels vazios da prévia quadriculada.
         for (let row = area.row; row < area.row + area.rows; row++) {

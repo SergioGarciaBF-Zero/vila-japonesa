@@ -45,6 +45,17 @@ describe('giro no mapa', () => {
     expect(placed()?.turn).toBe(1);
   });
 
+  it('depois de girar, a prévia aparece inteira até confirmar ou cancelar', () => {
+    editor.startPlacing('long', { col: 10, row: 10 });
+    expect(editor.preview?.isTurned).toBe(false);
+    editor.rotate();
+    editor.movePreviewTo({ col: 4, row: 4 });
+    expect(editor.preview?.isTurned).toBe(true);
+    editor.cancel();
+    editor.startPlacing('long', { col: 10, row: 10 });
+    expect(editor.preview?.isTurned).toBe(false);
+  });
+
   it('gira a construção selecionada no lugar', () => {
     build('square', 4, 4);
     editor.tap({ col: 4, row: 4 }, 1);

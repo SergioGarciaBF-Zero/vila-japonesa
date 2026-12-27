@@ -397,6 +397,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
         defId: preview.defId,
         look: previewLook(),
         area: preview.area,
+        isSolid: preview.isTurned,
         isValid: preview.check === 'ok' && preview.problem === null,
       },
     });
