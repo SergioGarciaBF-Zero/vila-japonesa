@@ -4,7 +4,7 @@ Jogo de navegador de construção de cidades, em pixel art isométrica, com casa
 
 ![Uma ilha avançada da Vila Japonesa, ampliada, com os 67 empreendimentos, casas, decorações e o Monte Fuji](docs/imagem-do-jogo.png)
 
-**Versão atual: 1.0.0** · [Jogar no navegador](https://vila-japonesa.vercel.app) · [Baixar o APK para Android](../../releases/latest/download/vila-japonesa.apk)
+**Versão atual: 1.0.1** · [Jogar no navegador](https://vila-japonesa.vercel.app) · [Baixar o APK para Android](../../releases/latest/download/vila-japonesa.apk)
 
 ## Instalar no Android
 
@@ -65,6 +65,7 @@ Cada versão tem uma etiqueta no Git (`v1.0.0`) e uma página em [Releases](../.
 
 | Versão | Data       | O que há                                                                                                                                                                                             |
 | ------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.1  | 27/12/2026 | Depois de girar, a construção aparece inteira, com contorno, até confirmar ou cancelar                                                                                                               |
 | 1.0.0  | 26/12/2026 | Primeira versão publicada: 67 casas, 67 empreendimentos, 72 decorações e o Monte Fuji; ruas, terrenos e ilhas; missões; ciclo de dia e noite; toque, mouse, teclado e controle; giro das construções |
 
 ### Lançar uma versão nova
