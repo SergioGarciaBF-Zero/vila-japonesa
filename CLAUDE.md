@@ -563,6 +563,7 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - Ao posicionar ou mover uma decoração, os tiles que o bônus alcança ficam azulados, com contorno nos mais distantes
 - Com uma construção na mão (Mover), as demais ficam meio transparentes, sem balões nem avisos
 - Ao construir ou mover, uma malha marca os tiles livres
+- Com um caminho escolhido, a mesma malha marca onde dá para traçar: tiles livres da ilha cujo chão serve para aquele tipo (a vitória-régia, só na água; os pedregulhos, fora dela)
 - Ao mover, o que está na mão aparece inteiro, com contorno (como depois de girar), e uma seta animada em cada um dos quatro lados. Onde não dá para pôr, o desenho fica vermelho
 - Na interface, as ruas se chamam **caminhos**; no código, continuam `road`
 - Toque em construção: nome com a época, rendimento, tempo restante, acelerar, girar, mover, melhorar, vender (devolve 50%, com confirmação)

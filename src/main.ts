@@ -9,7 +9,7 @@ import { Game, type GameEvent } from './core/game';
 import type { ShortcutId } from './core/shortcuts';
 import type { LoadedSave } from './core/save';
 import { loadFrom, saveTo } from './core/storage';
-import { fitsBiome } from './game/terrains';
+import { fitsBiome, terrainAt } from './game/terrains';
 import { getBuildingDef } from './game/catalog';
 import {
   buildingAt,
@@ -47,7 +47,7 @@ import { createEffects } from './render/effects';
 import { watchViewport } from './render/viewport';
 import { createWalkers } from './render/walkers';
 import { createWorldRenderer, type SceneBuilding } from './render/world';
-import { walkOnlyIds } from './game/road-types';
+import { fitsGround, getRoadType, walkOnlyIds } from './game/road-types';
 import { createDebugPanel } from './ui/debug';
 import { openDialog, showFatalError } from './ui/dialogs';
 import { el } from './ui/dom';
@@ -447,6 +447,19 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     return expanded.city;
   }
 
+  /** Que chão serve para o que está na mão; `null` se não há nada para pôr no mapa. */
+  function freeTileFilter(): ((tile: Tile) => boolean) | null {
+    const { mode, preview } = editor;
+    const { terrains } = game.data;
+    if (mode.kind === 'road') {
+      const type = getRoadType(game.data.roads, mode.typeId);
+      return (tile) => fitsGround(type, terrainAt(game.city, terrains, tile)?.art.surface);
+    }
+    if (!preview) return null;
+    const def = getBuildingDef(catalog, preview.defId);
+    return ({ col, row }) => fitsBiome(game.city, terrains, def, { col, row, cols: 1, rows: 1 });
+  }
+
   function draw(): void {
     if (!camera) return;
     const { mode, preview } = editor;
@@ -486,14 +499,8 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
         isSolid: preview.isTurned || mode.kind === 'moving',
         isValid: preview.check === 'ok' && preview.problem === null,
         radius: getBuildingDef(catalog, preview.defId).bonus?.radius ?? null,
-        fitsTile: ({ col, row }) =>
-          fitsBiome(game.city, game.data.terrains, getBuildingDef(catalog, preview.defId), {
-            col,
-            row,
-            cols: 1,
-            rows: 1,
-          }),
       },
+      fitsTile: freeTileFilter(),
     });
     lightDrawn = tintAt(game.dayTime.hour).join();
     debug?.countFrame();

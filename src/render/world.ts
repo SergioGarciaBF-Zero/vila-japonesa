@@ -72,9 +72,13 @@ export interface WorldScene {
     readonly isValid: boolean;
     /** Alcance do bônus da decoração, em tiles; `null` se não dá bônus. */
     readonly radius: number | null;
-    /** Diz se o chão do tile serve para o que está na mão; a vegetação pede o bioma dela. */
-    readonly fitsTile: (tile: Tile) => boolean;
   } | null;
+  /**
+   * Com algo para pôr na mão (construção ou caminho), diz se o chão do tile serve para ele: os
+   * tiles livres ganham a malha. A vegetação e alguns caminhos pedem um chão próprio. `null`
+   * esconde a malha.
+   */
+  readonly fitsTile: ((tile: Tile) => boolean) | null;
   /** Tile com um baú para abrir. */
   readonly chest: Tile | null;
   /** Blocos de terra à venda, visíveis só durante a escolha. */
@@ -501,7 +505,7 @@ export function createWorldRenderer(
         }
       }
       if (hoverTile) drawTile(hoverSprite, hoverTile.col, hoverTile.row);
-      if (preview) drawFreeTiles(city, buildings, isChunkInView, preview.fitsTile);
+      if (scene.fitsTile) drawFreeTiles(city, buildings, isChunkInView, scene.fitsTile);
 
       // Cada um é desenhado logo antes da primeira construção que está na frente dele.
       const isNewLayout = buildings !== lastBuildings || objects !== lastWilds;
