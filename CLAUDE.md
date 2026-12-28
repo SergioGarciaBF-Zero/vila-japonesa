@@ -68,7 +68,7 @@ Medições feitas no Vila Pixel (Chrome sem placa de vídeo, build de produção
 
 | Meta | Medido |
 |------|--------|
-| Menos de 500 KB compactado | cerca de 120 KB no total |
+| Menos de 500 KB compactado | cerca de 140 KB no total |
 | Menos de 2 s em 4G | 1,0 a 1,4 s com cidade nova; 1,6 a 1,9 s com 500 construções, com o computador de teste ocupado |
 | 60 fps (até 16,7 ms de trabalho por quadro) | 95% dos quadros em até 6 ms no computador e 9 ms no celular com o zoom inicial. **No celular com o zoom mais distante, a meta não é cumprida**: metade dos quadros leva até 12 ms, mas os piores 5% passam de 30 ms |
 | Cidade com 100 tipos diferentes | no celular, a tela trava no máximo 0,5 s ao abrir e se completa em cerca de 2 s |
