@@ -30,9 +30,22 @@ export function firstMidnight(now: number): number {
 
 export function dayTime(midnight: number, now: number): DayTime {
   const days = Math.max(0, now - midnight) / DAY_MS;
-  const hour = (days % 1) * 24;
+  return { day: Math.floor(days) + 1, ...at((days % 1) * 24) };
+}
+
+function at(hour: number): Pick<DayTime, 'hour' | 'phase'> {
   const phase = DAY_PHASES.filter(({ from }) => hour >= from).at(-1) ?? DAY_PHASES[0];
-  return { day: Math.floor(days) + 1, hour, phase };
+  return { hour, phase };
+}
+
+/**
+ * A hora e a fase tiradas do relógio do aparelho, no fuso dele. O número do dia continua o da
+ * cidade: a sincronização é só visual.
+ */
+export function deviceDayTime(midnight: number, now: number): DayTime {
+  const date = new Date(now);
+  const hour = date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600;
+  return { ...dayTime(midnight, now), ...at(hour) };
 }
 
 /** Quanto do movimento do dia há nas ruas, por hora. Entre duas horas, muda aos poucos. */
@@ -56,7 +69,15 @@ export function streetActivity(hour: number): number {
 
 /** "14:30", de 10 em 10 minutos: os minutos do jogo passam em menos de um segundo. */
 export function clockText(hour: number): string {
-  const minutes = Math.floor((hour * 60) / 10 + 1e-6) * 10;
+  return hoursAndMinutes(Math.floor((hour * 60) / 10 + 1e-6) * 10);
+}
+
+/** "14:37", minuto a minuto, para quando o relógio segue o do aparelho. */
+export function deviceClockText(hour: number): string {
+  return hoursAndMinutes(Math.floor(hour * 60 + 1e-6));
+}
+
+function hoursAndMinutes(minutes: number): string {
   const pad = (value: number): string => String(value).padStart(2, '0');
   return `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
 }

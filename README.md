@@ -4,7 +4,7 @@ Jogo de navegador de construção de cidades, em pixel art isométrica, com casa
 
 ![Uma ilha avançada da Vila Japonesa, ampliada, com os 67 empreendimentos, casas, decorações e o Monte Fuji](docs/imagem-do-jogo.png)
 
-**Versão atual: 1.0.5** · [Jogar no navegador](https://vila-japonesa.vercel.app) · [Baixar o APK para Android](../../releases/latest/download/vila-japonesa.apk)
+**Versão atual: 1.1.0** · [Jogar no navegador](https://vila-japonesa.vercel.app) · [Baixar o APK para Android](../../releases/latest/download/vila-japonesa.apk)
 
 ## Instalar no Android
 
@@ -59,12 +59,13 @@ O número tem três partes, `MAIOR.MENOR.CORREÇÃO` (versionamento semântico):
 - **MENOR**: novidade no jogo, sem perder cidades salvas.
 - **CORREÇÃO**: conserto de defeito.
 
-Cada versão tem uma etiqueta no Git (`v1.0.0`) e uma página em [Releases](../../releases) com o APK. O formato do save tem uma numeração própria (hoje 11), e cidades de formatos antigos são atualizadas ao abrir.
+Cada versão tem uma etiqueta no Git (`v1.0.0`) e uma página em [Releases](../../releases) com o APK. O formato do save tem uma numeração própria (hoje 13), e cidades de formatos antigos são atualizadas ao abrir.
 
 ### Histórico
 
 | Versão | Data       | O que há                                                                                                                                                                                             |
 | ------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.0  | 28/12/2026 | Músicas originais para cada turno e grilos de madrugada, relógio sincronizado com o do aparelho, interface com mais volume, ícones novos e, no Android, as barras do sistema somem sozinhas          |
 | 1.0.5  | 28/12/2026 | Malha quadriculada dos tiles livres ao traçar caminhos                                                                                                                                               |
 | 1.0.4  | 28/12/2026 | Ícone novo do aplicativo: Monte Fuji, sol, torii e cerejeira                                                                                                                                         |
 | 1.0.3  | 27/12/2026 | Aba Vegetação, luminárias de cada época, caminhos de pedregulhos e de lajes, retorno dos carros, luz da noite e fogos refeitos e ajustes para construir e mover                                      |

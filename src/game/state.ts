@@ -10,6 +10,10 @@ export interface Settings {
   readonly isHoverCollect: boolean;
   /** Esconde os botões fixos da tela; as teclas continuam valendo. */
   readonly areButtonsHidden: boolean;
+  /** A hora da cidade é a do aparelho, e não o dia de 15 minutos. Só muda o visual. */
+  readonly isClockSynced: boolean;
+  /** Sem a música de cada fase do dia; os efeitos são do `isMuted`. */
+  readonly isMusicOff: boolean;
 }
 
 export interface DailyReward {
@@ -64,6 +68,8 @@ export function createGameState(now = 0): GameState {
       isTutorialDone: false,
       isHoverCollect: false,
       areButtonsHidden: false,
+      isClockSynced: false,
+      isMusicOff: false,
     },
     midnight: firstMidnight(now),
   };

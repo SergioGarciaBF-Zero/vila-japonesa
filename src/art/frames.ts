@@ -20,71 +20,104 @@ function box(light: string, base: string, shade: string): Frame {
   );
 }
 
-/** Botão com relevo: a borda de baixo é mais grossa e some quando ele afunda. */
-function key(light: string, base: string, shade: string, isPressed = false): Frame {
-  const row = (symbol: string): string => `k${symbol.repeat(7)}k`;
+/**
+ * Caixa laqueada com filete dourado, para os contadores e avisos: luz em cima e à esquerda, sombra
+ * por dentro e embaixo.
+ */
+const lacquer = drawSymbols(
+  '..kkkkk..',
+  '.kyyyyyk.',
+  'kyYDDDYak',
+  'kyDwwwDak',
+  'kyDcccDak',
+  'kyDCCCDak',
+  'kYaDDDaak',
+  '.kaaaaak.',
+  '..kkkkk..',
+);
+
+/** Tons de um botão: brilho, luz, base, sombra e a beirada de baixo. */
+type Tones = readonly [shine: string, light: string, base: string, shade: string, deep: string];
+
+/** Botão com volume: a borda de baixo é mais grossa e some quando ele afunda. */
+function key([shine, light, base, shade, deep]: Tones, isPressed = false): Frame {
+  const row = (left: string, middle: string, right: string): string =>
+    `k${left}${middle.repeat(5)}${right}k`;
   const edge = '.kkkkkkk.';
+  const face = row(light, base, shade);
   return isPressed
     ? drawSymbols(
         '.........',
         edge,
-        row(shade),
-        row(base),
-        row(base),
-        row(base),
-        row(base),
-        row(base),
-        row(base),
+        row(deep, deep, deep),
+        row(shade, shade, base),
+        face,
+        face,
+        face,
+        face,
+        row(base, light, base),
         edge,
       )
     : drawSymbols(
         edge,
-        row(light),
-        row(base),
-        row(base),
-        row(base),
-        row(base),
-        row(base),
-        row(shade),
-        row(shade),
+        row(light, shine, light),
+        row(shine, light, shade),
+        face,
+        face,
+        face,
+        face,
+        row(shade, shade, shade),
+        row(deep, deep, deep),
         edge,
       );
 }
 
-/** Tons de botão: luz, base e sombra, nas letras de `icons.ts`. */
-const KEYS = {
-  plain: 'wwt',
-  primary: 'wnN',
-  danger: 'pdr',
-  selected: 'wyY',
-  unavailable: 'cCt',
-  locked: 'msS',
-} as const;
+/** Tons de botão, nas letras de `icons.ts`; a base é a cor de `--fill` no CSS. */
+const KEYS: Readonly<Record<string, Tones>> = {
+  plain: ['w', 'w', 'w', 'C', 't'],
+  primary: ['w', 'n', 'n', 'N', 'M'],
+  danger: ['p', 'd', 'd', 'r', 'R'],
+  selected: ['w', 'w', 'y', 'Y', 'a'],
+  unavailable: ['c', 'c', 'C', 't', 'o'],
+  locked: ['w', 'm', 's', 'S', 'S'],
+};
 
 const keyFrames = Object.fromEntries(
-  Object.entries(KEYS).flatMap(([name, [light = '', base = '', shade = '']]) => [
-    [`key-${name}`, key(light, base, shade)],
-    [`key-${name}-pressed`, key(light, base, shade, true)],
+  Object.entries(KEYS).flatMap(([name, tones]) => [
+    [`key-${name}`, key(tones)],
+    [`key-${name}-pressed`, key(tones, true)],
   ]),
 );
 
 /** Molduras da interface. Cada uma vira a variável CSS `--frame-<nome>`. */
 export const FRAMES: Readonly<Record<string, Frame>> = {
-  /** Janelas e painéis: madeira em volta, creme por dentro. */
+  /** Janelas e painéis: madeira chanfrada, com cantoneiras douradas. */
   panel: drawSymbols(
     '..kkkkkkk..',
-    '.kooooooOk.',
-    'koOOOOOOODk',
-    'koOCCCCCODk',
-    'koOcccccODk',
-    'koOcccccODk',
-    'koOcccccODk',
-    'koOcccccODk',
-    'kOOOOOOOODk',
-    '.kDDDDDDDk.',
+    '.kyyoooyyk.',
+    'kywYOOOYwak',
+    'kyYkkkkkYak',
+    'koOkCCCkODk',
+    'koOkCccwODk',
+    'koOkCccwODk',
+    'kyYkwwwkYak',
+    'kawYOOOYwak',
+    '.kaaDDDaak.',
     '..kkkkkkk..',
   ),
-  'box-cream': box('w', 'c', 'C'),
+  /** Placa de madeira escura dos títulos. */
+  plaque: drawSymbols(
+    '..kkkkk..',
+    '.kyoooyk.',
+    'kyaOOOyak',
+    'koOOOOODk',
+    'koOOOOODk',
+    'koOOOOODk',
+    'kyaOOOyak',
+    '.kyDDDyk.',
+    '..kkkkk..',
+  ),
+  'box-cream': lacquer,
   'box-white': box('w', 'w', 'm'),
   'box-yellow': box('w', 'y', 'Y'),
   'box-gray': box('m', 's', 'S'),

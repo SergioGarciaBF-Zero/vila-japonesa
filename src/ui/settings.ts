@@ -41,12 +41,33 @@ export function openSettings(root: HTMLElement, game: Game, showToast: ShowToast
       });
   });
 
-  const soundLabel = (): string => (game.state.settings.isMuted ? 'Som: desligado' : 'Som: ligado');
+  const soundLabel = (): string =>
+    game.state.settings.isMuted ? 'Efeitos: desligados' : 'Efeitos: ligados';
   const soundButton = button({
     label: soundLabel(),
     run: () => {
       game.setMuted(!game.state.settings.isMuted);
       soundButton.textContent = soundLabel();
+    },
+  });
+
+  const musicLabel = (): string =>
+    game.state.settings.isMusicOff ? 'Música: desligada' : 'Música: ligada';
+  const musicButton = button({
+    label: musicLabel(),
+    run: () => {
+      game.setMusicOff(!game.state.settings.isMusicOff);
+      musicButton.textContent = musicLabel();
+    },
+  });
+
+  const clockLabel = (): string =>
+    game.state.settings.isClockSynced ? 'Relógio: do aparelho' : 'Relógio: do jogo';
+  const clockButton = button({
+    label: clockLabel(),
+    run: () => {
+      game.setClockSynced(!game.state.settings.isClockSynced);
+      clockButton.textContent = clockLabel();
     },
   });
 
@@ -61,7 +82,9 @@ export function openSettings(root: HTMLElement, game: Game, showToast: ShowToast
       el(
         'div',
         'stack',
+        musicButton,
         soundButton,
+        clockButton,
         button({
           label: 'Exportar cidade',
           run: () => {

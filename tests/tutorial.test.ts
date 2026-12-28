@@ -52,6 +52,8 @@ describe('tutorial', () => {
       isTutorialDone: true,
       isHoverCollect: false,
       areButtonsHidden: false,
+      isClockSynced: false,
+      isMusicOff: false,
     });
   });
 });

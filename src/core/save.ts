@@ -9,7 +9,7 @@ import { firstMidnight } from '../game/daytime';
 import { START_TERRAIN } from './config';
 
 /** Versão do formato do save. Ao mudar o formato, some 1 e acrescente uma migração. */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 13;
 
 type RawObject = Record<string, unknown>;
 
@@ -88,6 +88,16 @@ const MIGRATIONS: Readonly<Record<number, (save: RawObject) => RawObject>> = {
       }));
       return { ...raw, buildings };
     }),
+  }),
+  // 12: relógio do aparelho, desligado até o jogador pedir.
+  11: (save) => ({
+    ...save,
+    settings: { ...asObject(save['settings'], 'settings'), isClockSynced: false },
+  }),
+  // 13: música, ligada até o jogador desligar.
+  12: (save) => ({
+    ...save,
+    settings: { ...asObject(save['settings'], 'settings'), isMusicOff: false },
   }),
 };
 
@@ -307,6 +317,8 @@ export function parseSave(text: string, catalog: Catalog): LoadedSave {
         isTutorialDone: asBoolean(settings['isTutorialDone'], 'settings.isTutorialDone'),
         isHoverCollect: asBoolean(settings['isHoverCollect'], 'settings.isHoverCollect'),
         areButtonsHidden: asBoolean(settings['areButtonsHidden'], 'settings.areButtonsHidden'),
+        isClockSynced: asBoolean(settings['isClockSynced'], 'settings.isClockSynced'),
+        isMusicOff: asBoolean(settings['isMusicOff'], 'settings.isMusicOff'),
       },
       midnight: asNumber(raw['midnight'], 'midnight'),
     },

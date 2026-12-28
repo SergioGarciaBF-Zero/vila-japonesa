@@ -36,6 +36,7 @@ function frameUrl(image: PixelImage, scale: number): string {
 const FIRST_FRAMES = new Set([
   'panel',
   'bar',
+  'plaque',
   'badge',
   'keycap',
   'box-cream',

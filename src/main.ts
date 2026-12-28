@@ -59,6 +59,7 @@ import { downloadText, openSettings, saveFileName } from './ui/settings';
 import { openDailyReward, showLevelUp } from './ui/rewards';
 import { createShop } from './ui/shop';
 import { installSkin } from './ui/skin';
+import { createMusic } from './ui/music';
 import { createSounds, type SoundName } from './ui/sounds';
 import { createToasts } from './ui/toasts';
 import { createTooltip } from './ui/tooltip';
@@ -593,12 +594,18 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     showToast('Muito bem! Veja em Missões o que fazer agora.');
   });
   const sounds = createSounds(() => game.state.settings.isMuted);
+  const music = createMusic();
+  const playMusic = (): void => {
+    music.play(game.state.settings.isMusicOff ? null : game.dayTime.phase.id);
+  };
+  playMusic();
   const debug = isDebugging ? createDebugPanel(ui, game) : null;
   if (isDebugging)
     Object.assign(window, { debugGame: { game, editor, scene: () => sceneBuildings, walkers } });
 
   game.subscribe((event) => {
     onChange();
+    playMusic();
     showEffect(event);
     const sound = event && EVENT_SOUNDS[event.type];
     if (sound) sounds.play(sound);
@@ -924,6 +931,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     if (refreshStatuses() || tintAt(game.dayTime.hour).join() !== lightDrawn) invalidate();
     toolbar.update();
     hud.update();
+    playMusic();
     // Algo pode ter ficado pronto debaixo do mouse parado.
     collectUnderMouse();
     updateTooltip();

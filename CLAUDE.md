@@ -218,6 +218,7 @@ Início: 1.000 de dinheiro, 10 gemas, nível 1.
 - Fases: madrugada (0h às 5h), manhã (5h às 11h), meio-dia (11h às 14h), tarde (14h às 18h) e noite (18h à meia-noite).
 - O tempo passa também com o jogo fechado, igual aos ciclos. A hora é a mesma em todas as ilhas.
 - É só visual: não muda rendimento, obras, missões nem a recompensa diária, que segue o calendário do aparelho.
+- Em Ajustes, "Relógio: do jogo" ou "Relógio: do aparelho" (`isClockSynced`, desligado de início). Sincronizado, a hora, a fase, a luz e o movimento das ruas seguem o relógio do aparelho, e o topo mostra minuto a minuto. O dia de 15 minutos continua contando por trás: ao desligar, a hora volta a ser a do jogo.
 
 ### Regras de rendimento
 - Cada construção pronta inicia um ciclo. Ao terminar, surge um balão com uma cédula.
@@ -621,14 +622,20 @@ Pela Gamepad API (`input/gamepad.ts`, `input/pad-controls.ts`, `ui/focus.ts` e a
 - A medida básica é `--px`, um pixel desenhado. `ui/skin.ts` escolhe quantos pixels do aparelho ela ocupa, sempre um número inteiro. No CSS, usar `calc(N * var(--px))` para tamanhos e espaços.
 - **Fonte**: as letras ficam em `art/ui-font.ts`; depois de mudar, rodar `npm run font`. Um teste acusa letra que faltar. Só há um tamanho de texto e o dobro dele nos títulos.
 - **Molduras**: `art/frames.ts`, só com cores da paleta. Os ícones ficam em `art/icons.ts`.
+- **Volume**: painéis de madeira chanfrada com cantoneiras douradas, contadores laqueados com filete dourado, botões com brilho e sombra, e títulos em placas de madeira.
+- **Cartões da loja**: o desenho fica direto no cartão, sem fundo, o preço em uma etiqueta e a lista sobre uma bandeja.
+- **Barra de cima**: tem ícones próprios, maiores (`hudCash`, `hudStar`, `hudGem`, `hudPerson`); o relógio mostra o Monte Fuji sob o céu de cada fase.
 - **Cursor do mouse**: `art/cursors.ts`, até 16x16 pixels e só com cores da paleta. Seta dourada no geral, luva apontando sobre botões e cartões, luva fechada ao arrastar o mapa e círculo de proibido no que não dá para clicar. Na tela, nunca passa de 32 pixels, limite dos navegadores.
 
 ## 13. Áudio
-Efeitos curtos sintetizados com WebAudio (sem arquivos). Botão de silenciar salvo, em Ajustes.
-Coletas em sequência sobem de tom. Não há música.
+Tudo é sintetizado com WebAudio, sem arquivos. Em Ajustes há dois botões salvos: "Música" e "Efeitos".
+- **Efeitos** curtos; coletas em sequência sobem de tom.
+- **Música**: composições próprias, calmas e em escalas japonesas, quatro para cada fase do dia, menos a madrugada. Elas se revezam, com 5 s de silêncio entre uma e outra; a roda começa em um ponto sorteado ao abrir o jogo e continua de onde parou quando a fase volta. Koto dedilhado, flauta, um acorde parado como o de um shō e sinos. **A noite é diferente**: só sopros (shakuhachi na melodia e no acompanhamento), sem cordas nem sinos, em escalas sem meio-tom, para soar macia. As notas ficam em `core/music.ts` e o som em `ui/music.ts`.
+- **Madrugada**: sem música, só um coro suave de três grilos. O botão "Música" também o desliga.
+- A melodia troca de instrumento a cada roda completa. Ao mudar de fase, uma música some enquanto a outra entra. Começa no primeiro toque ou tecla e para com a aba oculta.
 
 ## 14. Salvamento
-- Estado com `version` e funções de migração (versão atual: 11; em saves antigos, construções ficam sem giro, ruas sem tipo viram asfalto, a rua de grama vira rua de terra e blocos sem terreno viram campo)
+- Estado com `version` e funções de migração (versão atual: 13; em saves antigos, construções ficam sem giro, ruas sem tipo viram asfalto, a rua de grama vira rua de terra e blocos sem terreno viram campo)
 - Salvar a cada ação relevante, a cada 30 s e ao ocultar a aba
 - Exportar e importar o save como arquivo
 - Save corrompido: guardar cópia e avisar antes de começar outro

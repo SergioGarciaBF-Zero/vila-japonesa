@@ -1,6 +1,6 @@
 import type { IconName } from '../art/icons';
 import type { Game } from '../core/game';
-import { clockText } from '../game/daytime';
+import { clockText, deviceClockText } from '../game/daytime';
 import { cityPopulation } from '../game/production';
 import { xpForNextLevel } from '../game/progression';
 import { button, el, iconImage } from './dom';
@@ -38,7 +38,7 @@ export function createHud(
   const levelBox = el(
     'div',
     'counter',
-    iconImage('star'),
+    iconImage('hudStar'),
     level,
     el('div', 'xp-meter', xpBar, xpText),
   );
@@ -46,9 +46,9 @@ export function createHud(
   gift.classList.add('gift');
   const island = button({ label: 'Ilha 1', run: openIslands });
   island.classList.add('gift');
-  const coins = createCounter('cash', 'Dinheiro');
-  const gems = createCounter('gem', 'Gemas');
-  const people = createCounter('person', 'Habitantes livres / total');
+  const coins = createCounter('hudCash', 'Dinheiro');
+  const gems = createCounter('hudGem', 'Gemas');
+  const people = createCounter('hudPerson', 'Habitantes livres / total');
   const time = el('span', 'counter-value');
   const clock = el('div', 'counter clock', iconImage(game.dayTime.phase.id), time);
   let shownPhase = game.dayTime.phase;
@@ -61,10 +61,12 @@ export function createHud(
 
   const updateClock = (): void => {
     const { day, hour, phase } = game.dayTime;
-    const text = `${clockText(hour)} ${phase.name}`;
-    if (time.textContent === text) return;
+    const { isClockSynced } = game.state.settings;
+    const text = `${(isClockSynced ? deviceClockText : clockText)(hour)} ${phase.name}`;
+    const title = isClockSynced ? 'Hora do aparelho' : `Dia ${formatNumber(day)}`;
+    if (time.textContent === text && clock.title === title) return;
     time.textContent = text;
-    clock.title = `Dia ${formatNumber(day)}`;
+    clock.title = title;
     clock.setAttribute('aria-label', `${clock.title}, ${text}`);
     if (phase === shownPhase) return;
     shownPhase = phase;

@@ -17,7 +17,7 @@ import {
 import { getBuildingDef, type BuildingDef, type Catalog } from '../game/catalog';
 import { openChest, spawnChest, updateChest } from '../game/chest';
 import type { City } from '../game/city';
-import { dayTime, type DayTime } from '../game/daytime';
+import { dayTime, deviceDayTime, type DayTime } from '../game/daytime';
 import { buyIsland, expandCity, visitIsland } from '../game/expansion';
 import { withLandmarks } from '../game/landmarks';
 import { claimMission, fillMissions, isMissionDone, swapMission } from '../game/missions';
@@ -129,7 +129,8 @@ export class Game {
   /** Dia, hora e fase do dia na cidade. */
   get dayTime(): DayTime {
     const now = this.now();
-    return dayTime(this.current.midnight, now);
+    const { midnight, settings } = this.current;
+    return (settings.isClockSynced ? deviceDayTime : dayTime)(midnight, now);
   }
 
   problemWith(defId: string): PurchaseProblem | null {
@@ -274,6 +275,14 @@ export class Game {
 
   setButtonsHidden(areButtonsHidden: boolean): void {
     this.act(null, (state) => ({ ...state, settings: { ...state.settings, areButtonsHidden } }));
+  }
+
+  setClockSynced(isClockSynced: boolean): void {
+    this.act(null, (state) => ({ ...state, settings: { ...state.settings, isClockSynced } }));
+  }
+
+  setMusicOff(isMusicOff: boolean): void {
+    this.act(null, (state) => ({ ...state, settings: { ...state.settings, isMusicOff } }));
   }
 
   finishTutorial(): void {

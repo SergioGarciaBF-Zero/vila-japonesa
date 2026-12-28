@@ -19,6 +19,11 @@
   --slate: #6d7397;
   --cream-light: #fff0c9;
   --cream: #efcf98;
+  --tan: #c99f6b;
+  --mist: #d7deec;
+  --wood-light: #d08d52;
+  --amber: #dc8428;
+  --purple-dark: #5f3f99;
   --yellow-light: #ffe46b;
   --yellow: #fbb93a;
   --red-light: #ff7f6b;
@@ -411,6 +416,14 @@ body {
 }
 
 .dialog-title {
+  align-self: center;
+  max-width: 100%;
+  padding: 0 calc(5 * var(--px));
+  border: calc(4 * var(--px)) solid transparent;
+  border-image: var(--frame-plaque) calc(4 * var(--scale)) fill;
+  background: linear-gradient(var(--wood), var(--wood)) center / calc(100% - 4 * var(--px))
+    calc(100% - 4 * var(--px)) no-repeat border-box;
+  color: var(--cream-light);
   font-size: calc(2 * var(--text));
   line-height: 1;
   text-align: center;
@@ -445,6 +458,7 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
+  min-width: calc(110 * var(--px));
   min-height: max(calc(24 * var(--px)), 44px);
 }
 
@@ -458,6 +472,15 @@ body {
   padding: 0 calc(3 * var(--px));
 }
 
+/* Tela estreita: a placa do título encolhe, para o Fechar caber ao lado. */
+@media (width < 420px) {
+  .shop .dialog-title {
+    align-self: center;
+    min-width: 0;
+    padding: 0;
+  }
+}
+
 .cards {
   flex: 1;
   display: grid;
@@ -467,6 +490,10 @@ body {
   min-height: 0;
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
+  /* Bandeja de madeira onde os cartões se apoiam. */
+  border: calc(2 * var(--px)) solid;
+  border-color: var(--wood-dark) var(--wood-light) var(--wood-light) var(--wood-dark);
+  background: var(--tan);
 }
 
 .card {
@@ -511,9 +538,13 @@ body {
   max-width: 100%;
 }
 
+/* O preço fica em uma etiqueta. */
 .card-price {
   display: flex;
   gap: calc(4 * var(--px));
+  padding: 0 calc(3 * var(--px));
+  border: calc(1 * var(--px)) solid var(--tan);
+  background: var(--cream-light);
 }
 
 .card-line {
@@ -552,6 +583,11 @@ body {
   color: inherit;
 }
 
+.card.is-locked .card-price {
+  border-color: var(--slate);
+  background: var(--mist);
+}
+
 .card.is-locked .card-picture {
   filter: grayscale(1);
 }
@@ -569,6 +605,7 @@ body {
   align-items: center;
   gap: calc(2 * var(--px));
   padding: 0 calc(2 * var(--px));
+  border: calc(1 * var(--px)) solid var(--ink);
   background: var(--steel);
 }
 
@@ -643,12 +680,21 @@ body {
   height: calc(14 * var(--px));
 }
 
+/* A barra com o valor escrito é clara em cima, para a letra escura continuar legível. */
 .xp-meter .xp-bar::-webkit-progress-value {
-  background: var(--purple-light);
+  background: linear-gradient(
+    var(--white) 0 calc(2 * var(--px)),
+    var(--purple-light) 0 calc(100% - 3 * var(--px)),
+    var(--purple) 0
+  );
 }
 
 .xp-meter .xp-bar::-moz-progress-bar {
-  background: var(--purple-light);
+  background: linear-gradient(
+    var(--white) 0 calc(2 * var(--px)),
+    var(--purple-light) 0 calc(100% - 3 * var(--px)),
+    var(--purple) 0
+  );
 }
 
 .xp-text {

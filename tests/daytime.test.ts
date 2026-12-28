@@ -4,6 +4,8 @@ import { ICONS } from '../src/art/icons';
 import { Game } from '../src/core/game';
 import {
   clockText,
+  deviceClockText,
+  deviceDayTime,
   DAY_MS,
   DAY_PHASES,
   dayTime,
@@ -111,5 +113,20 @@ describe('luz do dia', () => {
     expect(lit(0.5)).toBeGreaterThan(20);
     expect(lit(0.5)).toBeLessThan(80);
     expect(lit(5)).toBe(0);
+  });
+});
+
+describe('relógio do aparelho', () => {
+  const now = new Date(2026, 11, 28, 21, 37).getTime();
+
+  it('usa a hora e os minutos do aparelho, com a fase correspondente', () => {
+    const { hour, phase } = deviceDayTime(now, now);
+    expect(deviceClockText(hour)).toBe('21:37');
+    expect(phase.id).toBe('night');
+  });
+
+  it('não mexe na contagem dos dias da cidade', () => {
+    const midnight = now - 3 * DAY_MS;
+    expect(deviceDayTime(midnight, now).day).toBe(dayTime(midnight, now).day);
   });
 });
