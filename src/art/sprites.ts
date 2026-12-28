@@ -3,7 +3,8 @@ import { turnedFootprint } from '../iso/coords';
 import { getBuildingDef } from '../game/catalog';
 import { DETAIL_TYPES } from './details';
 import { PHASES } from './detail-kit';
-import { buildingVents, generateBuilding, isAnimated } from './generator';
+import { FIREWORKS_STILL, fireworkSparks } from './fireworks';
+import { buildingLaunchers, buildingVents, generateBuilding, isAnimated } from './generator';
 import { PLAIN_LOOK, type Look } from './looks';
 import { silhouetteOutline } from './outline';
 import { PALETTE } from './palette';
@@ -19,6 +20,11 @@ export interface BuildingSprite {
   readonly ghost: HTMLCanvasElement;
   /** Só as janelas e lâmpadas acesas, ou `null` se nada brilha. */
   readonly lights: HTMLCanvasElement | null;
+  /**
+   * As luzes de um quadro da animação: todas ou, com `signsOnly`, só as dos letreiros.
+   * `null` se nada brilha.
+   */
+  lightsAt(frame: number, signsOnly: boolean): HTMLCanvasElement | null;
   readonly width: number;
   readonly height: number;
   /** Coluna do sprite que fica sobre o vértice inferior da área. */
@@ -27,6 +33,8 @@ export interface BuildingSprite {
   readonly frames: readonly HTMLCanvasElement[];
   /** De onde sai fumaça: coluna do sprite e altura acima da base. */
   readonly vents: readonly { readonly x: number; readonly up: number }[];
+  /** De onde saem fogos de artifício, nas mesmas medidas. */
+  readonly launchers: readonly { readonly x: number; readonly up: number }[];
   isOpaque(x: number, y: number): boolean;
 }
 
@@ -115,10 +123,38 @@ export function outlineOf(image: HTMLCanvasElement): HTMLCanvasElement {
   return outline;
 }
 
+/** A imagem da loja: com fogos, o céu aparece parado em um instante. */
+function pictureOf(
+  image: HTMLCanvasElement,
+  launchers: BuildingSprite['launchers'],
+): HTMLCanvasElement {
+  if (launchers.length === 0) return image;
+  const sky = 100;
+  const [canvas, context] = createCanvas(image.width, image.height + sky);
+  context.drawImage(image, 0, sky);
+  for (const { x, up } of launchers) {
+    for (const spark of fireworkSparks(FIREWORKS_STILL.seconds, FIREWORKS_STILL.seed)) {
+      context.globalAlpha = spark.alpha;
+      context.fillStyle = PALETTE[spark.color];
+      const bottom = canvas.height - up;
+      context.fillRect(
+        Math.round(x + spark.x),
+        Math.round(bottom - spark.up),
+        spark.size,
+        spark.size,
+      );
+    }
+  }
+  return canvas;
+}
+
 function createSprite(
   image: HTMLCanvasElement,
   anchorX: number,
-  extras: Partial<Pick<BuildingSprite, 'frames' | 'vents'>> & { readonly raster?: Raster } = {},
+  extras: Partial<Pick<BuildingSprite, 'frames' | 'vents' | 'launchers'>> & {
+    /** Um por quadro, na mesma ordem; só os sprites gerados têm luzes. */
+    readonly rasters?: readonly Raster[];
+  } = {},
 ): BuildingSprite {
   const { width, height } = image;
   const isOpaque = opacityOf(image);
@@ -126,8 +162,22 @@ function createSprite(
   // A maioria das construções nunca vira prévia nem aparece na loja: cria só quando precisa.
   let ghost: HTMLCanvasElement | null = null;
   let url: string | null = null;
-  const { raster } = extras;
-  let lights: HTMLCanvasElement | null = null;
+  const { rasters } = extras;
+  const known = new Map<string, HTMLCanvasElement | null>();
+  const lightsAt = (frame: number, signsOnly: boolean): HTMLCanvasElement | null => {
+    const raster = rasters?.[frame] ?? rasters?.[0];
+    if (!raster) return null;
+    const key = `${rasters?.[frame] ? frame : 0}${signsOnly ? 's' : ''}`;
+    let canvas = known.get(key);
+    if (canvas === undefined) {
+      const data = signsOnly ? raster.signs : raster.lights;
+      canvas = data.some(Boolean)
+        ? toCanvas({ width: raster.width, height: raster.height, data })
+        : null;
+      known.set(key, canvas);
+    }
+    return canvas;
+  };
   return {
     image,
     width,
@@ -135,14 +185,15 @@ function createSprite(
     anchorX,
     frames: extras.frames ?? [image],
     vents: extras.vents ?? [],
+    launchers: extras.launchers ?? [],
     isOpaque,
     get url() {
-      return (url ??= image.toDataURL());
+      return (url ??= pictureOf(image, extras.launchers ?? []).toDataURL());
     },
     get lights() {
-      if (!raster?.lights.some(Boolean)) return null;
-      return (lights ??= toCanvas({ width, height, data: raster.lights }));
+      return lightsAt(0, false);
     },
+    lightsAt,
     get ghost() {
       if (ghost) return ghost;
       const [canvas, ghostContext] = createCanvas(width, height);
@@ -298,19 +349,23 @@ export function createSpriteStore(catalog: Catalog, onChange: () => void): Sprit
       const raster = generateBuilding(def.art, def.footprint, look);
       const first = toCanvas(raster);
       const frames = [first];
+      const rasters = [raster];
       if (isAnimated(def.art)) {
         // Os outros quadros vêm depois; até lá a construção só fica parada.
-        const rest: HTMLCanvasElement[] = [];
+        const rest: Raster[] = [];
         for (let phase = 1; phase < PHASES; phase++) {
           schedule(() => {
-            rest.push(toCanvas(generateBuilding(def.art, def.footprint, look, phase)));
-            if (rest.length === PHASES - 1) frames.push(...rest);
+            rest.push(generateBuilding(def.art, def.footprint, look, phase));
+            if (rest.length < PHASES - 1) return;
+            frames.push(...rest.map(toCanvas));
+            rasters.push(...rest);
           });
         }
       }
       const vents = buildingVents(def.art, def.footprint, look.turn);
+      const launchers = buildingLaunchers(def.art, def.footprint, look.turn);
       const [cols] = turnedFootprint(def.footprint, look.turn);
-      const sprite = createSprite(first, cols * 16, { frames, vents, raster });
+      const sprite = createSprite(first, cols * 16, { frames, vents, launchers, rasters });
       cache.set(key, sprite);
       return sprite;
     },

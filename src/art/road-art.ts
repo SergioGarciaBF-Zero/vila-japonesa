@@ -1,11 +1,37 @@
 import { PALETTE, type ColorName } from './palette';
 
 /**
- * Desenho do piso: liso, batido (duas trilhas de roda e dois tons), de pedras encaixadas ou de
- * tábuas atravessadas na rua. `lilies` são folhas de vitória-régia soltas sobre a água.
+ * Desenho do piso: liso, batido (duas trilhas de roda e dois tons), de pedras encaixadas (miúdas e
+ * regulares em `cobbles`, grandes e irregulares em `flagstones`) ou de
+ * tábuas atravessadas na rua. `lilies` são folhas de vitória-régia soltas sobre a água e `pebbles`,
+ * pedras redondas de vários tamanhos soltas sobre o chão.
  */
-export const ROAD_SURFACES = ['smooth', 'worn', 'cobbles', 'planks', 'lilies'] as const;
+export const ROAD_SURFACES = [
+  'smooth',
+  'worn',
+  'cobbles',
+  'flagstones',
+  'planks',
+  'lilies',
+  'pebbles',
+] as const;
 export type RoadSurface = (typeof ROAD_SURFACES)[number];
+
+/**
+ * O que separa as faixas da mão dupla: tinta, ou algo do próprio piso, como capim entre as trilhas,
+ * um cordão de cascalho, neve amontoada, uma viga ou
+ * uma fiada de pedras maiores, soltas ou em meio-fio.
+ */
+export const ROAD_DIVIDERS = [
+  'paint',
+  'grass',
+  'gravel',
+  'snowbank',
+  'beam',
+  'stones',
+  'kerb',
+] as const;
+export type RoadDivider = (typeof ROAD_DIVIDERS)[number];
 
 /** Receita de um tipo de rua. Todas as cores são da paleta. */
 export interface RoadArt {
@@ -19,6 +45,7 @@ export interface RoadArt {
   readonly border: ColorName | null;
   /** Se as ruas de mão dupla ganham linhas pintadas. */
   readonly hasLines: boolean;
+  readonly divider: RoadDivider;
 }
 
 /** Rua comum, para desenhos que não dizem o tipo. */
@@ -29,6 +56,7 @@ export const PLAIN_ROAD: RoadArt = {
   walk: 'creamLight',
   border: 'steel',
   hasLines: true,
+  divider: 'paint',
 };
 
 export function parseRoadArt(
@@ -49,6 +77,8 @@ export function parseRoadArt(
   if (!surface) report('art.surface', `um destes valores: ${ROAD_SURFACES.join(', ')}`);
   const lines = source['lines'] ?? false;
   if (typeof lines !== 'boolean') report('art.lines', 'true ou false');
+  const divider = ROAD_DIVIDERS.find((name) => name === (source['divider'] ?? 'paint'));
+  if (!divider) report('art.divider', `um destes valores: ${ROAD_DIVIDERS.join(', ')}`);
   return {
     surface: surface ?? 'smooth',
     base: color('base'),
@@ -56,5 +86,6 @@ export function parseRoadArt(
     walk: color('walk'),
     border: source['border'] === undefined ? null : color('border'),
     hasLines: lines === true,
+    divider: divider ?? 'paint',
   };
 }

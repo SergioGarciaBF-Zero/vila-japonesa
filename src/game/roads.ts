@@ -244,7 +244,8 @@ export function roadExits(
     }
     exits.push(step);
   }
-  if (isStuck) return [...new Set([...exits, ...crossings])];
+  // Em uma ponta sem saída não há nenhuma das duas: cai no retorno, mais abaixo.
+  if (isStuck && exits.length + crossings.length > 0) return [...new Set([...exits, ...crossings])];
   if (exits.length > 0) return exits;
   // Fim de uma rua dupla: volta pela outra faixa.
   if (crossings.length > 0) return crossings;

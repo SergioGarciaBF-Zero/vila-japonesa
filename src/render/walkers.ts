@@ -24,6 +24,9 @@ function lazy<T>(create: (key: number) => T): (key: number) => T {
   };
 }
 
+/** Ângulos em que um carro é desenhado, para o retorno girar sem saltos. */
+const CAR_ANGLES = 16;
+
 /** Moradores e carros da cidade, com as imagens deles. */
 export function createWalkers(walkOnly: ReadonlySet<string>): {
   /** Avança `seconds`; `frame` escolhe o passo dos moradores e `hour`, o movimento nas ruas. */
@@ -42,18 +45,27 @@ export function createWalkers(walkOnly: ReadonlySet<string>): {
     ),
   );
   const cars = lazy((key) => {
-    const image = carImage(key >> 2, STEPS[key & 3] ?? { col: 1, row: 0 });
+    const angle = key % CAR_ANGLES;
+    // As quatro direções retas saem sem giro; as do meio do retorno, giradas a partir delas.
+    const quarter = CAR_ANGLES / 4;
+    const step = STEPS[Math.floor(angle / quarter)] ?? { col: 1, row: 0 };
+    const yaw = ((angle % quarter) * 2 * Math.PI) / CAR_ANGLES;
+    const image = carImage(Math.floor(key / CAR_ANGLES), step, yaw);
     return { canvas: toCanvas(image), originY: image.originY };
   });
 
-  const spriteOf = ({ isCar, kind, heading, col, row }: Walker, frame: number): WalkerSprite => {
+  const spriteOf = (walker: Walker, frame: number): WalkerSprite => {
+    const { isCar, kind, heading, col, row, yaw = 0 } = walker;
     const ground = gridToWorld(col, row);
     const x = Math.round(ground.x);
     const y = Math.round(ground.y);
     const tile = { col: Math.floor(col), row: Math.floor(row) };
     if (isCar) {
       const direction = STEPS.findIndex((step) => isSameStep(step, heading));
-      const { canvas, originY } = cars((kind % CAR_KINDS) * 4 + direction);
+      // `STEPS` está na ordem do giro: cada direção vale um quarto de volta.
+      const turns = direction / 4 + yaw / (2 * Math.PI);
+      const angle = (Math.round(turns * CAR_ANGLES) + CAR_ANGLES) % CAR_ANGLES;
+      const { canvas, originY } = cars((kind % CAR_KINDS) * CAR_ANGLES + angle);
       // O carro foi desenhado no centro de um tile: 8 pixels abaixo do vértice dele.
       return { image: canvas, x: x - canvas.width / 2, y: y - 8 - originY, tile };
     }

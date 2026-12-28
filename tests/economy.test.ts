@@ -184,21 +184,19 @@ describe('ruas, venda e aceleração', () => {
     expect(game.state.coins).toBe(before - 15);
   });
 
-  it('trocar o piso cobra a diferença, vale metade na venda e não conta como rua nova', () => {
+  it('um caminho não sobrepõe outro: para trocar, é preciso vender o atual', () => {
     const tile = { col: 0, row: 4 };
     const start = game.state.coins;
     game.addRoads([tile], 'dirt');
-    expect(game.state.coins).toBe(start - 10);
     const opened = game.state.stats.road;
     game.addRoads([tile], 'stone');
-    expect(game.state.coins).toBe(start - 10 - 10 + 5);
-    expect(game.city.roads.get('0,4')).toBe('stone');
-    expect(game.state.stats.road).toBe(opened);
-    // Repetir o mesmo piso não custa nada.
-    game.addRoads([tile, tile], 'stone');
-    expect(game.state.coins).toBe(start - 15);
-    game.removeRoad(tile);
     expect(game.state.coins).toBe(start - 10);
+    expect(game.city.roads.get('0,4')).toBe('dirt');
+    expect(game.state.stats.road).toBe(opened);
+    game.removeRoad(tile);
+    game.addRoads([tile, tile], 'stone');
+    expect(game.city.roads.get('0,4')).toBe('stone');
+    expect(game.state.coins).toBe(start - 15);
   });
 
   it('abre rua só até onde o dinheiro alcança', () => {

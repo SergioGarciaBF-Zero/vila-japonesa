@@ -2,6 +2,7 @@ import {
   animated,
   ball,
   block,
+  facing,
   ground,
   oval,
   PHASES,
@@ -75,25 +76,75 @@ function carpet([a, b, z]: Vec, reach: number, count: number, material: Material
   });
 }
 
-/** Tronco torto que se abre em galhos, com a copa em tufos. */
+/** Quanto escurece ou clareia cada ponto de um cacho: a luz vem do alto à esquerda. */
+function clusterTone([a, b, z]: Vec, radius: number, p: Vec): number {
+  const across = (p[0] - a - (p[1] - b)) / radius;
+  return (p[2] - z) / radius - across * 0.3 + (noise(p[0] * 0.7, p[1] * 0.7, p[2] * 0.7) - 0.5) / 2;
+}
+
+/**
+ * Cacho de flores de cerejeira: claro em cima, escuro embaixo e, por cima, flores de cinco
+ * pixels, com o miolo mais escuro. As flores são medidas na tela, então têm sempre o mesmo formato.
+ */
+function blossom(center: Vec, radius: number, material: MaterialName, flat = 0.8): Part {
+  return oval(center, [radius, radius, radius * flat], material, (p) => {
+    const light = clusterTone(center, radius, p);
+    const tone = light > 0.85 ? 0 : light > -0.05 ? 1 : 2;
+    const x = Math.floor(p[0] - p[1] + 60);
+    const y = Math.floor((p[0] + p[1]) / 2 - p[2] + 90);
+    const row = Math.floor(y / 4);
+    const col = Math.floor((x + (row % 2) * 2) / 5);
+    const dx = ((x + (row % 2) * 2) % 5) - 2;
+    const dy = (y % 4) - 1;
+    const reach = Math.abs(dx) + Math.abs(dy);
+    // Nem todo lugar tem flor, para o desenho não virar um xadrez.
+    if (reach > 1 || noise(col, row, 17) < 0.22) return { tone };
+    // O miolo é sempre escuro: é ele que faz cada flor aparecer.
+    if (reach === 0) return { tone: 2 };
+    return { tone: tone === 2 ? 1 : 0 };
+  });
+}
+
+/** Casca de cerejeira, com riscos deitados. */
+const bark = (parts: Part[]): Part[] =>
+  parts.map((part) => ({
+    ...part,
+    paint: (p, _, tone) => (Math.floor(p[2] + 30) % 3 === 0 ? { tone: 2 } : { tone }),
+  }));
+
+/** Cachos da copa: para a direita, para a frente, para cima e o raio. */
+const CROWN: readonly (readonly [number, number, number, number])[] = [
+  [-10.6, 0.6, 13.4, 2.6],
+  [10.6, -0.6, 14.4, 2.6],
+  [-6.8, 2.6, 16.4, 3.4],
+  [6.6, 2.2, 17, 3.4],
+  [-7.2, -2.6, 20.4, 3.4],
+  [7.2, -2.6, 20.8, 3.4],
+  [0, -3, 19.4, 4.4],
+  [-2.8, 1.2, 22.4, 3.4],
+  [3.6, 0.2, 23, 3.6],
+  [-0.4, -1, 26, 3.2],
+];
+
+/** Tronco retorcido, com raízes e galhos à mostra, e a copa larga em muitos cachos. */
 function cherry([a, b, z]: Vec, s: number, material: MaterialName): Part[] {
-  const fork: Vec = [a, b, z + 8 * s];
-  const tips: readonly (readonly [number, number, number, number])[] = [
-    [-5.5, 4, 14, 4.6],
-    [5, -4.6, 14.5, 4.6],
-    [3.6, 3.6, 13, 4.4],
-    [-3.2, -3, 17, 4.8],
-    [1, 0.4, 19.5, 5.2],
-    [-1.6, 5.4, 17.4, 3.4],
-    [5.4, 0.2, 18, 3.4],
-  ];
+  const at = facing([a, b, z], s);
+  const fork = at(0.8, 0, 9);
+  const roots = [at(-4, 1, 0), at(3.6, 1.6, 0), at(0.4, -2.6, 0)];
   return [
-    ...rod([a - 0.8 * s, b + 0.8 * s, z], fork, 1.7 * s, 'wood', 1.3 * s),
-    ...rod(fork, [a - 4 * s, b + 3 * s, z + 13 * s], 1 * s, 'wood', 0.6 * s),
-    ...rod(fork, [a + 4 * s, b - 3 * s, z + 13.5 * s], 1 * s, 'wood', 0.6 * s),
-    ...tips.map(([da, db, up, radius]) =>
-      tuft([a + da * s, b + db * s, z + up * s], radius * s, material),
-    ),
+    ...bark([
+      ...roots.flatMap((tip) => rod(at(0, 0, 2.4), tip, 1.2 * s, 'wood', 0.5 * s)),
+      ...rod(at(0, 0, 0), at(-1.4, 0, 5), 2.1 * s, 'wood', 1.6 * s),
+      ...rod(at(-1.4, 0, 5), fork, 1.6 * s, 'wood', 1.4 * s),
+      ...rod(fork, at(-8.4, 1, 14), 1.1 * s, 'wood', 0.5 * s),
+      ...rod(fork, at(8.6, 0, 14.6), 1.1 * s, 'wood', 0.5 * s),
+      ...rod(fork, at(-2.6, 1, 18), 1.2 * s, 'wood', 0.6 * s),
+      ...rod(fork, at(3.6, 0.6, 18), 1 * s, 'wood', 0.5 * s),
+      // Galhinhos da frente, que passam por cima dos cachos de trás.
+      ...rod(at(-1.2, 0.4, 13), at(-5, 5, 17.4), 0.7 * s, 'wood', 0.4 * s),
+      ...rod(at(1, 0.4, 12), at(4.6, 4.6, 16), 0.7 * s, 'wood', 0.4 * s),
+    ]),
+    ...CROWN.map(([x, front, up, radius]) => blossom(at(x, front, up), radius * s, material)),
   ];
 }
 
@@ -148,25 +199,29 @@ export const SAKURA = {
   sakura_weeping: ground(({ a, b, z, size, color }) => {
     const s = size;
     const material = color ?? 'sakura';
-    const strands = 14;
+    const strands = 15;
     return [
-      ...rod([a, b, z], [a - s, b + s, z + 17 * s], 2 * s, 'wood', 1.2 * s),
+      ...bark([
+        ...rod([a, b, z], [a - s, b + s, z + 17 * s], 2.2 * s, 'wood', 1.2 * s),
+        ...rod([a, b, z + 2], [a + 4 * s, b - s, z], 1.3 * s, 'wood', 0.5 * s),
+        ...rod([a, b, z + 2], [a - s, b + 4 * s, z], 1.3 * s, 'wood', 0.5 * s),
+      ]),
       ...Array.from({ length: strands }, (_, i) => {
         const angle = (i / strands) * 2 * Math.PI + 0.2;
         const drop = 8 + noise(i, 2, 5) * 6;
-        return [0, 1, 2, 3, 4, 5].map((step) => {
-          const out = (4 + step * 1.15 + Math.min(step, 2) * 0.8) * s;
-          const up = 20 - Math.max(0, step - 0.5) ** 1.3 * (drop / 7.2);
-          return tuft(
+        return [0, 1, 2, 3, 4, 5, 6, 7].map((step) => {
+          const out = (4 + step * 0.82 + Math.min(step, 2) * 0.9) * s;
+          const up = 20 - Math.max(0, step - 0.5) ** 1.25 * (drop / 8.4);
+          return blossom(
             [a + Math.cos(angle) * out, b + Math.sin(angle) * out, z + up * s],
-            (1.9 - step * 0.17) * s,
+            (1.75 - step * 0.12) * s,
             material,
             1,
           );
         });
       }).flat(),
-      tuft([a, b, z + 21 * s], 6 * s, material, 0.65),
-      tuft([a - s, b - s, z + 24 * s], 3.6 * s, material, 0.7),
+      blossom([a, b, z + 21 * s], 6 * s, material, 0.65),
+      blossom([a - s, b - s, z + 24 * s], 3.6 * s, material, 0.7),
     ];
   }),
   /** Bonsai de cerejeira em um vaso raso. `color` pinta o vaso. */
@@ -179,9 +234,9 @@ export const SAKURA = {
       soft(oval([a, b, top], [4.6 * s, 3.4 * s, 1.2], 'pine')),
       ...rod([a - 2 * s, b, top], [a + 1.4 * s, b, top + 5 * s], 1.3 * s, 'wood', s),
       ...rod([a + 1.4 * s, b, top + 5 * s], [a - 1.6 * s, b, top + 9 * s], s, 'wood', 0.7 * s),
-      tuft([a + 4 * s, b - 1.6 * s, top + 7 * s], 3 * s, 'sakura', 0.7),
-      tuft([a - 3.4 * s, b + 2 * s, top + 8.4 * s], 3 * s, 'sakura', 0.7),
-      tuft([a - 0.4 * s, b, top + 11.6 * s], 3.8 * s, 'sakura', 0.75),
+      blossom([a + 4 * s, b - 1.6 * s, top + 7 * s], 3 * s, 'sakura', 0.7),
+      blossom([a - 3.4 * s, b + 2 * s, top + 8.4 * s], 3 * s, 'sakura', 0.7),
+      blossom([a - 0.4 * s, b, top + 11.6 * s], 3.8 * s, 'sakura', 0.75),
     ];
   }),
   /** Muda de cerejeira, com estaca de bambu e poucas flores. */
@@ -192,9 +247,9 @@ export const SAKURA = {
       soft(oval([a, b, z], [4 * s, 4 * s, 1.2], 'wood')),
       stem(a + 2.2 * s, b + 2.2 * s, z, z + 9 * s, 0.7, 'green'),
       ...rod([a, b, z], [a, b, z + 11 * s], 0.9 * s, 'wood', 0.6 * s),
-      tuft([a - 2.4 * s, b + 1.6 * s, z + 10 * s], 2.4 * s, material),
-      tuft([a + 2.2 * s, b - 1.8 * s, z + 11.4 * s], 2.5 * s, material),
-      tuft([a, b, z + 14 * s], 2.8 * s, material),
+      blossom([a - 2.4 * s, b + 1.6 * s, z + 10 * s], 2.4 * s, material),
+      blossom([a + 2.2 * s, b - 1.8 * s, z + 11.4 * s], 2.5 * s, material),
+      blossom([a, b, z + 14 * s], 2.8 * s, material),
     ];
   }),
   /** Morrinho de grama. `size` 1 mede 32 de lado e 10 de altura. */

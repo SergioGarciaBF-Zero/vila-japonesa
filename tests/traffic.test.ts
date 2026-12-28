@@ -142,12 +142,12 @@ function isAsphalt(roads: ReadonlySet<string>, col: number, row: number): boolea
 }
 
 /** Pontos da tela cobertos por um morador ou carro, com as mesmas contas do desenho. */
-function paintedPixels({ isCar, heading, col, row }: Walker): {
+function paintedPixels({ isCar, heading, col, row, yaw = 0 }: Walker): {
   readonly isCar: boolean;
   readonly pixels: ReadonlySet<string>;
 } {
   const ground = gridToWorld(col, row);
-  const car = isCar ? carImage(0, heading) : null;
+  const car = isCar ? carImage(0, heading, yaw) : null;
   const image = car ?? residentImage(0, 0, headingOf(heading));
   const left = Math.round(ground.x) - (car ? car.width / 2 : 3);
   const top = Math.round(ground.y) - (car ? 8 + car.originY : image.height);
@@ -208,8 +208,9 @@ describe('trânsito', () => {
         }
       }
     }
-    // Um morador tem mais de 40 pontos: no pior caso, só o cabelo passa na frente do carro.
-    expect(worst).toBeLessThanOrEqual(15);
+    // Um morador tem mais de 40 pontos: no pior caso, só o cabelo passa na frente do carro. Na
+    // diagonal, no meio de um retorno, o carro é um ponto mais largo.
+    expect(worst).toBeLessThanOrEqual(16);
   });
 
   it('em ruas simples movimentadas, os carros dobram as esquinas em vez de travar', () => {
@@ -235,6 +236,34 @@ describe('trânsito', () => {
     expect(last.size).toBeGreaterThan(5);
     expect(turns).toBeGreaterThan(150);
     expect(vanished).toBeLessThan(5);
+  });
+
+  it.each([
+    ['rua simples', roadsFrom('########')],
+    ['rua dupla', roadsFrom('########', '########')],
+  ])('%s: na ponta, o carro faz o retorno girando aos poucos', (_, roads) => {
+    const traffic = createTraffic(1_000_000, seededRandom(5));
+    let last = new Map<number, number>();
+    let turning = 0;
+    let worst = 0;
+    for (let i = 0; i < 2000; i++) {
+      traffic.step(roads, 24, 0.1);
+      const now = new Map<number, number>();
+      for (const { isCar, kind, heading, yaw = 0 } of traffic.walkers()) {
+        if (!isCar) continue;
+        if (yaw !== 0) turning++;
+        const angle = Math.atan2(heading.row, heading.col) + yaw;
+        now.set(kind, angle);
+        const before = last.get(kind);
+        if (before === undefined) continue;
+        const change = Math.atan2(Math.sin(angle - before), Math.cos(angle - before));
+        worst = Math.max(worst, Math.abs(change));
+      }
+      last = now;
+    }
+    expect(turning).toBeGreaterThan(50);
+    // Sozinho na rua dupla, o carro só muda de faixa pelo retorno: nunca dá meia-volta de uma vez.
+    expect(worst).toBeLessThanOrEqual(Math.PI / 2 + 1e-6);
   });
 
   it('os carros respeitam o sentido das ruas duplas', () => {

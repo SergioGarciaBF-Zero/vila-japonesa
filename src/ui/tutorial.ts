@@ -5,7 +5,7 @@ import { button, el } from './dom';
 
 const TEXT: Readonly<Record<TutorialStep, string>> = {
   house: 'Bem-vindo à sua ilha! Toque em Construir e escolha uma casa.',
-  road: 'Casas só rendem ao lado de uma rua. Em Construir, abra Ruas, escolha um tipo de rua e trace uma encostada na casa.',
+  road: 'Casas só rendem ao lado de um caminho. Em Construir, abra Caminhos, escolha um tipo de caminho e trace um encostado na casa.',
   collect: 'A casa já está rendendo. Quando a cédula aparecer em cima dela, toque para coletar.',
   business:
     'Quem mora aqui também trabalha! Em Construir, abra Empreendimentos e monte a sua primeira loja.',
@@ -13,13 +13,14 @@ const TEXT: Readonly<Record<TutorialStep, string>> = {
 
 /** Texto que troca enquanto o jogador já está fazendo o que o passo pede. */
 const PLACING_TEXT = 'Arraste até um bom lugar e toque em Confirmar.';
-const ROAD_DONE_TEXT = 'A rua ficou ótima! Toque em Concluir.';
-const ROAD_TEXT = 'Arraste pelo mapa para traçar a rua. Ela precisa encostar em um lado da casa.';
+const ROAD_DONE_TEXT = 'O caminho ficou ótimo! Toque em Concluir.';
+const ROAD_TEXT =
+  'Arraste pelo mapa para traçar o caminho. Ele precisa encostar em um lado da casa.';
 
 /** Os mesmos passos, para quem joga com controle. */
 const PAD_TEXT: Readonly<Record<TutorialStep, string>> = {
   house: 'Bem-vindo à sua ilha! Aperte Y, escolha uma casa com o direcional e aperte A.',
-  road: 'Casas só rendem ao lado de uma rua. Aperte Y, vá até Ruas com RB, escolha um tipo de rua, segure A e trace uma encostada na casa.',
+  road: 'Casas só rendem ao lado de um caminho. Aperte Y, vá até Caminhos com RB, escolha um tipo de caminho, segure A e trace um encostado na casa.',
   collect:
     'A casa já está rendendo. Quando a cédula aparecer em cima dela, leve o cursor até lá e aperte A.',
   business:
@@ -27,9 +28,9 @@ const PAD_TEXT: Readonly<Record<TutorialStep, string>> = {
 };
 
 const PAD_PLACING_TEXT = 'Mova o analógico direito até um bom lugar e aperte A para confirmar.';
-const PAD_ROAD_DONE_TEXT = 'A rua ficou ótima! Aperte B para concluir.';
+const PAD_ROAD_DONE_TEXT = 'O caminho ficou ótimo! Aperte B para concluir.';
 const PAD_ROAD_TEXT =
-  'Segure A e mova o analógico direito. A rua precisa encostar em um lado da casa.';
+  'Segure A e mova o analógico direito. O caminho precisa encostar em um lado da casa.';
 
 /** Balão de ajuda dos primeiros minutos. Some sozinho quando o tutorial acaba. */
 export function createTutorial(

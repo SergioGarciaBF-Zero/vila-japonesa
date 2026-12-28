@@ -20,9 +20,9 @@ import { buildXp, collectXp, gainXp, type LevelRewards } from './progression';
 import { canPay, pay } from './expansion';
 import { isLandmark } from './landmarks';
 import type { MissionDef } from './missions';
-import { getRoadType, type RoadType, type RoadTypes } from './road-types';
+import { fitsGround, getRoadType, type RoadType, type RoadTypes } from './road-types';
 import { currentCity, withCity, withStat, type GameState } from './state';
-import { terrainAt, type Terrains } from './terrains';
+import { fitsBiome, terrainAt, type Terrains } from './terrains';
 
 /** Dados do jogo de que as regras precisam. */
 export interface Rules {
@@ -80,7 +80,7 @@ export function purchaseProblem(
 /** Compra, começa a obra e ganha o XP. Devolve `null` se o lugar ou a compra for inválida. */
 export function buyBuilding(
   state: GameState,
-  { catalog, levels }: Rules,
+  { catalog, levels, terrains }: Rules,
   defId: string,
   tile: Tile,
   now: number,
@@ -89,7 +89,9 @@ export function buyBuilding(
   const def = getBuildingDef(catalog, defId);
   const city = currentCity(state);
   if (def.type === 'landmark') return null;
-  if (checkPlacement(city, catalog, areaFor(catalog, defId, tile, turn)) !== 'ok') return null;
+  const area = areaFor(catalog, defId, tile, turn);
+  if (checkPlacement(city, catalog, area) !== 'ok') return null;
+  if (!fitsBiome(city, terrains, def, area)) return null;
   if (purchaseProblem(state, catalog, def)) return null;
   const buildEndsAt = def.buildSeconds > 0 ? now + def.buildSeconds * 1000 : null;
   const paid = {
@@ -107,14 +109,18 @@ export function buyBuilding(
 
 export function relocateBuilding(
   state: GameState,
-  catalog: Catalog,
+  { catalog, terrains }: Rules,
   id: number,
   tile: Tile,
   now: number,
   turn?: number,
 ): GameState | null {
   const city = currentCity(state);
-  if (isLandmark(city, catalog, id)) return null;
+  const building = findBuilding(city, id);
+  if (!building || isLandmark(city, catalog, id)) return null;
+  const def = getBuildingDef(catalog, building.defId);
+  const area = areaFor(catalog, def.id, tile, turn ?? building.turn);
+  if (!fitsBiome(city, terrains, def, area)) return null;
   const moved = moveBuilding(city, catalog, id, tile, turn);
   return moved === city ? null : advanceState(withCity(state, moved), catalog, now);
 }
@@ -122,15 +128,16 @@ export function relocateBuilding(
 /** Gira 90 graus para a direita sem tirar o centro do lugar; `null` se não couber assim. */
 export function rotateBuilding(
   state: GameState,
-  catalog: Catalog,
+  rules: Rules,
   id: number,
   now: number,
 ): GameState | null {
+  const { catalog } = rules;
   const building = findBuilding(currentCity(state), id);
   if (!building) return null;
   const turn = (building.turn + 1) % TURNS;
   const tile = turnedTile(catalog, building.defId, building.tile, building.turn, turn);
-  return relocateBuilding(state, catalog, id, tile, now, turn);
+  return relocateBuilding(state, rules, id, tile, now, turn);
 }
 
 export function sellBuilding(
@@ -152,10 +159,7 @@ export function roadRefund({ cost }: RoadType): number {
   return Math.floor(cost * SELL_REFUND);
 }
 
-/**
- * Abre rua do tipo `type` até onde o dinheiro alcança. Onde já há rua de outro tipo, troca o
- * piso: é como vender a antiga e fazer a nova, então não conta como rua aberta nas missões.
- */
+/** Abre rua do tipo `type` nos tiles livres, até onde o dinheiro alcança. */
 export function buildRoads(
   state: GameState,
   rules: Rules,
@@ -170,20 +174,17 @@ export function buildRoads(
   const chosen = new Map<string, Tile>();
   for (const tile of tiles) {
     const key = tileKey(tile.col, tile.row);
-    if (chosen.has(key) || !canPave(city, catalog, tile, type.id)) continue;
+    if (chosen.has(key) || !canPave(city, catalog, tile)) continue;
     const ground = terrainAt(city, rules.terrains, tile)?.art.surface;
-    if (type.onlyOn !== null && ground !== type.onlyOn) continue;
-    const old = city.roads.get(key);
-    const price = type.cost - (old === undefined ? 0 : roadRefund(getRoadType(rules.roads, old)));
-    if (price > coins) break;
-    coins -= price;
+    if (!fitsGround(type, ground)) continue;
+    if (type.cost > coins) break;
+    coins -= type.cost;
     chosen.set(key, tile);
   }
   if (chosen.size === 0) return state;
   const paved = addRoads(city, catalog, [...chosen.values()], type.id);
-  const added = paved.roads.size - city.roads.size;
   const paid = withCity({ ...state, coins }, paved);
-  return advanceState(added > 0 ? withStat(paid, 'road', added) : paid, catalog, now);
+  return advanceState(withStat(paid, 'road', chosen.size), catalog, now);
 }
 
 export function sellRoad(

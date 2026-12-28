@@ -142,19 +142,6 @@ export const ICONS = {
     '.kYakkkaak.',
     '.kkk...kkk.',
   ),
-  chest: draw(
-    '...kkkkkkkkk...',
-    '..kooooooooOk..',
-    '.kooooooooOOOk.',
-    '.kYYYYkkkYYYak.',
-    '.koooOkykOOODk.',
-    'kkkkkkkykkkkkkk',
-    '.kYYYYkkkYYYak.',
-    '.kooooooOOOODk.',
-    '.kooooooOOOODk.',
-    '.kYYYYYYYYYaak.',
-    '..kkkkkkkkkkk..',
-  ),
   plus: draw(
     '....kkkkk....',
     '..kknnnNNkk..',
@@ -410,3 +397,15 @@ export const ICONS = {
 } as const;
 
 export type IconName = keyof typeof ICONS;
+
+/** Seta deitada no chão, apontando para baixo e para a direita; espelhada, serve aos 4 lados. */
+export const MOVE_ARROW = drawSymbols(
+  '.kk........',
+  'kyykk......',
+  'kyyyykk.kk.',
+  '.kkyyyykyk.',
+  '...kkyyyYk.',
+  '.....kyyYk.',
+  '..kkyyyYYk.',
+  '..kkkkkkkk.',
+);

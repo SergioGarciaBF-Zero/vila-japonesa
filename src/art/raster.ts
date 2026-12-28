@@ -43,6 +43,8 @@ export interface Part {
   readonly paint?: Painter;
   /** Chão do terreno: recebe sombras e não ganha contorno escuro. */
   readonly isGround?: boolean;
+  /** Letreiro: o que brilha nele fica aceso a noite toda, não só no horário das janelas. */
+  readonly isSign?: boolean;
 }
 
 /** A peça girada 90 graus para a direita: a luz e a visão continuam onde estavam. */
@@ -84,6 +86,8 @@ export interface Raster extends PixelImage {
   readonly originY: number;
   /** Só os pontos que brilham com a luz acesa, do mesmo tamanho da imagem. */
   readonly lights: Uint8Array;
+  /** Dos pontos que brilham, só os dos letreiros. */
+  readonly signs: Uint8Array;
 }
 
 /**
@@ -100,6 +104,7 @@ export function rasterize(parts: readonly Part[], widthA: number, widthB: number
   const height = originY + (widthA + widthB) / 2;
   const data = new Uint8Array(width * height);
   const lights = new Uint8Array(width * height);
+  const signs = new Uint8Array(width * height);
   const depth = new Float32Array(width * height).fill(-Infinity);
   const owner = new Int16Array(width * height).fill(-1);
   const casters = parts.filter((part) => !part.isGround).map(({ solid }) => solid);
@@ -132,6 +137,7 @@ export function rasterize(parts: readonly Part[], widthA: number, widthB: number
         const ramp = MATERIALS[paint.material ?? part.material];
         data[i] = paint.isClear ? 0 : colorIndex(paint.color ?? ramp[paint.tone ?? tone]);
         lights[i] = paint.glow ? colorIndex(paint.glow) : 0;
+        signs[i] = part.isSign ? (lights[i] ?? 0) : 0;
         depth[i] = span.exit;
         owner[i] = partIndex;
       }
@@ -145,7 +151,11 @@ export function rasterize(parts: readonly Part[], widthA: number, widthB: number
   }
 
   addOutline(data, lights, depth, owner, parts, width, height);
-  return cropTop({ width, height, data, lights, originY });
+  // O contorno apaga a luz; o letreiro acompanha.
+  signs.forEach((_, i) => {
+    if (!lights[i]) signs[i] = 0;
+  });
+  return cropTop({ width, height, data, lights, signs, originY });
 }
 
 function isShaded(point: Vec, casters: readonly Solid[]): boolean {
@@ -202,7 +212,7 @@ function addOutline(
 }
 
 function cropTop(raster: Raster): Raster {
-  const { width, height, data, lights, originY } = raster;
+  const { width, height, data, lights, signs, originY } = raster;
   let firstRow = 0;
   while (
     firstRow < height - 1 &&
@@ -215,6 +225,7 @@ function cropTop(raster: Raster): Raster {
     height: height - firstRow,
     data: data.slice(firstRow * width),
     lights: lights.slice(firstRow * width),
+    signs: signs.slice(firstRow * width),
     originY: originY - firstRow,
   };
 }

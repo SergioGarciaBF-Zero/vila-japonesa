@@ -1,4 +1,4 @@
-import { createDetail, detailVent, isAnimatedDetail } from './details';
+import { createDetail, detailLauncher, detailVent, isAnimatedDetail } from './details';
 import { noise } from './noise';
 import { TURNS, turnedFootprint } from '../iso/coords';
 import {
@@ -72,15 +72,25 @@ export function buildingVents(
   art: BuildingArt,
   footprint: readonly [number, number],
   turn = 0,
+  find = detailVent,
 ): { readonly x: number; readonly up: number }[] {
   const lot = lotOf(footprint);
   const roofTop = roofTopOf(art, lot);
   return art.details.flatMap((detail) => {
-    const vent = detailVent(detail, roofTop, lot);
+    const vent = find(detail, roofTop, lot);
     if (!vent) return [];
     const [[a, b, z], turned] = turnedPoint(vent, lot, turn);
     return [{ x: a - b + turned.depth, up: (turned.width + turned.depth - a - b) / 2 + z }];
   });
+}
+
+/** De onde saem os fogos de artifício, nas mesmas medidas da fumaça. */
+export function buildingLaunchers(
+  art: BuildingArt,
+  footprint: readonly [number, number],
+  turn = 0,
+): { readonly x: number; readonly up: number }[] {
+  return buildingVents(art, footprint, turn, detailLauncher);
 }
 
 /** Um ponto e a área depois dos giros. */
@@ -131,7 +141,21 @@ const GROUND_MATERIALS: Readonly<Record<Ground, MaterialName>> = {
   gravel: 'white',
   moss: 'pine',
   wild: 'green',
+  shade_meadow: 'green',
+  shade_forest: 'green',
+  shade_desert: 'sand',
+  shade_snow: 'white',
+  shade_water: 'blue',
 };
+
+/** Cor da sombra nos chãos que só desenham a sombra, a mesma dos objetos nativos. */
+const SHADE_COLORS = {
+  shade_meadow: 'green',
+  shade_forest: 'greenDark',
+  shade_desert: 'tan',
+  shade_snow: 'steel',
+  shade_water: 'blueDark',
+} as const;
 
 export function groundPart(ground: Ground, lot: Lot): Part {
   const inset = 1;
@@ -140,7 +164,10 @@ export function groundPart(ground: Ground, lot: Lot): Part {
     material: GROUND_MATERIALS[ground],
     isGround: true,
     paint: (p, normal, tone) => {
-      if (normal[2] === 0) return ground === 'wild' ? { isClear: true } : { tone: 2 };
+      const shade =
+        ground in SHADE_COLORS ? SHADE_COLORS[ground as keyof typeof SHADE_COLORS] : null;
+      if (normal[2] === 0) return shade || ground === 'wild' ? { isClear: true } : { tone: 2 };
+      if (shade) return tone === 0 ? { isClear: true } : { color: shade };
       const [a, b] = p;
       switch (ground) {
         case 'wild':
@@ -167,6 +194,9 @@ export function groundPart(ground: Ground, lot: Lot): Part {
           return { tone: darker(tone) };
         case 'water':
           return noise(a / 5, b / 2, 3) > 0.86 ? { color: 'white' } : { tone };
+        default:
+          // Os chãos só de sombra já saíram acima.
+          return null;
       }
     },
   };

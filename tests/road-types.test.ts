@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseRoadArt } from '../src/art/road-art';
 import rawRoads from '../src/data/roads.json';
-import { getRoadType, parseRoadTypes } from '../src/game/road-types';
+import { fitsGround, getRoadType, parseRoadTypes } from '../src/game/road-types';
 
 const parse = (raw: unknown) => parseRoadTypes(raw, parseRoadArt);
 const [first] = rawRoads;
@@ -33,15 +33,26 @@ describe('tipos de rua', () => {
   });
 
   it('só restringe o chão e o trânsito de quem pede', () => {
-    const special = parse(rawRoads).filter((type) => type.onlyOn !== null || type.isWalkOnly);
-    expect(special.map(({ id, onlyOn, isWalkOnly }) => [id, onlyOn, isWalkOnly])).toEqual([
-      ['lily', 'water', true],
+    const special = parse(rawRoads).filter(
+      (type) => type.onlyOn !== null || type.notOn !== null || type.isWalkOnly,
+    );
+    expect(
+      special.map(({ id, onlyOn, notOn, isWalkOnly }) => [id, onlyOn, notOn, isWalkOnly]),
+    ).toEqual([
+      ['lily', 'water', null, true],
+      ['pebbles', null, 'water', true],
     ]);
+  });
+
+  it('não faz o caminho de pedregulhos na água', () => {
+    const pebbles = getRoadType(parse(rawRoads), 'pebbles');
+    expect(fitsGround(pebbles, 'water')).toBe(false);
+    expect(fitsGround(pebbles, 'meadow')).toBe(true);
   });
 
   it('usa o primeiro tipo no lugar de um que saiu do jogo', () => {
     const types = parse(rawRoads);
-    expect(getRoadType(types, 'stone').name).toBe('Rua de pedra');
+    expect(getRoadType(types, 'stone').name).toBe('Caminho de pedra');
     expect(getRoadType(types, 'gone')).toBe(types[0]);
     expect(getRoadType(types, undefined)).toBe(types[0]);
   });

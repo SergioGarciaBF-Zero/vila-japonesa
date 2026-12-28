@@ -31,6 +31,12 @@ export function createDebugPanel(root: HTMLElement, game: Game): DebugPanel {
       },
     ],
     [
+      'Baú na vila',
+      () => {
+        game.spawnChest();
+      },
+    ],
+    [
       '+1min',
       () => {
         game.skipTime(HOUR / 60);

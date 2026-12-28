@@ -10,6 +10,8 @@ export interface RoadType {
   readonly art: RoadArt;
   /** Chão sobre o qual pode ser feito, como "water"; `null` vale em qualquer um. */
   readonly onlyOn: string | null;
+  /** Chão sobre o qual não pode ser feito; `null` não recusa nenhum. */
+  readonly notOn: string | null;
   /** Caminho só de pessoas: os carros não entram. */
   readonly isWalkOnly: boolean;
 }
@@ -47,10 +49,12 @@ export function parseRoadTypes(raw: unknown, parseArt: RoadArtParser): RoadTypes
       return 1;
     };
     const onlyOn = source['onlyOn'] === undefined ? null : text('onlyOn', /\S/, 'um chão');
+    const notOn = source['notOn'] === undefined ? null : text('notOn', /\S/, 'um chão');
     const walkOnly = source['walkOnly'] ?? false;
     if (typeof walkOnly !== 'boolean') report('walkOnly', 'true ou false');
     return {
       onlyOn,
+      notOn,
       isWalkOnly: walkOnly === true,
       id: text('id', /^[a-z][a-z0-9_]*$/, 'um texto em minúsculas, como "dirt"'),
       name: text('name', /\S/, 'um texto não vazio'),
@@ -66,6 +70,16 @@ export function parseRoadTypes(raw: unknown, parseArt: RoadArtParser): RoadTypes
     throw new Error(`Problemas em roads.json:\n- ${problems.join('\n- ')}`);
   }
   return [first, ...rest];
+}
+
+/** Diz se o tipo aceita o chão, como "water". */
+export function fitsGround({ onlyOn, notOn }: RoadType, ground: string | undefined): boolean {
+  return (onlyOn === null || ground === onlyOn) && (notOn === null || ground !== notOn);
+}
+
+/** Os ids dos caminhos que boiam na água, sem deck por baixo. */
+export function floatingIds(types: RoadTypes): ReadonlySet<string> {
+  return new Set(types.filter((type) => type.onlyOn === 'water').map((type) => type.id));
 }
 
 /** Os ids dos caminhos por onde os carros não passam. */

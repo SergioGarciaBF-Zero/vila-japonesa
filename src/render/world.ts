@@ -1,15 +1,18 @@
+import type { PixelImage } from '../art/raster';
 import { tintAt } from '../art/daylight';
-import { ICONS } from '../art/icons';
+import { ICONS, MOVE_ARROW } from '../art/icons';
 import { PALETTE, type ColorName } from '../art/palette';
 import { outlineOf, toCanvas, type BuildingSprite, type SpriteStore } from '../art/sprites';
 import type { Look } from '../art/looks';
 import { OUTLINE_MARGIN } from '../art/outline';
-import { checkerTile, outlineTile, plotDiamond } from '../art/terrain';
+import { checkerTile, outlineTile, paintTile, plotDiamond } from '../art/terrain';
 import { CHUNK_SIZE } from '../core/config';
-import type { City } from '../game/city';
+import { isLand, type City } from '../game/city';
 import type { BuildingStatus } from '../game/production';
 import { visibleWorld, worldOrigin, type Camera, type ViewSize } from '../iso/camera';
 import {
+  tileKey,
+  parseTileKey,
   gridToWorld,
   TILE_HEIGHT,
   TILE_WIDTH,
@@ -17,15 +20,21 @@ import {
   type Point,
   type Tile,
 } from '../iso/coords';
-import { walkOnlyIds, type RoadTypes } from '../game/road-types';
+import { floatingIds, type RoadTypes } from '../game/road-types';
 import type { Terrains } from '../game/terrains';
 import { puff } from './effects';
+import { isBehind, slotFor } from '../iso/sorting';
+import { areaDistance } from '../game/bonus';
+import { chestFrames } from '../art/chest';
+import { fireworkSparks } from '../art/fireworks';
 import { createGroundLayer, shoreOffset } from './ground';
 import { createNightLights } from './night';
 import type { WalkerSprite } from './walkers';
 import { createWilds, depthOf } from './wilds';
 
 export interface SceneBuilding {
+  /** Vegetação da água: boia, sem deck por baixo. */
+  readonly isFloating?: boolean;
   readonly id: number;
   readonly defId: string;
   readonly area: Area;
@@ -42,14 +51,6 @@ type DrawImage = (image: HTMLCanvasElement, worldX: number, worldY: number) => v
 /** Camada extra que sabe se desenhar no mundo. */
 export type Layer = (drawImage: DrawImage) => void;
 
-/** Diz se a construção fica na frente de quem está em um tile de rua, e não ao lado. */
-function isInFront({ col, row, cols, rows }: Area, tile: Tile): boolean {
-  if (col <= tile.col && row <= tile.row) return false;
-  // Faixa vertical da tela que a construção ocupa, com folga para a largura de um carro.
-  const across = tile.col - tile.row;
-  return across > col - row - rows - 1 && across < col + cols - row + 1;
-}
-
 export interface WorldScene {
   readonly camera: Camera;
   readonly view: ViewSize;
@@ -60,6 +61,8 @@ export interface WorldScene {
   /** Construção debaixo do mouse: ela ganha um contorno, como a selecionada. */
   readonly hoverId: number | null;
   readonly selectedId: number | null;
+  /** Decorações que precisam aparecer: o que estiver na frente delas fica meio transparente. */
+  readonly revealIds: readonly number[];
   readonly preview: {
     /** Sem o quadriculado da prévia, e com contorno. */
     readonly isSolid: boolean;
@@ -67,6 +70,10 @@ export interface WorldScene {
     readonly look: Look;
     readonly area: Area;
     readonly isValid: boolean;
+    /** Alcance do bônus da decoração, em tiles; `null` se não dá bônus. */
+    readonly radius: number | null;
+    /** Diz se o chão do tile serve para o que está na mão; a vegetação pede o bioma dela. */
+    readonly fitsTile: (tile: Tile) => boolean;
   } | null;
   /** Tile com um baú para abrir. */
   readonly chest: Tile | null;
@@ -79,6 +86,8 @@ export interface WorldScene {
   readonly walkers: readonly WalkerSprite[];
   /** Construções apagadas, para ver as ruas. */
   readonly isRoadView: boolean;
+  /** Uma construção está na mão: as outras ficam meio transparentes. */
+  readonly isMoving: boolean;
   /** Hora na cidade, de 0 a 24: dá a cor da luz. */
   readonly hour: number;
   /** Efeitos por cima de tudo. */
@@ -96,6 +105,36 @@ export interface WorldRenderer {
   isOverChest(chest: Tile, world: Point, margin: number): boolean;
   /** Diz se o ponto do mundo cai sobre o desenho de uma construção na área dada. */
   isOverBuilding(defId: string, look: Look, area: Area, world: Point): boolean;
+}
+
+/** Espelha uma imagem na horizontal, na vertical ou nas duas. */
+function flipImage({ width, height, data }: PixelImage, isMirrored: boolean, isUp: boolean) {
+  const flipped = data.map((_, i) => {
+    const x = i % width;
+    const y = Math.floor(i / width);
+    const from = (isUp ? height - 1 - y : y) * width + (isMirrored ? width - 1 - x : x);
+    return data[from] ?? 0;
+  });
+  return { width, height, data: flipped };
+}
+
+const reds = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+/** O mesmo desenho coberto de vermelho, sem sair da silhueta. */
+function reddened(image: HTMLCanvasElement): HTMLCanvasElement {
+  const known = reds.get(image);
+  if (known) return known;
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Não foi possível pintar a prévia.');
+  context.drawImage(image, 0, 0);
+  context.globalCompositeOperation = 'source-atop';
+  context.globalAlpha = 0.65;
+  context.fillStyle = PALETTE.red;
+  context.fillRect(0, 0, image.width, image.height);
+  reds.set(image, canvas);
+  return canvas;
 }
 
 /** Canto superior esquerdo do sprite, em pixels do mundo. */
@@ -127,6 +166,10 @@ const MAX_SPRITE_HEIGHT = 200;
 
 /** Opacidade das construções na visão das ruas. */
 const FADED = 0.45;
+/** Opacidade do que está na frente de uma decoração escolhida. */
+const SEE_THROUGH = 0.3;
+/** Passo das animações de fundo, o mesmo do relógio em `main.ts`. */
+const FRAMES_PER_SECOND = 10;
 
 export function createWorldRenderer(
   sprites: SpriteStore,
@@ -138,14 +181,26 @@ export function createWorldRenderer(
   onPending: () => void,
 ): WorldRenderer {
   const ground = createGroundLayer(roadTypes, terrains);
-  const wilds = createWilds(terrains, walkOnlyIds(roadTypes));
+  const wilds = createWilds(terrains, floatingIds(roadTypes));
   const hoverSprite = toCanvas(outlineTile('white'));
   const validTile = toCanvas(checkerTile('greenDark'));
   const invalidTile = toCanvas(checkerTile('red'));
   const noRoadIcon = toCanvas(ICONS.noRoad);
   const noPeopleIcon = toCanvas(ICONS.noPeople);
   const bubble = toCanvas(ICONS.cashBubble);
-  const chestImage = toCanvas(ICONS.chest);
+  const chestImages = chestFrames().map(toCanvas);
+  const reachTile = toCanvas(paintTile(() => 'skyLight'));
+  const reachEdge = toCanvas(outlineTile('white'));
+  /** Na ordem dos lados: baixo à direita, baixo à esquerda, alto à direita e alto à esquerda. */
+  const arrowImages = (
+    [
+      [false, false],
+      [true, false],
+      [false, true],
+      [true, true],
+    ] as const
+  ).map(([isMirrored, isUp]) => toCanvas(flipImage(MOVE_ARROW, isMirrored, isUp)));
+  const chestSize = chestImages[0] ?? document.createElement('canvas');
   const plusIcon = toCanvas(ICONS.plus);
   // Imagens grandes e pouco usadas: criadas só na primeira compra de terreno.
   let landImages: { option: HTMLCanvasElement; selected: HTMLCanvasElement } | null = null;
@@ -176,13 +231,19 @@ export function createWorldRenderer(
   /** O mesmo, só com árvores, pedras e plantas, que quase nunca mudam. */
   let wildsBetween: Between = new Map();
   let lastWilds: readonly WalkerSprite[] | null = null;
+  /** Construções na frente de quem precisou ser desenhado depois delas. */
+  const covering = new WeakMap<WalkerSprite, readonly number[]>();
   const placeBetween = (
     sprites: readonly WalkerSprite[],
     buildings: readonly SceneBuilding[],
   ): Map<number, WalkerSprite[]> => {
+    const areas = buildings.map(({ area }) => area);
     const result = new Map<number, WalkerSprite[]>();
     for (const sprite of sprites) {
-      const next = buildings.findIndex(({ area }) => isInFront(area, sprite.tile));
+      const slot = slotFor(areas, sprite.tile);
+      // A chave -1 é a de quem vai por cima de todas.
+      const next = slot.before < areas.length ? slot.before : -1;
+      covering.set(sprite, slot.covering);
       const list = result.get(next);
       if (list) list.push(sprite);
       else result.set(next, [sprite]);
@@ -230,8 +291,9 @@ export function createWorldRenderer(
   );
 
   const chestPosition = ({ col, row }: Tile): Point => {
-    const center = gridToWorld(col + 0.5, row + 0.5);
-    return { x: center.x - Math.ceil(chestImage.width / 2), y: center.y - chestImage.height + 4 };
+    // A base da imagem é o vértice da frente do tile.
+    const front = gridToWorld(col + 1, row + 1);
+    return { x: front.x - chestSize.width / 2, y: front.y - chestSize.height };
   };
 
   const bubblePosition = (building: SceneBuilding): Point => {
@@ -269,8 +331,8 @@ export function createWorldRenderer(
       return (
         world.x >= x - margin &&
         world.y >= y - margin &&
-        world.x < x + chestImage.width + margin &&
-        world.y < y + chestImage.height + margin
+        world.x < x + chestSize.width + margin &&
+        world.y < y + chestSize.height + margin
       );
     },
 
@@ -311,6 +373,68 @@ export function createWorldRenderer(
 
       const fillWorld = (x: number, y: number, width: number, height: number): void => {
         context.fillRect(origin.x + x * zoom, origin.y + y * zoom, width * zoom, height * zoom);
+      };
+      /** Os tiles que o bônus alcança, com contorno nos mais distantes. */
+      const drawReach = (land: City, area: Area, radius: number): void => {
+        for (let row = area.row - radius; row < area.row + area.rows + radius; row++) {
+          for (let col = area.col - radius; col < area.col + area.cols + radius; col++) {
+            const distance = areaDistance(area, { col, row, cols: 1, rows: 1 });
+            if (distance === 0 || !isLand(land, { col, row })) continue;
+            context.globalAlpha = 0.35;
+            drawTile(reachTile, col, row);
+            if (distance === radius) {
+              context.globalAlpha = 0.9;
+              drawTile(reachEdge, col, row);
+            }
+          }
+        }
+        context.globalAlpha = 1;
+      };
+      /** Malha dos tiles livres, onde dá para pôr o que está na mão. */
+      const drawFreeTiles = (
+        land: City,
+        placed: readonly SceneBuilding[],
+        isChunkInView: (position: Point) => boolean,
+        fitsTile: (tile: Tile) => boolean,
+      ): void => {
+        const taken = new Set(land.roads.keys());
+        for (const { area } of placed) {
+          for (let row = area.row; row < area.row + area.rows; row++) {
+            for (let col = area.col; col < area.col + area.cols; col++) {
+              taken.add(tileKey(col, row));
+            }
+          }
+        }
+        context.globalAlpha = 0.55;
+        for (const key of land.chunks.keys()) {
+          const chunk = parseTileKey(key);
+          const first = { col: chunk.col * CHUNK_SIZE, row: chunk.row * CHUNK_SIZE };
+          const top = gridToWorld(first.col, first.row);
+          if (!isChunkInView({ x: top.x - (CHUNK_SIZE * TILE_WIDTH) / 2, y: top.y })) continue;
+          for (let row = first.row; row < first.row + CHUNK_SIZE; row++) {
+            for (let col = first.col; col < first.col + CHUNK_SIZE; col++) {
+              if (taken.has(tileKey(col, row)) || !fitsTile({ col, row })) continue;
+              drawTile(hoverSprite, col, row);
+            }
+          }
+        }
+        context.globalAlpha = 1;
+      };
+      /** Quatro setas que vão e voltam, uma de cada lado do que está sendo movido. */
+      const drawArrows = ({ col, row, cols, rows }: Area): void => {
+        const gap = 0.8 + ([0, 1, 2, 1][Math.floor(scene.frame / 2) % 4] ?? 0) * 0.18;
+        const spots = [
+          [col + cols + gap, row + rows / 2],
+          [col + cols / 2, row + rows + gap],
+          [col + cols / 2, row - gap],
+          [col - gap, row + rows / 2],
+        ] as const;
+        spots.forEach(([atCol, atRow], i) => {
+          const image = arrowImages[i];
+          if (!image) return;
+          const { x, y } = gridToWorld(atCol, atRow);
+          drawImage(image, x - (image.width >> 1), y - (image.height >> 1));
+        });
       };
       const drawProgress = (centerX: number, y: number, progress: number): void => {
         context.fillStyle = PALETTE.ink;
@@ -377,6 +501,7 @@ export function createWorldRenderer(
         }
       }
       if (hoverTile) drawTile(hoverSprite, hoverTile.col, hoverTile.row);
+      if (preview) drawFreeTiles(city, buildings, isChunkInView, preview.fitsTile);
 
       // Cada um é desenhado logo antes da primeira construção que está na frente dele.
       const isNewLayout = buildings !== lastBuildings || objects !== lastWilds;
@@ -395,12 +520,89 @@ export function createWorldRenderer(
         lastBuildings = buildings;
         lastWilds = objects;
       }
+      /** O que já foi desenhado de cada construção, para repintar um pedaço. */
+      const drawn: { image: HTMLCanvasElement; x: number; y: number; area: Area }[] = [];
       const drawPassersBy = (next: number): void => {
-        for (const { image, x, y } of passersBy.get(next) ?? []) drawImage(image, x, y);
+        for (const passer of passersBy.get(next) ?? []) {
+          drawSeeThrough({ ...passer.tile, cols: 1, rows: 1 }, passer, () => {
+            drawImage(passer.image, passer.x, passer.y);
+          });
+          for (const index of covering.get(passer) ?? []) {
+            const front = drawn[index];
+            if (front) {
+              drawSeeThrough(front.area, front, () => {
+                redrawOver(front, passer);
+              });
+            }
+          }
+        }
+      };
+      /** Repinta só o trecho de uma construção que cai sobre quem passa. */
+      const redrawOver = (
+        { image, x, y }: { image: HTMLCanvasElement; x: number; y: number },
+        passer: WalkerSprite,
+      ): void => {
+        const left = Math.max(x, passer.x);
+        const top = Math.max(y, passer.y);
+        const width = Math.min(x + image.width, passer.x + passer.image.width) - left;
+        const height = Math.min(y + image.height, passer.y + passer.image.height) - top;
+        if (width <= 0 || height <= 0) return;
+        context.drawImage(
+          image,
+          left - x,
+          top - y,
+          width,
+          height,
+          origin.x + left * zoom,
+          origin.y + top * zoom,
+          width * zoom,
+          height * zoom,
+        );
       };
 
-      if (scene.isRoadView) {
-        for (const { image, x, y } of scene.walkers) drawImage(image, x, y);
+      // Onde está na tela cada decoração que precisa aparecer.
+      const revealed = buildings
+        .filter(({ id }) => scene.revealIds.includes(id))
+        .map((building) => {
+          const sprite = spriteOf(building);
+          return {
+            area: building.area,
+            ...spritePosition(sprite, building.area),
+            image: sprite.image,
+          };
+        });
+      /** Desenha meio transparente o que está na frente de uma delas e a cobre. */
+      const drawSeeThrough = (
+        area: Area,
+        { image, x, y }: { image: HTMLCanvasElement; x: number; y: number },
+        draw: () => void,
+      ): void => {
+        const hides = revealed.some(
+          (item) =>
+            isBehind(item.area, area) &&
+            x < item.x + item.image.width &&
+            item.x < x + image.width &&
+            y < item.y + item.image.height &&
+            item.y < y + image.height,
+        );
+        if (!hides) {
+          draw();
+          return;
+        }
+        const alpha = context.globalAlpha;
+        context.globalAlpha = SEE_THROUGH;
+        draw();
+        context.globalAlpha = alpha;
+      };
+
+      // Na visão dos caminhos e ao mover, as construções ficam meio transparentes.
+      const isFaded = scene.isRoadView || scene.isMoving;
+      if (isFaded) {
+        // Ao mover, a vegetação continua à vista; na visão dos caminhos, só quem anda neles.
+        const behind = scene.isRoadView
+          ? scene.walkers
+          : [...objects, ...scene.walkers].sort((one, other) => depthOf(one) - depthOf(other));
+        for (const { image, x, y } of behind) drawImage(image, x, y);
         const left = Math.floor(min.x);
         const top = Math.floor(min.y);
         const width = Math.ceil(max.x) - left;
@@ -410,7 +612,7 @@ export function createWorldRenderer(
         context.globalAlpha = 1;
       }
       const outlined: { image: HTMLCanvasElement; x: number; y: number }[] = [];
-      (scene.isRoadView ? [] : buildings).forEach((building, index) => {
+      (isFaded ? [] : buildings).forEach((building, index) => {
         drawPassersBy(index);
         const { id, area } = building;
         const sprite = spriteOf(building);
@@ -418,7 +620,11 @@ export function createWorldRenderer(
         const phase = (Math.floor(scene.frame / 3) + id) % sprite.frames.length;
         const image = sprite.frames[phase] ?? sprite.image;
         const bottom = y + sprite.height;
-        drawImage(image, x, bottom - image.height);
+        const top = bottom - image.height;
+        drawSeeThrough(area, { image, x, y: top }, () => {
+          drawImage(image, x, top);
+        });
+        drawn[index] = { image, x, y: top, area };
         if (id === selectedId || id === hoverId) {
           outlined.push({ image, x, y: bottom - image.height });
         }
@@ -432,7 +638,7 @@ export function createWorldRenderer(
           drawSmoke(drawImage, right.x - 10, right.y, scene.frame + id * 5 + 9, 'cream');
         }
       });
-      if (!scene.isRoadView) drawPassersBy(-1);
+      if (!isFaded) drawPassersBy(-1);
       // Por cima de todas: a volta aparece inteira mesmo com um vizinho na frente.
       for (const { image, x, y } of outlined) {
         drawImage(outlineOf(image), x - OUTLINE_MARGIN, y - OUTLINE_MARGIN);
@@ -441,18 +647,45 @@ export function createWorldRenderer(
       // A luz do dia tinge só o mapa: balões, avisos e a prévia continuam bem visíveis.
       const tint = tintAt(scene.hour);
       if (tint.some((part) => part < 255)) {
-        context.globalCompositeOperation = 'multiply';
-        context.fillStyle = `rgb(${tint.join(' ')})`;
-        context.fillRect(0, 0, view.width, view.height);
-        context.globalCompositeOperation = 'source-over';
-        if (scene.isRoadView) context.globalAlpha = FADED;
-        nightLights.draw(drawImage, buildings, scene.hour, { min, max });
+        const strength = isFaded ? FADED : 1;
+        nightLights.draw(
+          context,
+          drawImage,
+          buildings,
+          scene.hour,
+          { min, max },
+          tint,
+          strength,
+          scene.frame,
+        );
+      }
+
+      // Os fogos brilham por conta própria: são desenhados depois da luz do dia.
+      for (const building of isFaded ? [] : buildings) {
+        if (building.status === 'building') continue;
+        const sprite = spriteOf(building);
+        if (sprite.launchers.length === 0) continue;
+        const { x, y } = spritePosition(sprite, building.area);
+        for (const launcher of sprite.launchers) {
+          const sparks = fireworkSparks(scene.frame / FRAMES_PER_SECOND, building.id);
+          for (const spark of sparks) {
+            context.globalAlpha = spark.alpha;
+            context.fillStyle = PALETTE[spark.color];
+            fillWorld(
+              Math.round(x + launcher.x + spark.x),
+              Math.round(y + sprite.height - launcher.up - spark.up),
+              spark.size,
+              spark.size,
+            );
+          }
+        }
         context.globalAlpha = 1;
       }
 
       for (const building of buildings) {
         const { id, area, status } = building;
-        // Na visão das ruas, só interessa saber a quem falta rua.
+        // Ao mover, nada de avisos; na visão dos caminhos, só a quem falta um.
+        if (scene.isMoving) break;
         if (scene.isRoadView && status !== 'no-road') continue;
         if (status === 'ready') {
           const { x, y } = bubblePosition(building);
@@ -476,13 +709,15 @@ export function createWorldRenderer(
 
       if (scene.chest) {
         const { x, y } = chestPosition(scene.chest);
-        drawImage(chestImage, x, y);
+        const image = chestImages[Math.floor(scene.frame / 3) % chestImages.length];
+        if (image) drawImage(image, x, y);
       }
 
       scene.effects(drawImage);
 
       if (preview) {
-        const { area, isValid } = preview;
+        const { area, isValid, radius } = preview;
+        if (radius !== null) drawReach(city, area, radius);
         for (let row = area.row; row < area.row + area.rows; row++) {
           for (let col = area.col; col < area.col + area.cols; col++) {
             drawTile(isValid ? validTile : invalidTile, col, row);
@@ -495,8 +730,10 @@ export function createWorldRenderer(
           const phase = Math.floor(scene.frame / 3) % sprite.frames.length;
           const image = sprite.frames[phase] ?? sprite.image;
           const top = y + sprite.height - image.height;
-          drawImage(image, x, top);
+          // Onde não dá para pôr, ela fica vermelha.
+          drawImage(isValid ? image : reddened(image), x, top);
           drawImage(outlineOf(image), x - OUTLINE_MARGIN, top - OUTLINE_MARGIN);
+          if (scene.isMoving) drawArrows(area);
           return;
         }
         drawImage(sprite.ghost, x, y);

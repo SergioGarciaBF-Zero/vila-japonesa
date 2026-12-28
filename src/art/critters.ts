@@ -79,8 +79,42 @@ export function residentImage(
 const CAR_COLORS: readonly MaterialName[] = ['red', 'blue', 'yellow', 'green', 'purple'];
 export const CAR_KINDS = CAR_COLORS.length;
 
-/** Carro no centro de um tile, virado para `heading`: faróis na frente e lanternas atrás. */
-export function carImage(kind: number, heading: Step): Raster {
+/** A peça girada `yaw` radianos em torno do centro do tile, de `a` para `b`. */
+function spin({ solid, material, paint }: Part, yaw: number): Part {
+  const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
+  const turn = ([a, b, z]: Vec, by: number, center: number): Vec => [
+    center + (a - center) * cos - (b - center) * sin * by,
+    center + (a - center) * sin * by + (b - center) * cos,
+    z,
+  ];
+  const { min, max } = solid;
+  const corners = [min[0], max[0]].flatMap((a) =>
+    [min[1], max[1]].map((b) => turn([a, b, 0], 1, 8)),
+  );
+  const across = corners.map(([a]) => a);
+  const down = corners.map(([, b]) => b);
+  return {
+    material,
+    solid: {
+      min: [Math.min(...across), Math.min(...down), min[2]],
+      max: [Math.max(...across), Math.max(...down), max[2]],
+      span(origin, direction) {
+        const span = solid.span(turn(origin, -1, 8), turn(direction, -1, 0));
+        return span && { ...span, normal: turn(span.normal, 1, 0) };
+      },
+    },
+    // A pintura continua medida no carro sem girar.
+    ...(paint && {
+      paint: (p, normal, tone) => paint(turn(p, -1, 8), turn(normal, -1, 0), tone),
+    }),
+  };
+}
+
+/**
+ * Carro no centro de um tile, virado para `heading` e mais `yaw` radianos: faróis na frente e
+ * lanternas atrás.
+ */
+export function carImage(kind: number, heading: Step, yaw = 0): Raster {
   const color = CAR_COLORS[kind % CAR_COLORS.length] ?? 'red';
   const isAlongA = heading.col !== 0;
   const sign = signOf(heading);
@@ -116,7 +150,7 @@ export function carImage(kind: number, heading: Step): Raster {
       normal[2] < 0.5 && p[2] < 4.3 ? { color: tone < 2 ? 'skyLight' : 'blue' } : { tone },
     ),
   ];
-  return rasterize(parts, 16, 16);
+  return rasterize(yaw === 0 ? parts : parts.map((part) => spin(part, yaw)), 16, 16);
 }
 
 /** Nuvenzinha de fumaça ou poeira, em quatro tamanhos. */

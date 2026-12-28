@@ -1,7 +1,7 @@
 [
   {
     "id": "asphalt",
-    "name": "Rua de asfalto",
+    "name": "Caminho de asfalto",
     "level": 1,
     "cost": 10,
     "art": {
@@ -15,31 +15,35 @@
   },
   {
     "id": "dirt",
-    "name": "Rua de terra",
+    "name": "Caminho de terra",
     "level": 1,
     "cost": 10,
     "art": {
       "surface": "worn",
       "base": "woodLight",
       "detail": "wood",
-      "walk": "tan"
+      "walk": "tan",
+      "lines": true,
+      "divider": "grass"
     }
   },
   {
     "id": "sand",
-    "name": "Rua de areia",
+    "name": "Caminho de areia",
     "level": 1,
     "cost": 10,
     "art": {
       "surface": "worn",
       "base": "creamLight",
       "detail": "tan",
-      "walk": "cream"
+      "walk": "cream",
+      "lines": true,
+      "divider": "gravel"
     }
   },
   {
     "id": "stone",
-    "name": "Rua de pedra",
+    "name": "Caminho de pedra",
     "level": 1,
     "cost": 10,
     "art": {
@@ -47,24 +51,43 @@
       "base": "steel",
       "detail": "slate",
       "walk": "cream",
-      "border": "tan"
+      "border": "tan",
+      "lines": true,
+      "divider": "kerb"
+    }
+  },
+  {
+    "id": "flagstone",
+    "name": "Caminho de lajes",
+    "level": 1,
+    "cost": 10,
+    "art": {
+      "surface": "flagstones",
+      "base": "steel",
+      "detail": "slate",
+      "walk": "cream",
+      "border": "tan",
+      "lines": true,
+      "divider": "stones"
     }
   },
   {
     "id": "snow",
-    "name": "Rua de neve",
+    "name": "Caminho de neve",
     "level": 1,
     "cost": 10,
     "art": {
       "surface": "worn",
       "base": "mist",
       "detail": "steel",
-      "walk": "white"
+      "walk": "white",
+      "lines": true,
+      "divider": "snowbank"
     }
   },
   {
     "id": "wood",
-    "name": "Rua de madeira",
+    "name": "Caminho de madeira",
     "level": 1,
     "cost": 10,
     "art": {
@@ -72,7 +95,9 @@
       "base": "woodLight",
       "detail": "wood",
       "walk": "tan",
-      "border": "woodDark"
+      "border": "woodDark",
+      "lines": true,
+      "divider": "beam"
     }
   },
   {
@@ -87,6 +112,20 @@
       "base": "green",
       "detail": "greenDark",
       "walk": "greenLight"
+    }
+  },
+  {
+    "id": "pebbles",
+    "name": "Caminho de pedregulhos",
+    "level": 1,
+    "cost": 10,
+    "notOn": "water",
+    "walkOnly": true,
+    "art": {
+      "surface": "pebbles",
+      "base": "steel",
+      "detail": "slate",
+      "walk": "mist"
     }
   }
 ]

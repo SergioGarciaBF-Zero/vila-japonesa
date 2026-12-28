@@ -33,7 +33,7 @@ export function tintAt(hour: number): Tint {
   return [mix(0), mix(1), mix(2)];
 }
 
-/** Postes e faróis: do fim da tarde ao nascer do sol. */
+/** Postes, faróis e letreiros: do fim da tarde ao nascer do sol. */
 export function areLampsLit(hour: number): boolean {
   return hour >= 17.8 || hour < 5.6;
 }

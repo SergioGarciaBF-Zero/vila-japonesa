@@ -126,6 +126,78 @@ function lilyColor(
   return null;
 }
 
+/** Pedras de um tile, sem se tocar: [coluna, linha, raio]. */
+const PEBBLES = [
+  [4.4, 4.2, 2.9],
+  [10.2, 3.4, 2],
+  [8.2, 7.9, 2.4],
+  [12.9, 7, 2.6],
+  [3.6, 10, 2.1],
+  [7.6, 12.4, 2.8],
+  [12.4, 12, 1.9],
+  [13.4, 2.4, 1.4],
+  [2.2, 14, 1.5],
+  [13.6, 14.5, 1.3],
+  [1.6, 6.8, 1.2],
+  [7.2, 1.8, 1.3],
+  [11.4, 9.9, 0.9],
+  [4.8, 14.2, 1],
+] as const;
+
+/** Ponto de um caminho de pedregulhos, ou `null` entre as pedras, onde o chão aparece. */
+function pebbleColor(
+  art: RoadArt,
+  a: number,
+  b: number,
+  sides: number,
+  { col, row }: RoadPlace,
+): ColorName | null {
+  // Cada tile vira e espelha o mesmo conjunto de um jeito, para o caminho não se repetir.
+  const turn = Math.floor(noise(col % ROAD_REPEAT, row % ROAD_REPEAT, 71) * 8);
+  for (const [i, [u, v, radius]] of PEBBLES.entries()) {
+    const [x, y] = turn & 4 ? [v, u] : [u, v];
+    const ca = turn & 1 ? 16 - x : x;
+    const cb = turn & 2 ? 16 - y : y;
+    // Nas beiras sem continuação, só ficam as pedras mais para dentro.
+    if (edgeDistance(ca, cb, sides) < radius + 0.8) continue;
+    const [da, db] = [a - ca, b - cb];
+    const distance = Math.hypot(da, db);
+    if (distance >= radius) continue;
+    if (distance > radius - 0.9 && da + db > 0) return art.detail;
+    if (da + db < -radius * 0.45) return art.walk;
+    return noise(i, turn, 72) > 0.7 ? 'tan' : art.base;
+  }
+  return null;
+}
+
+/** Lado de cada casa em que cai uma pedra do calçamento; o desenho se repete em 10 casas. */
+const COBBLE = (ROAD_REPEAT * 16) / 10;
+
+/** Pedras irregulares encaixadas: cada ponto é da pedra com o centro mais perto. */
+function flagstoneColor(art: RoadArt, a: number, b: number): ColorName {
+  const [col, row] = [Math.floor(a / COBBLE), Math.floor(b / COBBLE)];
+  let [first, second] = [Infinity, Infinity];
+  let [da, db, tone] = [0, 0, 0];
+  for (let i = col - 1; i <= col + 1; i++) {
+    for (let j = row - 1; j <= row + 1; j++) {
+      const [u, v] = [(i + 10) % 10, (j + 10) % 10];
+      const ca = (i + 0.15 + noise(u, v, 85) * 0.7) * COBBLE;
+      const cb = (j + 0.15 + noise(u, v, 86) * 0.7) * COBBLE;
+      const distance = Math.hypot(a - ca, b - cb);
+      if (distance < first) {
+        [second, first] = [first, distance];
+        [da, db, tone] = [a - ca, b - cb, noise(u, v, 87)];
+      } else if (distance < second) second = distance;
+    }
+  }
+  const edge = second - first;
+  // Junta entre as pedras; dentro delas, luz em cima e sombra embaixo.
+  if (edge < 0.9) return art.detail;
+  if (edge < 2.2 && da + db < -1) return 'mist';
+  if (tone > 0.78) return 'mist';
+  return art.base;
+}
+
 /** Se a rua segue na direção das colunas, contando os lados em que ela continua. */
 function runsAlongA(sides: number): boolean {
   const count = (bit: number): number => (sides & bit ? 1 : 0);
@@ -143,6 +215,7 @@ function surfaceColor(
   switch (art.surface) {
     case 'smooth':
     case 'lilies':
+    case 'pebbles':
       return art.base;
     case 'worn':
       // As marcas das rodas acompanham a calçada, então também fazem as curvas.
@@ -153,6 +226,8 @@ function surfaceColor(
       if (b % 4 < 1 || (a + shift) % 4 < 1) return art.detail;
       return noise(Math.floor((a + shift) / 4), Math.floor(b / 4), 33) > 0.7 ? 'mist' : art.base;
     }
+    case 'flagstones':
+      return flagstoneColor(art, a, b);
     case 'planks': {
       // `along` segue a rua e `across` a atravessa, no sentido do comprimento das tábuas.
       const [along, across] = isAlongA ? [a, b] : [b, a];
@@ -161,6 +236,77 @@ function surfaceColor(
       // Cada tábua tem o seu tom, por inteiro.
       return noise(board, 0, 38) > 0.65 ? 'tan' : art.base;
     }
+  }
+}
+
+/**
+ * Ponto da divisão entre duas faixas, ou `null` onde o piso continua. `gap` é a distância até a
+ * beira do tile que encosta na outra faixa, `side` diz de que lado dela se está (-1 ou 1), `along`
+ * acompanha a rua e `isMiddle` marca a divisão entre os dois sentidos.
+ */
+function dividerColor(
+  art: RoadArt,
+  gap: number,
+  side: number,
+  along: number,
+  isMiddle: boolean,
+): ColorName | null {
+  const isDash = along % 8 < 4;
+  if (art.divider === 'paint') {
+    if (gap >= 1) return null;
+    if (isMiddle) return 'yellow';
+    return isDash ? 'mist' : null;
+  }
+  if (art.divider === 'beam') {
+    if (gap >= (isMiddle ? 1.4 : 0.8) || (!isMiddle && !isDash)) return null;
+    // Emendas da viga; de um lado ela pega a luz e, do outro, fica na sombra.
+    if (along % 11 < 1) return 'ink';
+    return side < 0 ? 'wood' : 'woodDark';
+  }
+  if (art.divider === 'kerb') {
+    const half = isMiddle ? 1 : 0.8;
+    if (gap >= half || (!isMiddle && !isDash)) return null;
+    // Uma junta mais larga, no tom das juntas do próprio calçamento.
+    return art.detail;
+  }
+  if (art.divider === 'stones') {
+    if (!isMiddle && !isDash) return null;
+    // Uma fiada de pedras maiores, soltas, cada uma com o seu comprimento, largura e tom.
+    const stoneAt = (x: number): number =>
+      Math.floor((x + noise(Math.floor(x / 7), 0, 83) * 3) / 7);
+    const stone = stoneAt(along);
+    const half = (isMiddle ? 1.7 : 1) + noise(stone, 2, 84) * 1.1;
+    // As pontas arredondadas e o vão entre uma pedra e outra deixam o calçamento aparecer.
+    const isEnd = stoneAt(along - 1) !== stone || stoneAt(along + 1) !== stone;
+    if (gap >= half - (isEnd ? 1 : 0)) return null;
+    if (stoneAt(along + 1) !== stone) return art.detail;
+    if (side > 0 && gap > half - 1.1) return art.detail;
+    const tone = noise(stone, 1, 84);
+    if (noise(Math.floor(along), Math.floor(gap) + side * 5, 88) > 0.85) return 'tan';
+    return tone > 0.66 ? 'creamLight' : tone > 0.33 ? 'cream' : 'mist';
+  }
+  // As divisões naturais são irregulares: a largura muda ao longo da rua e há falhas.
+  const clump = noise(Math.floor(along / 3), 0, 81);
+  const grain = noise(Math.floor(along), Math.floor(gap * 2) + side * 9, 82);
+  if (!isMiddle && clump < 0.55) return null;
+  const width = (isMiddle ? 0.9 : 0.4) + clump * 1.5 + (grain - 0.5) * 0.9;
+  if (gap >= width) {
+    // Alguns grãos soltos em volta.
+    if (gap >= width + 1.6 || grain < 0.86) return null;
+    return art.divider === 'grass' ? 'green' : art.divider === 'gravel' ? 'woodLight' : 'white';
+  }
+  switch (art.divider) {
+    case 'grass':
+      if (grain > 0.72) return 'greenLight';
+      return grain < 0.28 || (side > 0 && gap > width - 0.8) ? 'greenDark' : 'green';
+    case 'gravel':
+      if (grain > 0.74) return 'cream';
+      if (grain < 0.2) return 'wood';
+      return grain < 0.55 ? 'woodLight' : 'tan';
+    case 'snowbank':
+      // Neve amontoada: branca, com uma sombra leve e falhada do lado oposto à luz.
+      if (side > 0 && gap > width - 1) return grain < 0.85 ? 'steel' : 'mist';
+      return grain < 0.3 ? 'mist' : 'white';
   }
 }
 
@@ -176,6 +322,8 @@ export function roadTile(
   const walk = SIDEWALK * 16;
   return paintTile((a, b) => {
     if (art.surface === 'lilies') return lilyColor(art, a, b, sides ?? 0, { col, row, isOnDeck });
+    if (art.surface === 'pebbles')
+      return pebbleColor(art, a, b, sides ?? 0, { col, row, isOnDeck });
     let distance = edgeDistance(a, b, sides ?? 0);
     const cornerAt = (bit: number, da: number, db: number): void => {
       if (corners & bit) distance = Math.min(distance, Math.max(da, db));
@@ -184,6 +332,15 @@ export function roadTile(
     cornerAt(CORNER.frontAbackB, 16 - a, b);
     cornerAt(CORNER.backAfrontB, a, 16 - b);
     cornerAt(CORNER.frontAfrontB, 16 - a, 16 - b);
+    // As linhas vão por cima de qualquer piso: cada tile pinta a sua metade, na beira do vizinho.
+    const gaps = [16 - a, 16 - b, a, b];
+    for (const [i, line] of art.hasLines ? lines.entries() : []) {
+      // Perto das beiras, quem manda é a calçada ou o chão do terreno.
+      if (line === 0 || distance < walk) continue;
+      const along = i % 2 === 0 ? b + (row % ROAD_REPEAT) * 16 : a + (col % ROAD_REPEAT) * 16;
+      const color = dividerColor(art, gaps[i] ?? 16, i < 2 ? -1 : 1, along, line === 2);
+      if (color) return color;
+    }
     if (!art.border) {
       const [u, v] = [a + (col % ROAD_REPEAT) * 16, b + (row % ROAD_REPEAT) * 16];
       return (
@@ -193,13 +350,11 @@ export function roadTile(
     if (distance < walk) {
       return distance < 1 || distance > walk - 1 ? art.border : art.walk;
     }
-    const gaps = [16 - a, 16 - b, a, b];
-    for (const [i, line] of art.hasLines ? lines.entries() : []) {
-      if (line === 0 || (gaps[i] ?? 16) >= 1) continue;
-      if (line === 2) return 'yellow';
-      if ((i % 2 === 0 ? b : a) % 8 < 4) return 'mist';
-    }
-    return surfaceColor(art, a, b, distance, runsAlongA(sides ?? 0));
+    const [u, v] =
+      art.surface === 'flagstones'
+        ? [a + (col % ROAD_REPEAT) * 16, b + (row % ROAD_REPEAT) * 16]
+        : [a, b];
+    return surfaceColor(art, u, v, distance, runsAlongA(sides ?? 0));
   });
 }
 

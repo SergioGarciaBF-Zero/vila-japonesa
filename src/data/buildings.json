@@ -8641,6 +8641,528 @@
     }
   },
   {
+    "id": "plant_wildflowers",
+    "type": "decoration",
+    "name": "Flores do Campo",
+    "era": "yayoi",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 40
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "meadow",
+    "art": {
+      "ground": "shade_meadow",
+      "volumes": [],
+      "details": [
+        {
+          "type": "wildflowers",
+          "at": [8, 8],
+          "z": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_violets",
+    "type": "decoration",
+    "name": "Flores Roxas",
+    "era": "heian",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 40
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "meadow",
+    "art": {
+      "ground": "shade_meadow",
+      "volumes": [],
+      "details": [
+        {
+          "type": "wildflowers",
+          "at": [8, 8],
+          "z": 0,
+          "color": "purple",
+          "size": 0.8
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_berry_bush",
+    "type": "decoration",
+    "name": "Arbusto de Frutinhas",
+    "era": "jomon",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 40
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "meadow",
+    "art": {
+      "ground": "shade_meadow",
+      "volumes": [],
+      "details": [
+        {
+          "type": "berry_bush",
+          "at": [8, 8],
+          "z": 0,
+          "size": 0.7
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_sakura",
+    "type": "decoration",
+    "name": "Cerejeira do Campo",
+    "era": "nara",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 60
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "meadow",
+    "art": {
+      "ground": "shade_meadow",
+      "volumes": [],
+      "details": [
+        {
+          "type": "sakura",
+          "at": [8, 8],
+          "z": 0,
+          "size": 0.95
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_oak",
+    "type": "decoration",
+    "name": "Carvalho",
+    "era": "jomon",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 60
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "forest",
+    "art": {
+      "ground": "shade_forest",
+      "volumes": [],
+      "details": [
+        {
+          "type": "oak",
+          "at": [8, 8],
+          "z": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_bamboo",
+    "type": "decoration",
+    "name": "Bambuzal",
+    "era": "kamakura",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 60
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "forest",
+    "art": {
+      "ground": "shade_forest",
+      "volumes": [],
+      "details": [
+        {
+          "type": "bamboo_grove",
+          "at": [8, 8],
+          "z": 0,
+          "size": 0.9
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_maple",
+    "type": "decoration",
+    "name": "Bordo Vermelho",
+    "era": "heian",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 60
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "forest",
+    "art": {
+      "ground": "shade_forest",
+      "volumes": [],
+      "details": [
+        {
+          "type": "maple",
+          "at": [8, 8],
+          "z": 0,
+          "size": 0.95
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_matsu",
+    "type": "decoration",
+    "name": "Pinheiro em Nuvens",
+    "era": "muromachi",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 60
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "forest",
+    "art": {
+      "ground": "shade_forest",
+      "volumes": [],
+      "details": [
+        {
+          "type": "matsu",
+          "at": [8, 8],
+          "z": 0,
+          "size": 0.95
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_pine",
+    "type": "decoration",
+    "name": "Pinheiro da Floresta",
+    "era": "edo",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 60
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "forest",
+    "art": {
+      "ground": "shade_forest",
+      "volumes": [],
+      "details": [
+        {
+          "type": "pine",
+          "at": [8, 8],
+          "z": 0,
+          "color": "green",
+          "size": 1.05
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_birch",
+    "type": "decoration",
+    "name": "Bétula",
+    "era": "meiji",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 60
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "forest",
+    "art": {
+      "ground": "shade_forest",
+      "volumes": [],
+      "details": [
+        {
+          "type": "birch",
+          "at": [8, 8],
+          "z": 0,
+          "size": 0.95
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_blueberry",
+    "type": "decoration",
+    "name": "Arbusto de Mirtilo",
+    "era": "heisei",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 40
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "forest",
+    "art": {
+      "ground": "shade_forest",
+      "volumes": [],
+      "details": [
+        {
+          "type": "berry_bush",
+          "at": [8, 8],
+          "z": 0,
+          "color": "blue",
+          "size": 0.85
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_cactus",
+    "type": "decoration",
+    "name": "Cacto",
+    "era": "taisho",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 60
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "desert",
+    "art": {
+      "ground": "shade_desert",
+      "volumes": [],
+      "details": [
+        {
+          "type": "cactus",
+          "at": [8, 8],
+          "z": 0,
+          "size": 1.15
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_prickly_pear",
+    "type": "decoration",
+    "name": "Figueira-da-Índia",
+    "era": "meiji",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 40
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "desert",
+    "art": {
+      "ground": "shade_desert",
+      "volumes": [],
+      "details": [
+        {
+          "type": "prickly_pear",
+          "at": [8, 8],
+          "z": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_agave",
+    "type": "decoration",
+    "name": "Agave",
+    "era": "showa",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 40
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "desert",
+    "art": {
+      "ground": "shade_desert",
+      "volumes": [],
+      "details": [
+        {
+          "type": "agave",
+          "at": [8, 8],
+          "z": 0,
+          "size": 0.9
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_dead_tree",
+    "type": "decoration",
+    "name": "Árvore Seca",
+    "era": "kofun",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 40
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "desert",
+    "art": {
+      "ground": "shade_desert",
+      "volumes": [],
+      "details": [
+        {
+          "type": "dead_tree",
+          "at": [8, 8],
+          "z": 0,
+          "color": "cream",
+          "size": 0.75
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_snow_pine",
+    "type": "decoration",
+    "name": "Pinheiro Nevado",
+    "era": "showa",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 60
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "snow",
+    "art": {
+      "ground": "shade_snow",
+      "volumes": [],
+      "details": [
+        {
+          "type": "snow_pine",
+          "at": [8, 8],
+          "z": 0,
+          "size": 1.05
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_lily_pads",
+    "type": "decoration",
+    "name": "Vitórias-Régias",
+    "era": "asuka",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 40
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "water",
+    "art": {
+      "ground": "shade_water",
+      "volumes": [],
+      "details": [
+        {
+          "type": "lily_pads",
+          "at": [8, 8],
+          "z": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "plant_cattails",
+    "type": "decoration",
+    "name": "Taboas",
+    "era": "momoyama",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 40
+    },
+    "bonus": {
+      "percent": 1,
+      "radius": 2
+    },
+    "xp": 1,
+    "onlyOn": "water",
+    "art": {
+      "ground": "shade_water",
+      "volumes": [],
+      "details": [
+        {
+          "type": "cattails",
+          "at": [8, 8],
+          "z": 0,
+          "size": 0.9
+        }
+      ]
+    }
+  },
+  {
     "id": "japanese_pine",
     "type": "decoration",
     "name": "Pinheiro Japonês",
@@ -8717,6 +9239,33 @@
           "type": "bamboo_grove",
           "at": [8, 8],
           "size": 0.95
+        }
+      ]
+    }
+  },
+  {
+    "id": "jomon_campfire",
+    "type": "decoration",
+    "name": "Fogueira Jomon",
+    "era": "jomon",
+    "level": 1,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 70
+    },
+    "xp": 3,
+    "bonus": {
+      "percent": 2,
+      "radius": 2
+    },
+    "art": {
+      "ground": "soil",
+      "volumes": [],
+      "details": [
+        {
+          "type": "fire_pit",
+          "at": [8, 8],
+          "size": 1
         }
       ]
     }
@@ -8901,6 +9450,33 @@
     }
   },
   {
+    "id": "yayoi_brazier",
+    "type": "decoration",
+    "name": "Braseiro de Vigia Yayoi",
+    "era": "yayoi",
+    "level": 3,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 220
+    },
+    "xp": 6,
+    "bonus": {
+      "percent": 3,
+      "radius": 3
+    },
+    "art": {
+      "ground": "soil",
+      "volumes": [],
+      "details": [
+        {
+          "type": "watch_brazier",
+          "at": [8, 8],
+          "size": 1
+        }
+      ]
+    }
+  },
+  {
     "id": "kakashi",
     "type": "decoration",
     "name": "Espantalho Kakashi",
@@ -9048,6 +9624,33 @@
     }
   },
   {
+    "id": "kofun_torch",
+    "type": "decoration",
+    "name": "Tocha Haniwa",
+    "era": "kofun",
+    "level": 5,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 480
+    },
+    "xp": 10,
+    "bonus": {
+      "percent": 4,
+      "radius": 3
+    },
+    "art": {
+      "ground": "moss",
+      "volumes": [],
+      "details": [
+        {
+          "type": "haniwa_torch",
+          "at": [8, 8],
+          "size": 1
+        }
+      ]
+    }
+  },
+  {
     "id": "roadside_shrine",
     "type": "decoration",
     "name": "Altar de Estrada",
@@ -9170,6 +9773,33 @@
     }
   },
   {
+    "id": "asuka_oil_lamp",
+    "type": "decoration",
+    "name": "Lamparina de Asuka",
+    "era": "asuka",
+    "level": 7,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 760
+    },
+    "xp": 15,
+    "bonus": {
+      "percent": 4,
+      "radius": 3
+    },
+    "art": {
+      "ground": "gravel",
+      "volumes": [],
+      "details": [
+        {
+          "type": "oil_lamp",
+          "at": [8, 8],
+          "size": 1
+        }
+      ]
+    }
+  },
+  {
     "id": "water_basin",
     "type": "decoration",
     "name": "Bacia Tsukubai",
@@ -9255,6 +9885,33 @@
           "type": "lotus",
           "at": [25, 6],
           "size": 0.8
+        }
+      ]
+    }
+  },
+  {
+    "id": "edo_andon",
+    "type": "decoration",
+    "name": "Lampião Andon",
+    "era": "edo",
+    "level": 8,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 1100
+    },
+    "xp": 19,
+    "bonus": {
+      "percent": 5,
+      "radius": 3
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "andon_post",
+          "at": [8, 8],
+          "size": 1
         }
       ]
     }
@@ -9378,6 +10035,33 @@
           "type": "koi_fish",
           "at": [21, 26],
           "size": 0.6
+        }
+      ]
+    }
+  },
+  {
+    "id": "nara_bronze_lantern",
+    "type": "decoration",
+    "name": "Lanterna de Bronze de Nara",
+    "era": "nara",
+    "level": 10,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 1800
+    },
+    "xp": 27,
+    "bonus": {
+      "percent": 5,
+      "radius": 4
+    },
+    "art": {
+      "ground": "gravel",
+      "volumes": [],
+      "details": [
+        {
+          "type": "bronze_lantern",
+          "at": [8, 8],
+          "size": 1
         }
       ]
     }
@@ -9526,6 +10210,33 @@
           "type": "nobori",
           "at": [45, 30],
           "color": "blue"
+        }
+      ]
+    }
+  },
+  {
+    "id": "heian_kagaribi",
+    "type": "decoration",
+    "name": "Braseiro Kagaribi",
+    "era": "heian",
+    "level": 12,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 2500
+    },
+    "xp": 30,
+    "bonus": {
+      "percent": 6,
+      "radius": 3
+    },
+    "art": {
+      "ground": "gravel",
+      "volumes": [],
+      "details": [
+        {
+          "type": "kagaribi",
+          "at": [8, 8],
+          "size": 1
         }
       ]
     }
@@ -9688,6 +10399,33 @@
     }
   },
   {
+    "id": "kamakura_torches",
+    "type": "decoration",
+    "name": "Tochas da Guarda",
+    "era": "kamakura",
+    "level": 14,
+    "footprint": [2, 1],
+    "cost": {
+      "coins": 7200
+    },
+    "xp": 70,
+    "bonus": {
+      "percent": 8,
+      "radius": 3
+    },
+    "art": {
+      "ground": "stone",
+      "volumes": [],
+      "details": [
+        {
+          "type": "guard_torches",
+          "at": [16, 8],
+          "size": 1
+        }
+      ]
+    }
+  },
+  {
     "id": "lucky_cat",
     "type": "decoration",
     "name": "Gato da Sorte",
@@ -9753,6 +10491,33 @@
           "type": "tea_bench",
           "at": [19, 26],
           "size": 0.7
+        }
+      ]
+    }
+  },
+  {
+    "id": "muromachi_yukimi",
+    "type": "decoration",
+    "name": "Lanterna Yukimi",
+    "era": "muromachi",
+    "level": 15,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 5100
+    },
+    "xp": 55,
+    "bonus": {
+      "percent": 7,
+      "radius": 3
+    },
+    "art": {
+      "ground": "moss",
+      "volumes": [],
+      "details": [
+        {
+          "type": "yukimi_lantern",
+          "at": [8, 8],
+          "size": 1
         }
       ]
     }
@@ -9958,6 +10723,33 @@
     }
   },
   {
+    "id": "momoyama_gold_lantern",
+    "type": "decoration",
+    "name": "Lanternas Douradas",
+    "era": "momoyama",
+    "level": 19,
+    "footprint": [2, 1],
+    "cost": {
+      "coins": 18000
+    },
+    "xp": 122,
+    "bonus": {
+      "percent": 11,
+      "radius": 4
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "gold_lantern",
+          "at": [16, 8],
+          "size": 1
+        }
+      ]
+    }
+  },
+  {
     "id": "bon_odori_stage",
     "type": "decoration",
     "name": "Palco Bon Odori",
@@ -10092,6 +10884,33 @@
           "type": "petal_carpet",
           "at": [38, 27],
           "size": 0.8
+        }
+      ]
+    }
+  },
+  {
+    "id": "meiji_twin_lamp",
+    "type": "decoration",
+    "name": "Poste de Dois Lampiões",
+    "era": "meiji",
+    "level": 22,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 17000
+    },
+    "xp": 122,
+    "bonus": {
+      "percent": 9,
+      "radius": 4
+    },
+    "art": {
+      "ground": "stone",
+      "volumes": [],
+      "details": [
+        {
+          "type": "twin_lamp",
+          "at": [8, 8],
+          "size": 1
         }
       ]
     }
@@ -10257,6 +11076,33 @@
           "at": [8, 8],
           "z": 1,
           "size": 1.05
+        }
+      ]
+    }
+  },
+  {
+    "id": "taisho_lily_lamp",
+    "type": "decoration",
+    "name": "Poste Lírio",
+    "era": "taisho",
+    "level": 27,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 32000
+    },
+    "xp": 178,
+    "bonus": {
+      "percent": 10,
+      "radius": 4
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "lily_lamp",
+          "at": [8, 8],
+          "size": 1
         }
       ]
     }
@@ -10450,6 +11296,33 @@
     }
   },
   {
+    "id": "showa_street_pole",
+    "type": "decoration",
+    "name": "Poste de Bairro Showa",
+    "era": "showa",
+    "level": 32,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 52000
+    },
+    "xp": 232,
+    "bonus": {
+      "percent": 11,
+      "radius": 4
+    },
+    "art": {
+      "ground": "soil",
+      "volumes": [],
+      "details": [
+        {
+          "type": "showa_pole",
+          "at": [8, 8],
+          "size": 1
+        }
+      ]
+    }
+  },
+  {
     "id": "great_wave",
     "type": "decoration",
     "name": "Grande Onda",
@@ -10629,6 +11502,33 @@
           "at": [36, 9],
           "size": 0.65,
           "color": "blue"
+        }
+      ]
+    }
+  },
+  {
+    "id": "heisei_vending",
+    "type": "decoration",
+    "name": "Máquina de Bebidas",
+    "era": "heisei",
+    "level": 38,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 100000
+    },
+    "xp": 322,
+    "bonus": {
+      "percent": 12,
+      "radius": 4
+    },
+    "art": {
+      "ground": "asphalt",
+      "volumes": [],
+      "details": [
+        {
+          "type": "vending_machine",
+          "at": [8, 8],
+          "size": 1
         }
       ]
     }
@@ -10824,6 +11724,33 @@
           "at": [16, 16],
           "z": 1,
           "size": 1.35
+        }
+      ]
+    }
+  },
+  {
+    "id": "reiwa_halo_lamp",
+    "type": "decoration",
+    "name": "Luminária de Aro Solar",
+    "era": "reiwa",
+    "level": 45,
+    "footprint": [1, 1],
+    "cost": {
+      "coins": 180000
+    },
+    "xp": 460,
+    "bonus": {
+      "percent": 13,
+      "radius": 5
+    },
+    "art": {
+      "ground": "plaza",
+      "volumes": [],
+      "details": [
+        {
+          "type": "halo_lamp",
+          "at": [8, 8],
+          "size": 1
         }
       ]
     }

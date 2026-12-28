@@ -304,14 +304,38 @@ body {
 .switches .button,
 .tools .button {
   flex: 0 1 auto;
-  /* 20: os espaços da tela, a moldura e as frestas entre os quatro botões. */
-  width: min(calc(46 * var(--px)), calc((100vw - 20 * var(--px)) / 4));
+  /*
+   * 62: cabe o nome mais comprido, "Ver caminhos". 20: os espaços da tela, a moldura e as frestas
+   * entre os quatro botões.
+   */
+  width: min(calc(62 * var(--px)), calc((100vw - 20 * var(--px)) / 4));
   flex-direction: column;
   gap: 0;
   min-width: 44px;
   height: max(calc(32 * var(--px)), 44px);
   padding: calc(1 * var(--px)) 0 0;
-  white-space: nowrap;
+  line-height: var(--text);
+}
+
+/* Tela estreita: o nome comprido passa para a segunda linha, e todos os botões crescem juntos. */
+@media (width < 500px) {
+  .switches .button,
+  .tools .button {
+    height: max(calc(42 * var(--px)), 44px);
+  }
+}
+
+/* Muito estreita: quatro por linha não cabem, então a barra vira dois a dois. */
+@media (width < 360px) {
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+
+  .switches .button,
+  .tools .button {
+    width: calc((100vw - 16 * var(--px)) / 3);
+  }
 }
 
 .button[aria-pressed='true'],
@@ -819,7 +843,7 @@ body {
 }
 
 /* Com mouse são três botões, e só cabem ao lado da barra em telas mais largas. */
-@media (width >= 980px), (width >= 780px) and (hover: none) {
+@media (width >= 1320px), (width >= 1040px) and (hover: none) {
   .switches {
     position: absolute;
     right: max(var(--gap), env(safe-area-inset-right));

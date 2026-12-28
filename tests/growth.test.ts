@@ -4,10 +4,10 @@ import { parseSave } from '../src/core/save';
 import { advanceState, sellBuilding, upgradeBuilding } from '../src/game/actions';
 import { areaDistance, decorationBonus, incomeOf, sellValue, upgradeCost } from '../src/game/bonus';
 import { getBuildingDef } from '../src/game/catalog';
-import { MAX_CHESTS_PER_DAY } from '../src/game/chest';
+import { MAX_CHESTS_PER_DAY, spawnChest } from '../src/game/chest';
 import { buildingArea } from '../src/game/city';
 import { expansionCost, expansionOptions, islandCost } from '../src/game/expansion';
-import { currentCity } from '../src/game/state';
+import { createGameState, currentCity } from '../src/game/state';
 import { getTerrain } from '../src/game/terrains';
 import { testData, testItem, withOldGround } from './helpers';
 
@@ -242,4 +242,9 @@ describe('save da versão 2', () => {
     const [building] = currentCity(state).buildings;
     if (building) expect(buildingArea(data.catalog, building)).toEqual(area(4, 4, 2));
   });
+});
+
+it('a depuração põe um baú na vila na hora', () => {
+  const state = spawnChest(createGameState(0), data.catalog, 1);
+  expect(state.chest.spot?.island).toBe(0);
 });

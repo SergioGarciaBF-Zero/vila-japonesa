@@ -1,6 +1,7 @@
 import type { TerrainArt } from '../art/wilds';
-import { tileKey, type Tile } from '../iso/coords';
-import { chunkOf, type City } from './city';
+import { tileKey, type Area, type Tile } from '../iso/coords';
+import type { BuildingDef } from './catalog';
+import { chunkOf, type City, type PlacementCheck } from './city';
 
 /** Um tipo de terreno. Todos servem igual às construções; mudam preço e aparência. */
 export interface Terrain {
@@ -84,4 +85,36 @@ export function terrainAt(city: City, terrains: Terrains, tile: Tile): Terrain |
   const chunk = chunkOf(tile);
   const id = city.chunks.get(tileKey(chunk.col, chunk.row));
   return id === undefined ? null : getTerrain(terrains, id);
+}
+
+/** Diz se toda a área está no chão que a construção pede. Quem não pede nenhum cabe em todos. */
+export function fitsBiome(
+  city: City,
+  terrains: Terrains,
+  { onlyOn }: BuildingDef,
+  area: Area,
+): boolean {
+  if (onlyOn === null) return true;
+  for (let row = area.row; row < area.row + area.rows; row++) {
+    for (let col = area.col; col < area.col + area.cols; col++) {
+      if (terrainAt(city, terrains, { col, row })?.art.surface !== onlyOn) return false;
+    }
+  }
+  return true;
+}
+
+/** O resultado de `checkPlacement` levando em conta também o bioma. */
+export function checkBiome(
+  check: PlacementCheck,
+  city: City,
+  terrains: Terrains,
+  def: BuildingDef,
+  area: Area,
+): PlacementCheck {
+  return check === 'ok' && !fitsBiome(city, terrains, def, area) ? 'biome' : check;
+}
+
+/** Nome do primeiro terreno com esse chão, para os textos. */
+export function surfaceLabel(terrains: Terrains, surface: string): string {
+  return terrains.find(({ art }) => art.surface === surface)?.name ?? surface;
 }

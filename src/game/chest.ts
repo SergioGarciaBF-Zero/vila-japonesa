@@ -69,6 +69,17 @@ export function updateChest(
   return chest === state.chest ? state : { ...state, chest };
 }
 
+/**
+ * Atalho da depuração: põe um baú na ilha à vista agora, sem esperar nem olhar o limite do dia.
+ * `seed` escolhe o lugar.
+ */
+export function spawnChest(state: GameState, catalog: Catalog, seed: number): GameState {
+  const city = state.cities[state.activeCity];
+  const tile = city && pickSpot(city, catalog, seed);
+  if (!tile) return state;
+  return { ...state, chest: { ...state.chest, spot: { island: state.activeCity, tile } } };
+}
+
 export function openChest(
   state: GameState,
   now: number,

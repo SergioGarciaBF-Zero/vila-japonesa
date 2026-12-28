@@ -11,6 +11,7 @@ import {
 } from '../game/city';
 import { isLandmark } from '../game/landmarks';
 import { expansionOptions } from '../game/expansion';
+import { checkBiome, fitsBiome } from '../game/terrains';
 import type { GameState } from '../game/state';
 import { tileLine, TURNS, type Area, type Tile } from '../iso/coords';
 import type { Game } from './game';
@@ -58,6 +59,7 @@ const ACCIDENTAL_STROKE_TILES = 3;
 
 /** Até quantos tiles do centro da tela a prévia procura um lugar livre. */
 const FREE_SEARCH_TILES = 10;
+const BIOME_SEARCH_TILES = 40;
 
 function isSameTile(a: Tile | undefined, b: Tile): boolean {
   return a?.col === b.col && a.row === b.row;
@@ -88,7 +90,13 @@ export class Editor {
       area,
       turn: mode.turn,
       isTurned: mode.isTurned,
-      check: checkPlacement(this.game.city, this.game.catalog, area, ignoreId),
+      check: checkBiome(
+        checkPlacement(this.game.city, this.game.catalog, area, ignoreId),
+        this.game.city,
+        this.game.data.terrains,
+        getBuildingDef(this.game.catalog, mode.defId),
+        area,
+      ),
       problem: mode.kind === 'placing' ? this.game.problemWith(mode.defId) : null,
     };
   }
@@ -330,14 +338,19 @@ export class Editor {
 
   /** O tile livre mais próximo para a construção; sem nenhum por perto, o próprio `start`. */
   private nearestFree(defId: string, start: Tile): Tile {
-    const { city, catalog } = this.game;
+    const { city, catalog, data } = this.game;
+    const def = getBuildingDef(catalog, defId);
     let best = start;
     let bestDistance = Infinity;
-    for (let row = start.row - FREE_SEARCH_TILES; row <= start.row + FREE_SEARCH_TILES; row++) {
-      for (let col = start.col - FREE_SEARCH_TILES; col <= start.col + FREE_SEARCH_TILES; col++) {
+    // A vegetação procura mais longe: o bioma dela pode estar na outra ponta da ilha.
+    const reach = def.onlyOn === null ? FREE_SEARCH_TILES : BIOME_SEARCH_TILES;
+    for (let row = start.row - reach; row <= start.row + reach; row++) {
+      for (let col = start.col - reach; col <= start.col + reach; col++) {
         const distance = Math.hypot(col - start.col, row - start.row);
         if (distance >= bestDistance) continue;
-        if (checkPlacement(city, catalog, areaFor(catalog, defId, { col, row })) !== 'ok') continue;
+        const area = areaFor(catalog, defId, { col, row });
+        if (checkPlacement(city, catalog, area) !== 'ok') continue;
+        if (!fitsBiome(city, data.terrains, def, area)) continue;
         best = { col, row };
         bestDistance = distance;
       }

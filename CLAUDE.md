@@ -122,6 +122,7 @@ Regra: `game/` e `iso/` são funções puras, testáveis, sem acesso ao DOM. `re
 - Paleta fixa de 32 cores em `art/palette.ts`; nenhuma cor fora dela
 - Cada construção deve ser reconhecível pela silhueta e por um detalhe marcante
 - Animações de 2 a 4 quadros: fumaça, água, bandeiras, balões de coleta, poeira de obra
+- Exceção: os fogos de artifício são partículas calculadas a cada quadro (`art/fireworks.ts`), com subida, estouro, queda e cintilação; cada disparo sorteia tipo, altura e lado. O enfeite diz de onde saem com `launcher`
 - Vida na cidade: pessoas e carros pequenos andando pelas ruas
 - A animação de fundo roda a 10 quadros por segundo e para com a aba oculta ou com "menos movimento" ligado no aparelho
 - Moradores olham para onde andam (quatro direções) e dão meia-volta no fim da rua
@@ -164,20 +165,24 @@ As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela).
 - Rua sozinha é simples e estreita, sem linhas. Os carros andam pelo centro, nos dois sentidos; quando dois se encontram, cada um encosta na sua direita e eles passam lado a lado. Nas esquinas, um carro por vez.
 - **Duas ruas lado a lado, por pelo menos 2 tiles, viram uma rua de mão dupla**: trânsito pela direita, linha amarela no meio e calçada só por fora. Com 3 ou mais, há várias faixas por sentido, separadas por tracejado claro. Isso vale também para ruas já feitas e se desfaz ao vender uma delas.
 - Cruzamentos não têm linhas. No fim da rua dupla, o carro volta pela outra faixa.
+- **Retorno**: na ponta de uma rua, o carro não vira de uma vez: faz a meia-volta em arco, pela esquerda, em 1 s, desenhado em 16 ângulos. Na rua simples, abre até o meio da pista; na dupla, faz meio círculo até a outra faixa. Só começa com o lugar livre, e ninguém entra ali enquanto dura.
 - O movimento segue a hora (`streetActivity` em `game/daytime.ts`): cheio das 7h às 16h30, cai para 30% até as 18h, segue baixando até 10% na madrugada e volta entre 5h e 7h. Muda aos poucos, e sempre sobra ao menos um carro e um morador onde de dia haveria algum.
 - Cada carro reserva o tile para onde vai (na rua simples, a metade do seu sentido), então dois nunca se tocam. Se um ficar preso por 6 s, some e outro aparece em outro lugar.
 
 ### Tipos de rua
-- Ficam em `data/roads.json`; a aba Ruas da loja mostra cada um com uma amostra do piso. Criar um tipo é só acrescentar um item ali, sem mexer no código.
-- A pintura (`art/road-art.ts`) tem um piso (`smooth` liso, `worn` batido, com duas trilhas de roda e dois tons, `cobbles` com pedras `planks` com tábuas atravessadas na rua ou `lilies` com folhas soltas sobre a água) e cores da paleta: pista, detalhe, calçada e borda. Só tipos com `lines: true` ganham as linhas da mão dupla.
+- Ficam em `data/roads.json`; a aba Caminhos da loja mostra cada um com uma amostra do piso. Criar um tipo é só acrescentar um item ali, sem mexer no código.
+- A pintura (`art/road-art.ts`) tem um piso (`smooth` liso, `worn` batido, com duas trilhas de roda e dois tons, `cobbles` com pedras miúdas, `flagstones` com pedras grandes e irregulares, que se repetem a cada 4 tiles, `planks` com tábuas atravessadas na rua ou `lilies` com folhas soltas sobre a água) e cores da paleta: pista, detalhe, calçada e borda. Só tipos com `lines: true` ganham as linhas da mão dupla: asfalto, terra, areia, pedra, lajes, neve e madeira. `divider` diz o que faz a divisão: `paint` (o padrão, tinta no asfalto) ou algo do próprio piso, irregular: `grass` (capim na terra), `gravel` (cascalho na areia), `snowbank` (neve amontoada) `beam` (viga, na madeira) e `kerb` (junta larga no tom das juntas do piso, na pedra) e `stones` (pedras maiores e soltas em fila, nas lajes). Entre faixas do mesmo sentido ela fica falhada.
 - **Sem `border`**, como na terra, na areia e na neve, a rua não tem moldura nem calçada: a pista acaba em uma linha irregular e, nas beiras, aparece o chão do terreno (ou as tábuas do deck, sobre a água). O desenho dessas ruas se repete só a cada 4 tiles. No piso `worn`, a cor da calçada vira o segundo tom da pista. Os moradores andam por essa beira.
 - Nas ruas, o tipo muda só a aparência. Trânsito, mão dupla e a regra de encostar valem igual para todas, inclusive misturadas.
 - **Caminho de vitória-régia**: `"onlyOn": "water"` só deixa traçar em blocos de Água, e `"walkOnly": true` deixa passar só pessoas, que andam pelo meio das folhas. Carros não entram, ele não faz mão dupla, não ganha deck e conta como rua para as construções encostadas.
+- **Caminho de pedregulhos**: pedras redondas de vários tamanhos, com o chão aparecendo entre elas. Também é `"walkOnly": true`, e `"notOn": "water"` não deixa traçar na água.
 
 ### Luz do dia
 - A cor da luz (`art/daylight.ts`) multiplica o mapa inteiro e muda aos poucos, conforme a hora da cidade. É a única exceção à paleta: os sprites não mudam.
 - Interface, balões, avisos e prévia não são tingidos, para continuarem legíveis.
-- À noite, janelas e postes acendem. Cada construção acende e apaga em um horário próprio; os postes ficam acesos até o amanhecer.
+- Há uma luminária para cada época, de Jomon a Reiwa (`art/lamps.ts`).
+- A luz não é pintada por cima: ela clareia as cores originais em volta. Cada fonte tem um brilho junto dela e um clarão suave, que se mistura com os outros. Nas construções, o clarão no chão segue as fachadas e as janelas; nos postes, é uma oval da largura das luzes (`render/night.ts` e `render/light-art.ts`). A queda contínua da luz é, como a luz do dia, uma exceção à paleta e à regra de não ter degradês.
+- À noite, janelas e postes acendem. Cada construção acende e apaga em um horário próprio; os postes e os letreiros (`isSign` em `art/details.ts`) ficam acesos até o amanhecer. As luzes dos letreiros animados se mexem junto com o desenho.
 - Uma receita marca o que brilha com `glow` na pintura; construções com PNG próprio não têm luzes.
 
 ### Como produzir os assets
@@ -189,6 +194,15 @@ As regras ficam em `game/roads.ts` (malha) e `game/traffic.ts` (quem anda nela).
    - Trocar a cor muda paredes, telhados e os enfeites que têm cor própria na receita. Telhas viram outras telhas, e palhas, outras palhas; plantas e bichos sem cor na receita não mudam.
 3. Se existir `public/sprites/<id>.png`, ele substitui o gerado. Assim a arte pode ser refeita à mão (Piskel, LibreSprite, Aseprite) sem mudar código. Listar esses arquivos em `sprites/manifest.json`.
 4. Manter uma página `sprites.html` que mostra todos os sprites ampliados, para revisão visual.
+
+### Vegetação
+- A aba Vegetação da loja vende as plantas que nascem sozinhas nos terrenos: flores, arbusto e cerejeira (Campo); carvalho, bambuzal, bordo, pinheiros, bétula e mirtilo (Floresta); cacto, figueira-da-índia, agave e árvore seca (Deserto); pinheiro nevado (Neve); vitórias-régias e taboas (Água). Pedras, barcos, tocos e bonecos de neve não são vegetação.
+- São decorações comuns (mover, vender, girar e bônus de +1% em 2 tiles) com o campo `onlyOn`, o chão fora do qual não podem ficar, na compra e ao mover. A malha verde só marca o bioma certo, e a prévia vai até ele se estiver fora da tela.
+- Não têm placa de chão: o `ground` `shade_<chão>` desenha só a sombra, na cor do bioma. Na água, boiam sem deck.
+- Uma planta nova é só um item em `data/buildings.json` com `onlyOn` e `"volumes": []`.
+
+### Cerejeiras
+Tronco retorcido com raízes e galhos à mostra, copa larga em cachos e flores de cinco pixels com o miolo escuro (`art/sakura.ts`).
 
 ## 8. Economia
 ### Moedas
@@ -220,8 +234,8 @@ Início: 1.000 de dinheiro, 10 gemas, nível 1.
 - Se faltarem habitantes (casa vendida), param os empreendimentos mais novos.
 
 ### Ruas e decoração
-- Construções precisam estar encostadas em uma rua para render. Todos os tipos de rua (asfalto, terra, areia, pedra, neve e madeira) e o caminho de vitória-régia custam o mesmo: 10 de dinheiro por tile. Todos existem desde o nível 1.
-- Traçar sobre uma rua de outro tipo troca o piso. Custa o preço novo menos metade do antigo (se a conta der negativo, devolve a diferença) e não conta como rua aberta nas missões.
+- Construções precisam estar encostadas em uma rua para render. Todos os tipos de rua (asfalto, terra, areia, pedra, lajes, neve e madeira) e os caminhos de vitória-régia e de pedregulhos custam o mesmo: 10 de dinheiro por tile. Todos existem desde o nível 1.
+- Um caminho não sobrepõe outro: traçar por cima não muda nada e não cobra. Para trocar o piso, é preciso vender o atual e traçar o novo.
 - Encostar vale só pelos quatro lados; contato na diagonal não conta.
 - Qualquer trecho de rua serve; não precisa estar ligado a uma rede principal.
 - Decorações (da muda de cerejeira à cachoeira e aos fogos de artifício) dão bônus de rendimento em um raio, até o máximo de +25%.
@@ -383,74 +397,107 @@ Antes do nível 10, o rendimento favorece sessões curtas; depois, visitas espa�
 
 ### Decorações
 
-São 72, do nível 1 ao 64; 22 delas têm cerejeiras ou pétalas. Ficam prontas na hora, não precisam de rua e não rendem sozinhas. O bônus vale para construções a até o alcance indicado, em tiles, contado de borda a borda.
+São 105, do nível 1 ao 64, contando as 18 de vegetação (ver "Vegetação"); 23 delas têm cerejeiras ou pétalas. Ficam prontas na hora, não precisam de rua e não rendem sozinhas. O bônus vale para construções a até o alcance indicado, em tiles, contado de borda a borda.
 O preço acompanha o dos empreendimentos do mesmo nível e cresce com a área. As maiores dão mais bônus e alcançam mais longe; as de 1x1 rendem mais por espaço ocupado. A soma nunca passa de +25%.
 Várias se mexem, soltam pétalas ou fumaça, e várias acendem à noite.
 
 | id | Nome | Nível | Área | Custo | Bônus | Alcance | XP | Época |
 |----|------|------:|------|------:|------:|--------:|---:|-------|
+| plant_wildflowers | Flores do Campo | 1 | 1x1 | 40 | +1% | 2 | 1 | Yayoi |
+| plant_violets | Flores Roxas | 1 | 1x1 | 40 | +1% | 2 | 1 | Heian |
+| plant_berry_bush | Arbusto de Frutinhas | 1 | 1x1 | 40 | +1% | 2 | 1 | Jomon |
+| plant_sakura | Cerejeira do Campo | 1 | 1x1 | 60 | +1% | 2 | 1 | Nara |
+| plant_oak | Carvalho | 1 | 1x1 | 60 | +1% | 2 | 1 | Jomon |
+| plant_bamboo | Bambuzal | 1 | 1x1 | 60 | +1% | 2 | 1 | Kamakura |
+| plant_maple | Bordo Vermelho | 1 | 1x1 | 60 | +1% | 2 | 1 | Heian |
+| plant_matsu | Pinheiro em Nuvens | 1 | 1x1 | 60 | +1% | 2 | 1 | Muromachi |
+| plant_pine | Pinheiro da Floresta | 1 | 1x1 | 60 | +1% | 2 | 1 | Edo |
+| plant_birch | Bétula | 1 | 1x1 | 60 | +1% | 2 | 1 | Meiji |
+| plant_blueberry | Arbusto de Mirtilo | 1 | 1x1 | 40 | +1% | 2 | 1 | Heisei |
+| plant_cactus | Cacto | 1 | 1x1 | 60 | +1% | 2 | 1 | Taisho |
+| plant_prickly_pear | Figueira-da-Índia | 1 | 1x1 | 40 | +1% | 2 | 1 | Meiji |
+| plant_agave | Agave | 1 | 1x1 | 40 | +1% | 2 | 1 | Showa |
+| plant_dead_tree | Árvore Seca | 1 | 1x1 | 40 | +1% | 2 | 1 | Kofun |
+| plant_snow_pine | Pinheiro Nevado | 1 | 1x1 | 60 | +1% | 2 | 1 | Showa |
+| plant_lily_pads | Vitórias-Régias | 1 | 1x1 | 40 | +1% | 2 | 1 | Asuka |
+| plant_cattails | Taboas | 1 | 1x1 | 40 | +1% | 2 | 1 | Azuchi-Momoyama |
 | japanese_pine | Pinheiro Japonês | 1 | 1x1 | 50 | +2% | 2 | 2 | Heian |
 | cherry_sapling | Muda de Cerejeira | 1 | 1x1 | 60 | +2% | 2 | 2 | Reiwa |
 | bamboo_clump | Moita de Bambu | 1 | 1x1 | 80 | +2% | 2 | 3 | Nara |
+| jomon_campfire | Fogueira Jomon | 1 | 1x1 | 70 | +2% | 2 | 3 | Jomon |
 | chrysanthemum_bed | Canteiro de Crisântemos | 2 | 1x1 | 120 | +3% | 2 | 4 | Heian |
 | flame_vase | Vaso Jomon | 2 | 1x1 | 120 | +2% | 3 | 4 | Jomon |
 | clay_idol | Boneco Dogu | 2 | 1x1 | 120 | +3% | 2 | 4 | Jomon |
 | haniwa_guard | Guerreiro Haniwa | 3 | 1x1 | 190 | +3% | 3 | 6 | Kofun |
 | petal_carpet | Tapete de Pétalas | 3 | 1x1 | 190 | +3% | 2 | 6 | Heian |
 | tea_seat | Banco de Chá | 3 | 1x1 | 250 | +4% | 2 | 6 | Edo |
+| yayoi_brazier | Braseiro de Vigia Yayoi | 3 | 1x1 | 220 | +3% | 3 | 6 | Yayoi |
 | kakashi | Espantalho Kakashi | 4 | 1x1 | 300 | +4% | 2 | 8 | Yayoi |
 | dotaku_bell | Sino Dotaku | 4 | 1x1 | 300 | +3% | 4 | 8 | Yayoi |
 | white_cherry | Cerejeira Branca | 5 | 1x1 | 450 | +5% | 2 | 10 | Nara |
 | stone_lantern | Lanterna de Pedra | 5 | 1x1 | 500 | +4% | 3 | 10 | Nara |
 | bamboo_fountain | Fonte de Bambu | 5 | 2x1 | 770 | +6% | 2 | 15 | Edo |
+| kofun_torch | Tocha Haniwa | 5 | 1x1 | 480 | +4% | 3 | 10 | Kofun |
 | roadside_shrine | Altar de Estrada | 6 | 1x1 | 580 | +4% | 3 | 12 | Kamakura |
 | cherry_tree | Cerejeira | 6 | 1x1 | 580 | +5% | 2 | 12 | Heian |
 | paper_pinwheels | Cata-ventos de Papel | 7 | 1x1 | 700 | +5% | 3 | 14 | Edo |
 | hanami_picnic | Piquenique Hanami | 7 | 2x2 | 1.800 | +9% | 3 | 27 | Heisei |
+| asuka_oil_lamp | Lamparina de Asuka | 7 | 1x1 | 760 | +4% | 3 | 15 | Asuka |
 | water_basin | Bacia Tsukubai | 8 | 1x1 | 1.100 | +5% | 3 | 19 | Muromachi |
 | cherry_bonsai | Bonsai de Cerejeira | 8 | 1x1 | 1.100 | +5% | 3 | 19 | Muromachi |
 | crane_pond | Lago dos Grous | 8 | 2x2 | 3.000 | +10% | 3 | 35 | Heian |
+| edo_andon | Lampião Andon | 8 | 1x1 | 1.100 | +5% | 3 | 19 | Edo |
 | snow_daruma | Daruma de Neve | 9 | 1x1 | 1.400 | +5% | 3 | 22 | Showa |
 | old_well | Poço Antigo | 9 | 1x1 | 1.400 | +6% | 2 | 22 | Edo |
 | palace_flower_cart | Carro de Flores do Palácio | 10 | 2x1 | 3.000 | +8% | 3 | 38 | Heian |
 | drum_bridge | Ponte Arqueada | 10 | 2x2 | 4.300 | +11% | 3 | 49 | Heian |
+| nara_bronze_lantern | Lanterna de Bronze de Nara | 10 | 1x1 | 1.800 | +5% | 4 | 27 | Nara |
 | jizo_statue | Estátua Jizo | 11 | 1x1 | 2.100 | +6% | 3 | 30 | Kamakura |
 | guardian_lion | Guardião Komainu | 11 | 1x1 | 2.100 | +5% | 4 | 30 | Heian |
 | weeping_cherry | Cerejeira-Chorona | 12 | 2x2 | 6.600 | +12% | 3 | 66 | Heian |
 | taiko_square | Praça do Taiko | 12 | 3x3 | 15.000 | +15% | 4 | 120 | Edo |
+| heian_kagaribi | Braseiro Kagaribi | 12 | 1x1 | 2.500 | +6% | 3 | 30 | Heian |
 | nodate_parasol | Chá sob o Guarda-Sol | 13 | 2x2 | 8.000 | +12% | 3 | 76 | Azuchi-Momoyama |
 | new_year_bonfire | Fogueira de Ano-Novo | 13 | 2x2 | 8.000 | +11% | 4 | 76 | Heian |
 | torii_gate | Portal Torii | 14 | 2x1 | 7.200 | +9% | 3 | 70 | Nara |
 | samurai_armor | Armadura de Samurai | 14 | 2x2 | 10.000 | +13% | 3 | 88 | Azuchi-Momoyama |
+| kamakura_torches | Tochas da Guarda | 14 | 2x1 | 7.200 | +8% | 3 | 70 | Kamakura |
 | lucky_cat | Gato da Sorte | 15 | 1x1 | 5.100 | +7% | 3 | 55 | Edo |
 | night_cherry | Cerejeira Iluminada | 15 | 2x2 | 13.000 | +13% | 3 | 106 | Edo |
+| muromachi_yukimi | Lanterna Yukimi | 15 | 1x1 | 5.100 | +7% | 3 | 55 | Muromachi |
 | chochin_line | Varal de Lanternas | 16 | 2x2 | 16.000 | +12% | 4 | 122 | Edo |
 | koi_pond | Lago das Carpas | 16 | 3x2 | 22.000 | +15% | 3 | 145 | Edo |
 | gas_lamp | Poste a Gás de Ginza | 17 | 1x1 | 7.400 | +7% | 4 | 72 | Meiji |
 | cherry_avenue | Alameda de Cerejeiras | 18 | 4x1 | 26.000 | +14% | 4 | 159 | Edo |
 | carp_streamers | Carpas ao Vento | 18 | 3x3 | 39.000 | +17% | 4 | 198 | Edo |
 | wise_monkeys | Três Macacos Sábios | 19 | 1x1 | 9.900 | +8% | 3 | 88 | Edo |
+| momoyama_gold_lantern | Lanternas Douradas | 19 | 2x1 | 18.000 | +11% | 4 | 122 | Azuchi-Momoyama |
 | bon_odori_stage | Palco Bon Odori | 20 | 3x3 | 52.000 | +18% | 4 | 232 | Showa |
 | temple_bell | Sino do Templo | 21 | 1x1 | 13.000 | +8% | 4 | 106 | Nara |
 | zen_garden | Jardim Zen | 22 | 3x2 | 53.000 | +17% | 4 | 235 | Muromachi |
 | cherry_bridge | Ponte das Cerejeiras | 22 | 3x2 | 53.000 | +17% | 4 | 235 | Edo |
+| meiji_twin_lamp | Poste de Dois Lampiões | 22 | 1x1 | 17.000 | +9% | 4 | 122 | Meiji |
 | dragon_fountain | Chafariz do Dragão | 23 | 2x2 | 45.000 | +15% | 4 | 215 | Edo |
 | giant_shogi | Shogi Gigante | 24 | 3x3 | 94.000 | +19% | 4 | 322 | Edo |
 | cherry_shrine | Santuário da Cerejeira | 25 | 2x2 | 60.000 | +16% | 4 | 251 | Heian |
 | monkey_onsen | Onsen dos Macacos | 26 | 2x2 | 69.000 | +16% | 4 | 272 | Showa |
 | lucky_daruma | Daruma da Sorte | 27 | 1x1 | 32.000 | +10% | 3 | 178 | Edo |
+| taisho_lily_lamp | Poste Lírio | 27 | 1x1 | 32.000 | +10% | 4 | 178 | Taisho |
 | bamboo_maze | Labirinto de Bambu | 28 | 4x4 | 240.000 | +22% | 5 | 539 | Heian |
 | cherry_boat | Barco sob as Cerejeiras | 29 | 3x2 | 160.000 | +18% | 4 | 431 | Taisho |
 | stone_pagoda | Pagode de Pedra | 30 | 2x2 | 140.000 | +17% | 4 | 401 | Asuka |
 | double_cherry | Cerejeira de Flor Dobrada | 32 | 2x2 | 180.000 | +17% | 5 | 460 | Nara |
+| showa_street_pole | Poste de Bairro Showa | 32 | 1x1 | 52.000 | +11% | 4 | 232 | Showa |
 | great_wave | Grande Onda | 33 | 4x2 | 310.000 | +20% | 4 | 621 | Edo |
 | samurai_statue | Estátua do Samurai | 35 | 2x2 | 230.000 | +18% | 5 | 527 | Kamakura |
 | cherry_hill | Colina das Cerejeiras | 36 | 3x3 | 460.000 | +21% | 5 | 771 | Asuka |
 | flower_fan | Leque de Flores | 37 | 3x3 | 510.000 | +21% | 5 | 816 | Taisho |
+| heisei_vending | Máquina de Bebidas | 38 | 1x1 | 100.000 | +12% | 4 | 322 | Heisei |
 | sacred_waterfall | Cachoeira Sagrada | 39 | 3x3 | 610.000 | +22% | 5 | 900 | Nara |
 | thunder_gate | Portão do Trovão | 41 | 3x2 | 560.000 | +21% | 5 | 859 | Heian |
 | cherry_tunnel | Túnel de Cerejeiras | 42 | 4x2 | 730.000 | +21% | 5 | 994 | Meiji |
 | fuji_globe | Globo do Monte Fuji | 44 | 2x2 | 540.000 | +20% | 5 | 842 | Showa |
+| reiwa_halo_lamp | Luminária de Aro Solar | 45 | 1x1 | 180.000 | +13% | 5 | 460 | Reiwa |
 | thousand_torii | Mil Torii | 47 | 4x1 | 860.000 | +21% | 5 | 1.088 | Heian |
 | cherry_lake | Lago das Cerejeiras | 48 | 4x4 | 2.000.000 | +24% | 6 | 1.730 | Heisei |
 | ancient_cherry | Cerejeira Milenar | 50 | 3x3 | 1.700.000 | +23% | 6 | 1.582 | Yayoi |
@@ -485,7 +532,7 @@ Várias se mexem, soltam pétalas ou fumaça, e várias acendem à noite.
 - **Terrenos**: só blocos encostados por um lado. O primeiro custa 5.000 de dinheiro; a cada 5 compras, uma também custa gemas (5, 10, 15...). O tema escolhido multiplica o preço em dinheiro: Campo 1, Floresta 1,1, Deserto 1,2, Neve 1,5 e Água 1,6. Todos existem desde o nível 1, e o tema de um bloco não muda depois da compra.
 - **Ilhas**: a segunda custa 2 milhões, e cada outra 4 vezes mais. Cada ilha tem terra, ruas e habitantes próprios; dinheiro, gemas e nível são os mesmos. Cada ilha rende 25% a mais que a primeira por posição (+25%, +50%...). As ilhas não visitadas continuam funcionando.
 - **Missões**: três por vez. Primeiro as de `data/missions.json`, conforme o nível; depois, automáticas sem fim, com valores na medida do nível. Uma em cada 4 automáticas dá gemas. Trocar uma missão custa 1 gema.
-- **Baú raro**: o primeiro aparece alguns minutos depois de abrir o jogo no dia, só para quem já construiu algo (o Monte Fuji não conta); os outros, 30 minutos depois do anterior. Cada um dá 1 ou 2 gemas.
+- **Baú raro**: o primeiro aparece alguns minutos depois de abrir o jogo no dia, só para quem já construiu algo (o Monte Fuji não conta); os outros, 30 minutos depois do anterior. Cada um dá 1 ou 2 gemas. O desenho (`art/chest.ts`) é em volume, ocupa um tile e brilha em 4 quadros.
 - **Cores**: 4 combinações, de graça.
 
 ### Adicionar uma construção nova
@@ -505,14 +552,19 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 ## 12. Interface e controles
 - Topo: dinheiro, nível e barra de XP com o valor escrito (XP atual/XP para o próximo nível), gemas, população livre/total, relógio da cidade com ícone e nome da fase (de 10 em 10 minutos; o número do dia aparece ao parar o mouse em cima)
 - Canto superior direito: engrenagem dos Ajustes
-- Base, na ordem dos números do teclado: Construir, Vender, Mover, Missões. Todos têm o mesmo tamanho. Com mouse, cada botão mostra o número da sua tecla; em telas de toque, o número não aparece
-- Canto inferior direito: Coletar (só com mouse), Ver ruas e Ocultar, com os números 5, 6 e 7 e o mesmo tamanho dos botões da base
-- Loja com abas Casas, Empreendimentos, Decoração, Ruas, Expansão e Ilhas; todo cartão tem uma imagem do item
+- Base, na ordem dos números do teclado: Construir, Vender, Mover, Missões. Todos têm o mesmo tamanho. O nome sempre cabe no botão: abaixo de 500 px de largura ele pode ter duas linhas, e abaixo de 360 px a barra vira dois a dois. Com mouse, cada botão mostra o número da sua tecla; em telas de toque, o número não aparece
+- Canto inferior direito: Coletar (só com mouse), Ver caminhos e Ocultar, com os números 5, 6 e 7 e o mesmo tamanho dos botões da base
+- Loja com abas Casas, Empreendimentos, Decoração, Vegetação, Caminhos, Expansão e Ilhas; todo cartão tem uma imagem do item
 - A janela da loja tem **sempre o mesmo tamanho**, em qualquer aba; só a lista rola. Nela cabem duas linhas de cartões da mesma altura, e a rolagem para sempre em linha cheia: cada clique da roda do mouse anda uma linha. Em telas largas e baixas, a imagem fica ao lado do texto. "Fechar" fica no alto, à direita
 - Os textos dos cartões são curtos, para caber: rendimento e ciclo ("+61.000 / 3h"), habitantes com o ícone de pessoa ("+235" ou "Exige 110"). O que falta aparece em vermelho, e o nível exigido, em um selo sobre a imagem. A frase inteira aparece ao parar o mouse em cima
 - **Expansão**: um cartão por terreno. Depois de escolher, tocar em um bloco marcado no mar mostra como ele fica, já misturado com os vizinhos, antes de comprar
 - **Ilhas**: um cartão por ilha, com a miniatura do mapa dela, para visitar; o último compra a próxima, com confirmação. O botão com o nome da ilha, no topo, abre essa aba
 - Ao posicionar: prévia fantasma, verde se válido e vermelho se não, com confirmar e cancelar
+- Ao posicionar ou mover uma decoração, os tiles que o bônus alcança ficam azulados, com contorno nos mais distantes
+- Com uma construção na mão (Mover), as demais ficam meio transparentes, sem balões nem avisos
+- Ao construir ou mover, uma malha marca os tiles livres
+- Ao mover, o que está na mão aparece inteiro, com contorno (como depois de girar), e uma seta animada em cada um dos quatro lados. Onde não dá para pôr, o desenho fica vermelho
+- Na interface, as ruas se chamam **caminhos**; no código, continuam `road`
 - Toque em construção: nome com a época, rendimento, tempo restante, acelerar, girar, mover, melhorar, vender (devolve 50%, com confirmação)
 - **Girar** (botão Girar, tecla G, X no controle): 90 graus para a direita por vez, em construções e decorações, de graça e sem nível exigido; o Monte Fuji não gira. Depois de girar, a prévia deixa o quadriculado e aparece inteira, com o contorno claro, até confirmar ou cancelar. Vale na prévia (ao construir e ao mover) e na construção selecionada, que gira em volta do próprio centro; se não couber assim, vai para a mão, já girada. Nas áreas que não são quadradas, largura e profundidade trocam (3x2 vira 2x3). O desenho gira de verdade (as formas são giradas antes de pintar) e a luz continua do mesmo lado; os enfeites das estrelas ficam sempre na frente. Um PNG próprio aparece espelhado nos giros de 90 e 270 graus
 - Números sempre completos, com pontos (1.234.567), sem abreviação
@@ -520,9 +572,10 @@ Só editar `data/buildings.json` (e, se quiser, um PNG em `public/sprites/`). Ne
 - O jogo pode ser instalado e abre sem internet: o build gera um `sw.js` que guarda todos os arquivos e troca tudo a cada versão nova
 - **Tempo de construção ao passar o mouse**: na loja, um balão ao lado do cartão diz quanto a obra leva (ou que fica pronta na hora), com o rendimento e os habitantes por extenso. No mapa, sobre uma obra, diz quanto falta. Em `ui/tooltip.ts`
 - **Contorno ao passar o mouse**: a construção ou decoração sob o mouse ganha um contorno claro em volta do desenho inteiro, por cima dos vizinhos que a escondem. A selecionada tem o mesmo contorno. Nas animadas, ele acompanha cada quadro. Fica em `art/outline.ts`. Vale também com Vender e Mover ligados; na visão das ruas e no Monte Fuji, não
-- **Ver ruas** (botão no canto, tecla 6 ou R): as construções ficam meio transparentes e o toque passa por elas até o chão. Os balões somem; só o aviso de "sem rua" continua. Dá para traçar e vender ruas e construir; escolher Mover volta à visão normal. Não é salvo
+- **Decoração escondida**: tocar (ou passar o mouse) no tile de uma decoração sempre a escolhe, mesmo com um prédio alto na frente. Enquanto ela está escolhida ou debaixo do mouse, tudo o que a cobre fica meio transparente, também as árvores nativas e os moradores. O toque no resto do prédio continua valendo para o prédio. Se o painel dela cobrir o desenho, a câmera sobe o mapa até ela aparecer.
+- **Ver caminhos** (botão no canto, tecla 6 ou R): as construções ficam meio transparentes e o toque passa por elas até o chão. Os balões somem; só o aviso de "sem rua" continua. Dá para traçar e vender ruas e construir; escolher Mover volta à visão normal. Não é salvo
 - **Coletar ao passar o mouse** (botão Coletar, tecla 5 ou F): ligado, o mouse coleta tudo o que estiver pronto por onde passar, sem clicar; parado sobre uma construção, coleta quando ela ficar pronta. Não age com uma ferramenta ativa, na visão das ruas ou com uma janela aberta. Fica salvo
-- **Ver ou ocultar botões** (botão Ocultar, tecla 7 ou O): somem a barra, a engrenagem, Presente, Ilha, Coletar e Ver ruas. Ficam os contadores, o painel do que está em andamento e o botão Mostrar, que é o único jeito de voltar em telas de toque. As teclas continuam valendo. Fica salvo
+- **Ver ou ocultar botões** (botão Ocultar, tecla 7 ou O): somem a barra, a engrenagem, Presente, Ilha, Coletar e Ver caminhos. Ficam os contadores, o painel do que está em andamento e o botão Mostrar, que é o único jeito de voltar em telas de toque. As teclas continuam valendo. Fica salvo
 - Teclado (as teclas ficam em `core/shortcuts.ts`; com uma janela aberta, só Esc funciona, e fecha a janela):
 
 | Tecla | Ação |

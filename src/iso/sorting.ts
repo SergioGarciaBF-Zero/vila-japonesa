@@ -1,4 +1,4 @@
-import type { Area } from './coords';
+import type { Area, Tile } from './coords';
 
 /**
  * Diz se `a` precisa ser desenhada antes de `b`.
@@ -6,7 +6,7 @@ import type { Area } from './coords';
  * Só há exigência quando as duas dividem alguma coluna vertical da tela, isto é, quando
  * as faixas de (col - row) se cruzam. Fora disso, uma nunca cobre a outra.
  */
-function isBehind(a: Area, b: Area): boolean {
+export function isBehind(a: Area, b: Area): boolean {
   const sharesScreenColumn =
     a.col - (a.row + a.rows) < b.col + b.cols - b.row &&
     b.col - (b.row + b.rows) < a.col + a.cols - a.row;
@@ -48,4 +48,33 @@ export function sortBackToFront<T>(items: readonly T[], areaOf: (item: T) => Are
 
 function depth(area: Area): number {
   return 2 * (area.col + area.row) + area.cols + area.rows;
+}
+
+/** Onde encaixar, entre construções já ordenadas, quem está em um tile livre. */
+export interface Slot {
+  /** Desenhar logo antes desta posição; `areas.length` é por cima de todas. */
+  readonly before: number;
+  /** Construções já desenhadas que estão na frente: precisam ser repintadas por cima dele. */
+  readonly covering: readonly number[];
+}
+
+/**
+ * Quem está no tile tem de vir depois de todas as construções que ficam atrás dele, senão a base
+ * delas o cobre. A ordem das construções entre si nem sempre deixa um lugar que sirva também para
+ * as da frente; nesse caso, elas vão em `covering`.
+ */
+export function slotFor(areas: readonly Area[], { col, row }: Tile): Slot {
+  const tile: Area = { col, row, cols: 1, rows: 1 };
+  let afterBehind = 0;
+  let firstInFront = areas.length;
+  const inFront: number[] = [];
+  areas.forEach((area, i) => {
+    if (isBehind(area, tile)) afterBehind = i + 1;
+    else if (isBehind(tile, area)) {
+      inFront.push(i);
+      firstInFront = Math.min(firstInFront, i);
+    }
+  });
+  const before = Math.max(afterBehind, firstInFront);
+  return { before, covering: inFront.filter((i) => i < before) };
 }

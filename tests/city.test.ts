@@ -107,8 +107,9 @@ describe('ruas', () => {
     ];
     const paved = addRoads(city, catalog, tiles, 'dirt');
     expect([...paved.roads]).toEqual([['3,4', 'dirt']]);
-    expect([...addRoads(paved, catalog, tiles, 'stone').roads]).toEqual([['3,4', 'stone']]);
-    expect(addRoads(paved, catalog, [{ col: 3, row: 4 }], 'dirt')).toBe(paved);
+    // Um caminho não passa por cima de outro, nem do mesmo tipo.
+    expect(addRoads(paved, catalog, tiles, 'stone')).toBe(paved);
+    expect(addRoads(paved, catalog, tiles, 'dirt')).toBe(paved);
     expect(removeRoad(paved, { col: 3, row: 4 }).roads.size).toBe(0);
   });
 

@@ -1,3 +1,4 @@
+import { chestFrames } from '../src/art/chest';
 import { describe, expect, it } from 'vitest';
 import type { Step } from '../src/game/roads';
 import { buildingVents, generateBuilding, isAnimated } from '../src/art/generator';
@@ -58,8 +59,11 @@ describe('construções', () => {
     const image = generateBuilding(def.art, def.footprint);
     const [cols, rows] = def.footprint;
     expect(image.width).toBe((cols + rows) * 16);
-    expect(image.height).toBeGreaterThanOrEqual((cols + rows) * 8);
     expect(Math.max(...image.data)).toBeLessThanOrEqual(colorCount);
+    // A vegetação é como a que nasce no mapa: sem placa de chão, e as plantas rasteiras sem
+    // contorno.
+    if (def.onlyOn !== null) return;
+    expect(image.height).toBeGreaterThanOrEqual((cols + rows) * 8);
 
     // Acima do terreno, todo pixel de borda é da cor do contorno.
     const ink = colorIndex('ink');
@@ -93,6 +97,29 @@ describe('construções', () => {
     });
     expect(lit.filter(({ type }) => type !== 'decoration').length).toBeGreaterThan(24);
     expect(lit.map(({ id }) => id)).toContain('stone_lantern');
+  });
+
+  it('o baú cabe em um tile, usa só a paleta e brilha', () => {
+    const frames = chestFrames();
+    expect(new Set(frames.map(({ data }) => data.join())).size).toBe(frames.length);
+    for (const { width, height, data } of frames) {
+      expect(width).toBe(32);
+      expect(height).toBeLessThanOrEqual(32);
+      expect(data.every((value) => value <= 32)).toBe(true);
+      expect(data.filter((value) => value > 0).length).toBeGreaterThan(200);
+    }
+  });
+
+  it('os letreiros brilham em todos os quadros da animação', () => {
+    for (const id of ['neo_tokyo', 'akihabara_arcade', 'showa_street', 'otaku_center']) {
+      const def = getBuildingDef(catalog, id);
+      for (const phase of [0, 1, 2, 3]) {
+        const look = { stars: 0, variant: 0, turn: 0 };
+        const { lights, signs } = generateBuilding(def.art, def.footprint, look, phase);
+        expect(signs.some(Boolean), id).toBe(true);
+        expect(signs.every((sign, i) => sign === 0 || sign === lights[i])).toBe(true);
+      }
+    }
   });
 
   it('gera sempre a mesma imagem', () => {
@@ -187,8 +214,9 @@ describe('terreno', () => {
   it('preenche o losango inteiro e nada fora dele', () => {
     const road = roadTile({ sides: 11, corners: 2, lines: [0, 2, 0, 1] });
     const onDeck = { col: 0, row: 0, isOnDeck: true };
-    // Fora as vitórias-régias, que são folhas soltas, toda rua cobre o tile.
-    const solid = roadTypes.filter(({ art }) => art.surface !== 'lilies');
+    // Fora as folhas e as pedras soltas, toda rua cobre o tile.
+    const loose = ['lilies', 'pebbles'];
+    const solid = roadTypes.filter(({ art }) => !loose.includes(art.surface));
     const kinds = solid.map(({ art }) =>
       roadTile({ sides: 3 }, art, art.border ? undefined : onDeck),
     );
@@ -199,7 +227,9 @@ describe('terreno', () => {
   });
 
   it('sem borda, a rua deixa o chão aparecer nas beiras e cobre o meio', () => {
-    const soft = roadTypes.filter(({ art }) => !art.border && art.surface !== 'lilies');
+    const soft = roadTypes.filter(
+      ({ art }) => !art.border && !['lilies', 'pebbles'].includes(art.surface),
+    );
     expect(soft.map(({ id }) => id)).toEqual(['dirt', 'sand', 'snow']);
     for (const { art } of soft) {
       const place = { col: 1, row: 0, isOnDeck: false };
@@ -223,6 +253,15 @@ describe('terreno', () => {
     expect(painted(0)).toBeGreaterThan(30);
     expect(painted(15)).toBeGreaterThan(painted(0));
     expect(painted(15)).toBeLessThan(200);
+  });
+
+  it('solta pedras redondas, com o chão aparecendo entre elas', () => {
+    const pebbles = roadTypes.find(({ art }) => art.surface === 'pebbles');
+    const painted = (sides: number): number =>
+      roadTile({ sides }, pebbles?.art).data.filter((color) => color > 0).length;
+    expect(painted(0)).toBeGreaterThan(30);
+    expect(painted(15)).toBeGreaterThan(painted(0));
+    expect(painted(15)).toBeLessThan(220);
   });
 
   it('dá a cada tipo de rua um desenho e uma amostra na loja diferentes', () => {

@@ -39,7 +39,7 @@ export interface City {
   readonly nextId: number;
 }
 
-export type PlacementCheck = 'ok' | 'outside' | 'occupied';
+export type PlacementCheck = 'ok' | 'outside' | 'occupied' | 'biome';
 
 export function createCity(chunksPerSide = START_CHUNKS_PER_SIDE): City {
   const chunks = new Map<string, string>();
@@ -192,15 +192,15 @@ export function removeBuilding(city: City, id: number): City {
   return { ...city, buildings: city.buildings.filter((building) => building.id !== id) };
 }
 
-/** Diz se dá para fazer uma rua do tipo `type` no tile: livre ou com rua de outro tipo. */
-export function canPave(city: City, catalog: Catalog, tile: Tile, type: string): boolean {
-  if (city.roads.get(tileKey(tile.col, tile.row)) === type) return false;
+/** Diz se dá para fazer uma rua no tile. Onde já há uma, é preciso vendê-la antes. */
+export function canPave(city: City, catalog: Catalog, tile: Tile): boolean {
+  if (city.roads.has(tileKey(tile.col, tile.row))) return false;
   return isLand(city, tile) && !buildingAt(city, catalog, tile);
 }
 
-/** Abre rua nos tiles da lista ou troca o piso dos que já têm uma, e ignora os demais. */
+/** Abre rua nos tiles livres da lista e ignora os demais. */
 export function addRoads(city: City, catalog: Catalog, tiles: readonly Tile[], type: string): City {
-  const free = tiles.filter((tile) => canPave(city, catalog, tile, type));
+  const free = tiles.filter((tile) => canPave(city, catalog, tile));
   if (free.length === 0) return city;
   const roads = new Map(city.roads);
   for (const { col, row } of free) roads.set(tileKey(col, row), type);

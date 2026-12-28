@@ -44,6 +44,12 @@ export const GROUNDS = [
   'moss',
   // Sem placa: fica o chão do mapa, só com as sombras.
   'wild',
+  // Como o anterior, sem os tufos e com a sombra na cor de cada bioma: é a base da vegetação.
+  'shade_meadow',
+  'shade_forest',
+  'shade_desert',
+  'shade_snow',
+  'shade_water',
 ] as const;
 
 export type RoofType = (typeof ROOF_TYPES)[number];

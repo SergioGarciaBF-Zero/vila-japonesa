@@ -28,6 +28,8 @@ export interface DetailType {
   create(context: DetailContext): Part[];
   /** Ponto de onde sai fumaça, se sair. */
   vent?(context: DetailContext): Vec;
+  /** Ponto de onde saem fogos de artifício, se saírem. */
+  launcher?(context: DetailContext): Vec;
   /** Diz que o desenho muda com `phase`. */
   readonly isAnimated?: boolean;
 }

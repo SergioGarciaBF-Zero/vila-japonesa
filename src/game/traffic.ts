@@ -28,6 +28,17 @@ export interface Walker extends Tile {
   readonly isCar: boolean;
   readonly kind: number;
   readonly heading: Step;
+  /** Só carros fazendo o retorno: quanto estão virados além de `heading`, em radianos. */
+  readonly yaw?: number;
+}
+
+/** Um retorno em andamento: de onde o carro saiu e em que faixa vai terminar. */
+interface Turn {
+  /** De 0 a 1. */
+  done: number;
+  readonly along: number;
+  readonly across: number;
+  readonly endAcross: number;
 }
 
 interface Car {
@@ -40,6 +51,10 @@ interface Car {
   /** `null` enquanto espera a vez. */
   to: RoadTile | null;
   heading: Step;
+  /** Enquanto faz o retorno, `heading` ainda é a direção em que chegou. */
+  turn: Turn | null;
+  /** Acabou o retorno e ainda não saiu do tile em que o fez. */
+  isLeaving: boolean;
   /** Segundos parado. */
   waited: number;
 }
@@ -68,6 +83,12 @@ const MEETING_AHEAD = 1.8;
 const MEETING_BEHIND = 0.5;
 /** Tiles por segundo ao mudar de lado. */
 const SIDE_SPEED = 0.8;
+/** Duração de um retorno. */
+const TURN_SECONDS = 1;
+/** Quanto o retorno avança além do ponto em que começa, em tiles. */
+const TURN_DEPTH = 1.5 / 16;
+/** Por onde passa, na largura da rua, o meio do retorno de uma rua simples. */
+const TURN_MIDDLE = 7.5 / 16;
 /** Quem vai e quem vem pela mesma calçada passam lado a lado. */
 const INSETS = [0.8 / 16, 1.5 / 16] as const;
 
@@ -132,6 +153,8 @@ export function createTraffic(
     const before = cars;
     cars = [];
     for (const car of before) {
+      // O arco foi medido na rua de antes: quem estava no retorno sai.
+      if (car.turn) continue;
       const from = network.get(car.from.key);
       const to = car.to && network.get(car.to.key);
       if (!from || to === undefined) continue;
@@ -150,12 +173,89 @@ export function createTraffic(
   const isTaken = (tile: RoadTile, heading: Step, self: Car | null = null): boolean =>
     cars.some((car) => {
       if (car === self || (car.from.key !== tile.key && car.to?.key !== tile.key)) return false;
-      return tile.narrow === null || isSameStep(car.heading, heading);
+      // Quem faz o retorno ocupa a largura toda da rua, até sair dali: quem vinha atrás espera,
+      // para os dois terem distância de encostar cada um no seu lado.
+      const isWide =
+        car.turn !== null || (car.isLeaving && car.to !== null && car.from.key === tile.key);
+      return tile.narrow === null || isWide || isSameStep(car.heading, heading);
     });
+
+  /** O lado esquerdo de quem anda para `heading`, por onde o retorno é feito. */
+  const leftOf = ({ col, row }: Step): Step => ({ col: row, row: -col as Sign });
+
+  /**
+   * Começa o retorno, se `step` for um: voltar por onde veio ou, no fim de uma rua dupla, passar
+   * para a faixa do outro sentido. Devolve `false` quando é uma saída comum.
+   */
+  const isUTurn = (car: Car, step: Step): boolean => {
+    if (isSameStep(step, reverse(car.heading))) return true;
+    const axis = axisOf(car.heading);
+    const sign = signOf(car.heading);
+    const ahead = neighbor(car.from.tile, car.heading);
+    const side = neighbor(car.from.tile, step);
+    return (
+      axisOf(step) !== axis &&
+      !network.has(tileKey(ahead.col, ahead.row)) &&
+      car.from.lane[axis] === sign &&
+      network.get(tileKey(side.col, side.row))?.lane[axis] === -sign
+    );
+  };
+
+  const startTurn = (car: Car, step: Step): boolean => {
+    const axis = axisOf(car.heading);
+    const across = crossAxis(axis);
+    const isSameTile = isSameStep(step, reverse(car.heading));
+    const { col, row } = neighbor(car.from.tile, step);
+    const to = isSameTile ? null : network.get(tileKey(col, row));
+    if (to === undefined) return false;
+    // O retorno precisa do lugar inteiro: ninguém mais, em nenhum sentido.
+    const places = to ? [car.from.key, to.key] : [car.from.key];
+    const isBusy = cars.some(
+      (other) =>
+        other !== car && places.some((key) => other.from.key === key || other.to?.key === key),
+    );
+    if (isBusy) return false;
+    car.to = to;
+    car.turn = {
+      done: 0,
+      along: car.at[axis],
+      across: car.at[across],
+      endAcross: to ? anchorOf(to, across) : car.at[across],
+    };
+    car.waited = 0;
+    return true;
+  };
+
+  /** Anda no arco do retorno. No fim dele, o carro segue no sentido contrário. */
+  const turnCar = (car: Car, turn: Turn, seconds: number): void => {
+    const axis = axisOf(car.heading);
+    const across = crossAxis(axis);
+    turn.done = Math.min(1, turn.done + seconds / TURN_SECONDS);
+    const sweep = Math.PI * turn.done;
+    car.at[axis] = turn.along + signOf(car.heading) * TURN_DEPTH * Math.sin(sweep);
+    if (car.to) {
+      // Rua dupla: meio círculo de uma faixa até a outra.
+      const center = (turn.across + turn.endAcross) / 2;
+      car.at[across] = center + (turn.across - center) * Math.cos(sweep);
+    } else {
+      // Rua simples: abre até o meio da rua, onde cabe atravessado, e volta para a faixa.
+      const middle = car.from.tile[across] + TURN_MIDDLE;
+      car.at[across] = turn.across + (middle - turn.across) * Math.sin(sweep);
+    }
+    if (turn.done < 1) return;
+    car.from = car.to ?? car.from;
+    car.to = null;
+    car.turn = null;
+    car.heading = reverse(car.heading);
+    car.isLeaving = true;
+    depart(car);
+  };
 
   /** Tenta sair do lugar. Devolve `false` se não há para onde ir agora. */
   const depart = (car: Car): boolean => {
     const target = (step: Step): RoadTile | undefined => {
+      // Voltar por onde veio começa no próprio tile.
+      if (isSameStep(step, reverse(car.heading))) return car.from;
       const { col, row } = neighbor(car.from.tile, step);
       return network.get(tileKey(col, row));
     };
@@ -166,6 +266,7 @@ export function createTraffic(
       }),
     );
     if (!step) return false;
+    if (isUTurn(car, step)) return startTurn(car, step);
     car.to = target(step) ?? null;
     car.heading = step;
     car.waited = 0;
@@ -205,11 +306,26 @@ export function createTraffic(
     if (!heading || !isClear) return;
     const speed = 1 + random() * 0.4;
     const kind = Math.floor(random() * kinds);
-    const car: Car = { kind, speed, at, from, to: null, heading, waited: 0 };
-    if (depart(car)) cars.push(car);
+    const car: Car = {
+      kind,
+      speed,
+      at,
+      from,
+      to: null,
+      heading,
+      turn: null,
+      isLeaving: false,
+      waited: 0,
+    };
+    // Ninguém surge já no meio de um retorno.
+    if (depart(car) && !car.turn) cars.push(car);
   };
 
   const moveCar = (car: Car, seconds: number): void => {
+    if (car.turn) {
+      turnCar(car, car.turn, seconds);
+      return;
+    }
     const axis = axisOf(car.heading);
     const across = crossAxis(axis);
     // O carro muda de lado aos poucos, sem virar, enquanto anda.
@@ -235,8 +351,9 @@ export function createTraffic(
     car.at[axis] = goal;
     car.from = car.to;
     car.to = null;
+    car.isLeaving = false;
     // O que passou do ponto continua na nova direção, para a velocidade não cair nas esquinas.
-    if (depart(car)) car.at[axisOf(car.heading)] += signOf(car.heading) * extra;
+    if (depart(car) && !car.turn) car.at[axisOf(car.heading)] += signOf(car.heading) * extra;
   };
 
   const addResident = (): void => {
@@ -311,13 +428,14 @@ export function createTraffic(
     else if (count < goal) add();
   };
 
-  const placeCar = ({ kind, heading, at }: Car): Walker => ({
-    isCar: true,
-    kind,
-    heading,
-    col: at.col,
-    row: at.row,
-  });
+  const placeCar = ({ kind, heading, at, turn }: Car): Walker => {
+    const car = { isCar: true, kind, col: at.col, row: at.row };
+    if (!turn) return { ...car, heading };
+    // `heading` é a direção mais próxima das quatro, e `yaw`, o que falta para o ângulo certo.
+    const quarter = Math.round(turn.done * 2);
+    const facing = [heading, leftOf(heading), reverse(heading)][quarter] ?? heading;
+    return { ...car, heading: facing, yaw: (quarter / 2 - turn.done) * Math.PI };
+  };
 
   const placeResident = ({ kind, path, inset, walked }: Resident): Walker => {
     const { tile, side, move } = path;

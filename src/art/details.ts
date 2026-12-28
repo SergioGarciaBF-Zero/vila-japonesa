@@ -14,6 +14,7 @@ import { CREATURES } from './creatures';
 import { FLORA } from './flora';
 import { GARDEN } from './garden';
 import { GOODS } from './goods';
+import { LAMPS } from './lamps';
 import { LANDMARKS } from './landmarks';
 import { FUJI } from './fuji';
 import { MODERN } from './modern';
@@ -207,9 +208,19 @@ const DETAILS = {
   ...CREATURES,
   ...MODERN,
   ...FUJI,
+  ...LAMPS,
 } satisfies Record<string, DetailType>;
 
 export const DETAIL_TYPES: ReadonlySet<string> = new Set(Object.keys(DETAILS));
+
+/** Enfeites que são letreiros iluminados. */
+const SIGN_TYPES: ReadonlySet<string> = new Set([
+  'neon_signs',
+  'neon_banner',
+  'neon_gate',
+  'big_screen',
+  ...Object.keys(SIGNS),
+]);
 
 /** Junta a receita com os valores que faltam: posição no topo do telhado, altura e tamanho. */
 function resolve(
@@ -244,12 +255,18 @@ export function createDetail(
   phase = 0,
 ): Part[] {
   const { type, context } = resolve(detail, roofTop, main, lot, phase);
-  return type.create(context);
+  const parts = type.create(context);
+  return SIGN_TYPES.has(detail.type) ? parts.map((part) => ({ ...part, isSign: true })) : parts;
 }
 
 export function detailVent(detail: DetailArt, roofTop: Vec, lot: Lot): Vec | null {
   const { type, context } = resolve(detail, roofTop, null, lot, 0);
   return type.vent?.(context) ?? null;
+}
+
+export function detailLauncher(detail: DetailArt, roofTop: Vec, lot: Lot): Vec | null {
+  const { type, context } = resolve(detail, roofTop, null, lot, 0);
+  return type.launcher?.(context) ?? null;
 }
 
 export function isAnimatedDetail({ type }: DetailArt): boolean {

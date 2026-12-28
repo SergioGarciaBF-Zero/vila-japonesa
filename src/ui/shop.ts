@@ -13,7 +13,7 @@ import { isLandmark } from '../game/landmarks';
 import { canPay, expansionCost, islandCost } from '../game/expansion';
 import { cityPopulation } from '../game/production';
 import type { RoadType } from '../game/road-types';
-import type { Terrain } from '../game/terrains';
+import { getTerrain, surfaceLabel, type Terrain } from '../game/terrains';
 import { tutorialStep } from '../game/tutorial';
 import { CHUNK_SIZE } from '../core/config';
 import { tileKey, type Tile } from '../iso/coords';
@@ -24,13 +24,14 @@ import { toUnits } from './skin';
 import { createTooltip } from './tooltip';
 import { formatDuration, formatNumber, money, plural } from './format';
 
-type TabId = 'house' | 'business' | 'decoration' | 'road' | 'terrain' | 'island';
+type TabId = 'house' | 'business' | 'decoration' | 'plant' | 'road' | 'terrain' | 'island';
 
 const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
   { id: 'house', label: 'Casas' },
   { id: 'business', label: 'Empreendimentos' },
   { id: 'decoration', label: 'Decoração' },
-  { id: 'road', label: 'Ruas' },
+  { id: 'plant', label: 'Vegetação' },
+  { id: 'road', label: 'Caminhos' },
   { id: 'terrain', label: 'Expansão' },
   { id: 'island', label: 'Ilhas' },
 ];
@@ -223,6 +224,11 @@ export function createShop(
     const peopleLine =
       population + populationRequired > 0 && el('small', 'card-line', iconImage('person'), people);
     const isPeopleShort = problem?.kind === 'people';
+    const biome = def.onlyOn === null ? null : surfaceLabel(game.data.terrains, def.onlyOn);
+    // Sem nenhum bloco do bioma nesta ilha, o cartão avisa em vermelho.
+    const hasBiome = [...game.city.chunks.values()].some(
+      (id) => getTerrain(game.data.terrains, id).art.surface === def.onlyOn,
+    );
     if (peopleLine && isPeopleShort) peopleLine.classList.add('card-problem');
     const card = createCard(
       {
@@ -234,6 +240,8 @@ export function createShop(
       },
       income > 0 && el('small', 'card-line', `+${formatNumber(income)} / ${duration}`),
       peopleLine,
+      biome !== null &&
+        el('small', hasBiome ? 'card-line' : 'card-line card-problem', `Só em ${biome}`),
       bonus && el('small', 'card-line', `Bônus +${bonus.percent}%`),
       bonus && el('small', 'card-line', `Alcance ${plural(bonus.radius, 'tile', 'tiles')}`),
     );
@@ -241,6 +249,8 @@ export function createShop(
     // Os cartões são curtos; o mouse em cima mostra as frases inteiras e o tempo da obra.
     const lines = [
       def.era && `Época: ${def.era.name}, ${def.era.years}`,
+      biome !== null &&
+        `Só pode ser plantada em ${biome}${hasBiome ? '' : ': compre um terreno em Expansão'}`,
       buildSeconds > 0
         ? `Tempo de construção: ${formatDuration(buildSeconds * 1000)}`
         : 'Fica pronta na hora',
@@ -288,7 +298,7 @@ export function createShop(
         isShort: game.state.coins < type.cost,
         ...lockOf(type.level),
       },
-      el('small', '', ground ? `Só em ${ground}` : 'Preço por tile'),
+      el('small', '', ground ? `Só em ${ground}` : type.notOn ? 'Só em terra' : 'Preço por tile'),
     );
     card.addEventListener('click', () => {
       editor.startRoad(type.id);
@@ -410,13 +420,19 @@ export function createShop(
 
   const buildingCards = (type: BuildingDef['type']): HTMLElement[] =>
     game.catalog.items
-      .filter((def) => def.type === type)
+      .filter((def) => def.type === type && def.onlyOn === null)
       .sort(byInterest(game.state.level))
       .map(itemCard);
+  /** A vegetação vem agrupada por bioma, na ordem dos terrenos. */
+  const plantCards = (): HTMLElement[] =>
+    game.data.terrains.flatMap(({ art }) =>
+      game.catalog.items.filter((def) => def.onlyOn === art.surface).map(itemCard),
+    );
   const cardsOf: Readonly<Record<TabId, () => HTMLElement[]>> = {
     house: () => buildingCards('house'),
     business: () => buildingCards('business'),
     decoration: () => buildingCards('decoration'),
+    plant: plantCards,
     road: () => game.data.roads.map(roadCard),
     terrain: () => game.data.terrains.map(terrainCard),
     island: islandCards,

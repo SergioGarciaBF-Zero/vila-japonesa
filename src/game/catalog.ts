@@ -31,6 +31,8 @@ export interface BuildingDef {
   readonly xp: number;
   /** Só decorações. */
   readonly bonus: DecorationBonus | null;
+  /** Chão fora do qual não pode ficar, como "forest" (a vegetação); `null` vale em qualquer um. */
+  readonly onlyOn: string | null;
   /** Só marcos: o canto de trás do lugar fixo deles na primeira ilha. */
   readonly at: Tile | null;
   /** Receita do sprite, já validada. */
@@ -132,6 +134,11 @@ function parseItem(
 
   const rawBonus = isObject(raw['bonus']) ? raw['bonus'] : {};
 
+  const onlyOn = typeof raw['onlyOn'] === 'string' ? raw['onlyOn'] : null;
+  if (raw['onlyOn'] !== undefined && (!onlyOn || !isDecoration)) {
+    report('onlyOn', 'o chão de uma decoração, como "forest"');
+  }
+
   const item: BuildingDef = {
     id,
     type: isHouse ? 'house' : isDecoration ? 'decoration' : isLandmark ? 'landmark' : 'business',
@@ -152,6 +159,7 @@ function parseItem(
           radius: integer(rawBonus, 'radius', 1, 'bonus.radius'),
         }
       : null,
+    onlyOn,
     at: isLandmark && hasPlace ? { col: Number(atCol), row: Number(atRow) } : null,
     art: parseArt(raw['art'], hasValidFootprint ? [cols, rows] : [1, 1], report),
   };

@@ -155,8 +155,9 @@ export function createGroundLayer(roadTypes: RoadTypes, terrains: Terrains): Gro
       const isPainted = type.art.hasLines && typeAt(col + dc, row + dr).art.hasLines;
       return isPainted ? bits | (line << (8 + i * 2)) : bits;
     }, 0);
-    // Só as ruas sem borda mudam com o lugar: as outras cobrem o tile inteiro.
-    const place = type.art.border
+    // Mudam com o lugar as ruas sem borda e o calçamento de lajes; as outras repetem o tile.
+    const isSame = type.art.border && type.art.surface !== 'flagstones';
+    const place = isSame
       ? 0
       : (col & 3) | ((row & 3) << 2) | (groundAt(surfaces, col, row).kind === 'water' ? 16 : 0);
     const kind = roadTypes.indexOf(type) << 21;

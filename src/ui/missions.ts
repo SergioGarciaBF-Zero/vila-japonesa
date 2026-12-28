@@ -30,7 +30,7 @@ export function goalText({ kind, target, amount: count }: Goal, catalog: Catalog
     case 'earn':
       return `Ganhe ${money(count)} em coletas`;
     case 'road':
-      return `Abra ${plural(count, 'pedaço de rua', 'pedaços de rua')}`;
+      return `Abra ${plural(count, 'pedaço de caminho', 'pedaços de caminho')}`;
     case 'upgrade':
       return `Compre ${plural(count, 'estrela', 'estrelas')} para suas construções`;
     case 'expand':

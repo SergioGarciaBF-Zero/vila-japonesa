@@ -15,7 +15,7 @@ import {
   type PurchaseProblem,
 } from '../game/actions';
 import { getBuildingDef, type BuildingDef, type Catalog } from '../game/catalog';
-import { openChest, updateChest } from '../game/chest';
+import { openChest, spawnChest, updateChest } from '../game/chest';
 import type { City } from '../game/city';
 import { dayTime, type DayTime } from '../game/daytime';
 import { buyIsland, expandCity, visitIsland } from '../game/expansion';
@@ -144,13 +144,13 @@ export class Game {
 
   move(id: number, tile: Tile, turn?: number): boolean {
     return this.act({ type: 'placed', buildingId: id }, (state, now) =>
-      relocateBuilding(state, this.catalog, id, tile, now, turn),
+      relocateBuilding(state, this.data, id, tile, now, turn),
     );
   }
 
   rotate(id: number): boolean {
     return this.act({ type: 'placed', buildingId: id }, (state, now) =>
-      rotateBuilding(state, this.catalog, id, now),
+      rotateBuilding(state, this.data, id, now),
     );
   }
 
@@ -158,7 +158,7 @@ export class Game {
     return this.act({ type: 'sold' }, (state, now) => sellBuilding(state, this.catalog, id, now));
   }
 
-  /** Abre ruas ou troca o piso delas. Sem `typeId`, usa o tipo padrão. */
+  /** Abre ruas nos tiles livres. Sem `typeId`, usa o tipo padrão. */
   addRoads(tiles: readonly Tile[], typeId?: string): boolean {
     const type = getRoadType(this.data.roads, typeId);
     return this.act({ type: 'road' }, (state, now) =>
@@ -235,6 +235,11 @@ export class Game {
 
   swapMission(index: number): boolean {
     return this.act(null, (state) => swapMission(state, this.data, index));
+  }
+
+  /** Só para a depuração. */
+  spawnChest(): void {
+    this.act(null, (state, now) => spawnChest(state, this.catalog, now));
   }
 
   openChest(): boolean {

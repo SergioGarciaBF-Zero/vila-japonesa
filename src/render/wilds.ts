@@ -45,9 +45,12 @@ const RIPPLE_CYCLE = 9;
 
 export function createWilds(
   terrains: Terrains,
-  walkOnly: ReadonlySet<string>,
+  floating: ReadonlySet<string>,
 ): {
-  of(city: City, buildings: readonly { readonly area: Area }[]): Wilds;
+  of(
+    city: City,
+    buildings: readonly { readonly area: Area; readonly isFloating?: boolean }[],
+  ): Wilds;
   /** Imagem de uma marola em um quadro da animação, ou `null` quando ela não aparece. */
   ripple(frame: number, phase: number): HTMLCanvasElement | null;
 } {
@@ -141,15 +144,20 @@ export function createWilds(
         explore(city);
       }
       const built = new Set<string>();
-      for (const { area } of buildings) {
+      /** Vegetação da água: ocupa o tile, mas boia, sem deck. */
+      const afloat = new Set<string>();
+      for (const { area, isFloating } of buildings) {
         for (let row = area.row; row < area.row + area.rows; row++) {
-          for (let col = area.col; col < area.col + area.cols; col++) built.add(tileKey(col, row));
+          for (let col = area.col; col < area.col + area.cols; col++) {
+            built.add(tileKey(col, row));
+            if (isFloating) afloat.add(tileKey(col, row));
+          }
         }
       }
       const isFree = (key: string): boolean => !built.has(key) && !city.roads.has(key);
       /** Do lado de um caminho que boia, a frente do deck continua à mostra. */
       const isOpen = (key: string): boolean =>
-        !built.has(key) && walkOnly.has(city.roads.get(key) ?? '') ? true : isFree(key);
+        !built.has(key) && floating.has(city.roads.get(key) ?? '') ? true : isFree(key);
       const decks: (Placed & { depth: number })[] = [];
       const addDeck = (key: string, isRoad: boolean): void => {
         const { col, row } = parseTileKey(key);
@@ -163,9 +171,9 @@ export function createWilds(
         decks.push({ image, x: x - TILE_WIDTH / 2, y, depth: col + row });
       };
       if (hasWater) {
-        for (const key of built) addDeck(key, false);
+        for (const key of built) if (!afloat.has(key)) addDeck(key, false);
         // Caminhos só de pessoas boiam na água: não ganham deck.
-        for (const [key, type] of city.roads) if (!walkOnly.has(type)) addDeck(key, true);
+        for (const [key, type] of city.roads) if (!floating.has(type)) addDeck(key, true);
         decks.sort((one, other) => one.depth - other.depth);
       }
       current = {

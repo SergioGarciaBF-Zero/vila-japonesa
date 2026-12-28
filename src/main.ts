@@ -9,6 +9,7 @@ import { Game, type GameEvent } from './core/game';
 import type { ShortcutId } from './core/shortcuts';
 import type { LoadedSave } from './core/save';
 import { loadFrom, saveTo } from './core/storage';
+import { fitsBiome } from './game/terrains';
 import { getBuildingDef } from './game/catalog';
 import {
   buildingAt,
@@ -35,6 +36,9 @@ import {
   zoomCameraAt,
   type Camera,
   type ViewSize,
+  visibleWorld,
+  clampCamera,
+  worldOrigin,
 } from './iso/camera';
 import { isLandmark, isUntouched } from './game/landmarks';
 import { gridToWorld, worldToGrid, worldToGridExact, type Point, type Tile } from './iso/coords';
@@ -59,6 +63,9 @@ import { createSounds, type SoundName } from './ui/sounds';
 import { createToasts } from './ui/toasts';
 import { createTooltip } from './ui/tooltip';
 import { createTutorial } from './ui/tutorial';
+
+/** Folga entre o desenho escolhido e o painel, em pixels da página. */
+const PANEL_GAP = 24;
 
 /** Velocidade do teclado, em pixels CSS por segundo. */
 const KEYBOARD_SPEED = 600;
@@ -188,6 +195,7 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
           defId: building.defId,
           area,
           hasRoad: touchesRoad(city, area),
+          isFloating: getBuildingDef(catalog, building.defId).onlyOn === 'water',
           look: { stars: building.stars, variant: building.variant, turn: building.turn },
           status: 'idle',
           buildProgress: 0,
@@ -219,12 +227,76 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     return hasChanged;
   }
 
+  /** O que estava na mão no último aviso, para agir só quando muda. */
+  let placingId: string | null = null;
+  /**
+   * O bioma da vegetação escolhida pode estar longe: se a prévia nasceu fora da tela, ou atrás das
+   * barras, o mapa vai até ela.
+   */
+  function showNewPlant(): void {
+    const { mode, preview } = editor;
+    const defId = mode.kind === 'placing' ? mode.defId : null;
+    if (defId === placingId) return;
+    placingId = defId;
+    if (!camera || !preview || preview.check !== 'ok') return;
+    if (getBuildingDef(catalog, preview.defId).onlyOn === null) return;
+    const { col, row } = preview.area;
+    const spot = gridToWorld(col + 0.5, row + 0.5);
+    const { min, max } = visibleWorld(camera, view);
+    const marginX = (max.x - min.x) / 5;
+    const marginY = (max.y - min.y) / 4;
+    const isInSight =
+      spot.x > min.x + marginX &&
+      spot.x < max.x - marginX &&
+      spot.y > min.y + marginY &&
+      spot.y < max.y - marginY;
+    if (!isInSight) updateCamera((current) => ({ ...spot, zoom: current.zoom }));
+  }
+
+  /** A decoração escolhida no último aviso, para subir o mapa só quando ela muda. */
+  let shownDecorationId: number | null = null;
+  /** Se o painel da decoração escolhida cobre o desenho dela, a câmera a leva para cima dele. */
+  function showAbovePanel(): void {
+    const { mode } = editor;
+    const id =
+      mode.kind === 'idle' ? mode.selectedId : mode.kind === 'sell' ? mode.pendingId : null;
+    if (id === shownDecorationId) return;
+    shownDecorationId = id;
+    const building = id === null ? null : findBuilding(game.city, id);
+    if (!camera || !building || !isDecoration(building.defId)) return;
+    const panel = toolbar.panelBox();
+    if (!panel) return;
+    // Do pixel da página para o pixel do aparelho, em que a câmera trabalha.
+    const frame = canvas.getBoundingClientRect();
+    const ratio = canvas.width / frame.width;
+    const area = buildingArea(catalog, building);
+    const sprite = sprites.get(building.defId, {
+      stars: building.stars,
+      variant: building.variant,
+      turn: building.turn,
+    });
+    const anchor = gridToWorld(area.col + area.cols, area.row + area.rows);
+    const origin = worldOrigin(camera, view);
+    const left = origin.x + (anchor.x - sprite.anchorX) * camera.zoom;
+    const right = left + sprite.image.width * camera.zoom;
+    const bottom = origin.y + anchor.y * camera.zoom;
+    const limit = (panel.top - frame.top) * ratio - PANEL_GAP * ratio;
+    const isBeside =
+      right < (panel.left - frame.left) * ratio || left > (panel.right - frame.left) * ratio;
+    if (isBeside || bottom <= limit) return;
+    updateCamera((current) =>
+      clampCamera({ ...current, y: current.y + (bottom - limit) / current.zoom }, bounds),
+    );
+  }
+
   function onChange(): void {
+    showNewPlant();
     bounds = landBounds(game.city);
     refreshBuildings();
     refreshStatuses();
     hud.update();
     toolbar.update();
+    showAbovePanel();
     shop.update();
     missions.update();
     tutorial.update();
@@ -251,8 +323,15 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
     return isLand(game.city, tile) ? tile : null;
   }
 
+  function isDecoration(defId: string): boolean {
+    return getBuildingDef(catalog, defId).type === 'decoration';
+  }
+
   /** Construção em um ponto do mundo. Um marco é paisagem: esconde o que está atrás e não reage. */
   function pickAt(world: Point): number | null {
+    // O chão de uma decoração é sempre dela, mesmo com um prédio alto na frente.
+    const owner = buildingAt(game.city, catalog, worldToGrid(world.x, world.y));
+    if (owner && isDecoration(owner.defId)) return owner.id;
     const id = renderer.pickBuilding(sceneBuildings, world);
     return id === null || isLandmark(game.city, catalog, id) ? null : id;
   }
@@ -383,10 +462,16 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
       hoverTile: hoverId === null ? hoverTile(camera) : null,
       hoverId,
       selectedId,
+      // Uma decoração escolhida ou debaixo do mouse aparece através do que a esconde.
+      revealIds: [selectedId, hoverId].filter(
+        (id): id is number =>
+          id !== null && game.city.buildings.some((b) => b.id === id && isDecoration(b.defId)),
+      ),
       frame: ambientFrame,
       walkers: walkers.sprites,
       hour: game.dayTime.hour,
       isRoadView: editor.isRoadView,
+      isMoving: mode.kind === 'moving',
       effects: (drawImage) => {
         effects.draw(drawImage, performance.now());
       },
@@ -397,8 +482,17 @@ function startGame(canvas: HTMLCanvasElement, data: GameData, save: LoadedSave |
         defId: preview.defId,
         look: previewLook(),
         area: preview.area,
-        isSolid: preview.isTurned,
+        // Ao mover, a construção aparece inteira, como ao girar.
+        isSolid: preview.isTurned || mode.kind === 'moving',
         isValid: preview.check === 'ok' && preview.problem === null,
+        radius: getBuildingDef(catalog, preview.defId).bonus?.radius ?? null,
+        fitsTile: ({ col, row }) =>
+          fitsBiome(game.city, game.data.terrains, getBuildingDef(catalog, preview.defId), {
+            col,
+            row,
+            cols: 1,
+            rows: 1,
+          }),
       },
     });
     lightDrawn = tintAt(game.dayTime.hour).join();

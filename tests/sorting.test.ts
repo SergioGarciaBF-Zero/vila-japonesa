@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { areasOverlap, type Area } from '../src/iso/coords';
-import { sortBackToFront } from '../src/iso/sorting';
+import { isBehind, slotFor, sortBackToFront } from '../src/iso/sorting';
 import { seededRandom } from './helpers';
 
 const FOOTPRINTS = [
@@ -82,5 +82,45 @@ describe('sortBackToFront', () => {
 
   it('aceita lista vazia', () => {
     expect(sort([])).toEqual([]);
+  });
+});
+
+describe('quem passa entre as construções', () => {
+  it('fica por cima das bases de trás e por baixo das construções da frente', () => {
+    let seed = 7;
+    const random = (limit: number): number => (seed = (seed * 48271) % 2147483647) % limit;
+    let repainted = 0;
+    for (let city = 0; city < 40; city++) {
+      const used = new Set<string>();
+      const areas = Array.from({ length: 60 }, () => ({
+        col: random(16),
+        row: random(16),
+        cols: 1 + random(4),
+        rows: 1 + random(3),
+      })).filter(({ col, row, cols, rows }) => {
+        const keys = Array.from(
+          { length: cols * rows },
+          (_, i) => `${col + (i % cols)},${row + Math.floor(i / cols)}`,
+        );
+        if (keys.some((key) => used.has(key))) return false;
+        keys.forEach((key) => used.add(key));
+        return true;
+      });
+      const sorted = sortBackToFront(areas, (area) => area);
+      for (let col = 0; col < 20; col++) {
+        for (let row = 0; row < 20; row++) {
+          if (used.has(`${col},${row}`)) continue;
+          const tile = { col, row, cols: 1, rows: 1 };
+          const { before, covering } = slotFor(sorted, tile);
+          repainted += covering.length;
+          sorted.forEach((area, i) => {
+            if (isBehind(area, tile)) expect(i).toBeLessThan(before);
+            if (isBehind(tile, area)) expect(i >= before || covering.includes(i)).toBe(true);
+          });
+        }
+      }
+    }
+    // O caso em que a fila não resolve sozinha existe, e é coberto.
+    expect(repainted).toBeGreaterThan(0);
   });
 });

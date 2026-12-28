@@ -7,14 +7,13 @@ import {
   ground,
   onScreen,
   oval,
-  PHASES,
   rod,
   stem,
   type DetailContext,
 } from './detail-kit';
 import { flat, leafy } from './garden';
 import { noise } from './noise';
-import type { ColorName, MaterialName } from './palette';
+import type { MaterialName } from './palette';
 import { darker, type Painter, type Part } from './raster';
 import { box, column, ellipsoid, hip, taper, type Vec } from './solids';
 
@@ -323,53 +322,10 @@ export const MONUMENTS = {
       ];
     }),
   ),
-  /** Bateria de foguetes, com três estouros coloridos no céu. */
-  fireworks: animated(
-    ground(({ a, b, z, size, phase }) => {
+  /** Bateria de foguetes. Os estouros são desenhados ao vivo, por `art/fireworks.ts`. */
+  fireworks: {
+    ...ground(({ a, b, z, size }) => {
       const s = size;
-      const at = facing([a, b, z], s);
-      const burst = (
-        x: number,
-        up: number,
-        reach: number,
-        material: MaterialName,
-        glow: ColorName,
-        shift: number,
-      ): Part[] => {
-        const step = (phase + shift) % PHASES;
-        const shine: Painter = (_, __, tone) => ({ tone: tone === 2 ? 1 : 0, glow });
-        const spark = (center: Vec, radius: number): Part =>
-          ball(center, radius * s, material, shine);
-        if (step === 0) {
-          // Ainda subindo, com um rastro.
-          return [
-            ...rod(at(x * 0.7, 0, up * 0.45), at(x * 0.85, 0, up * 0.75), 0.6, 'orange', 1.1),
-            ball(at(x * 0.86, 0, up * 0.78), 1.7 * s, 'white', shine),
-          ];
-        }
-        const open = [0, 0.5, 1, 1.12][step] ?? 1;
-        const rays = 12;
-        return [
-          ...(step < 3 ? [ball(at(x, 0, up), 1.8 * s, 'white', shine)] : []),
-          ...Array.from({ length: rays }, (_, i) => {
-            const angle = (i / rays) * TURN;
-            const drop = step === 3 ? 3 : 0;
-            const spot = (far: number): Vec =>
-              at(
-                x + Math.cos(angle) * reach * far,
-                0,
-                up + Math.sin(angle) * reach * far - drop * far,
-              );
-            const [tip, tail] = [spot(open), spot(open * 0.62)];
-            return step === 3
-              ? [spark(tip, 0.9)]
-              : [
-                  spark(tip, i % 2 === 0 ? 1.6 : 1.2),
-                  ...rod(tail, tip, 0.5, material).map((part): Part => ({ ...part, paint: shine })),
-                ];
-          }).flat(),
-        ];
-      };
       return [
         block(
           [a - 13 * s, b - 8 * s, z],
@@ -403,10 +359,8 @@ export const MONUMENTS = {
           solid: column([a + 17 * s, b - 5 * s], 2.6 * s, 0.3, z + 17 * s, z + 22 * s),
           material: 'yellow',
         },
-        ...burst(-20, 46, 17, 'pink', 'pinkLight', 0),
-        ...burst(21, 52, 16, 'teal', 'tealLight', 2),
-        ...burst(0, 76, 21, 'yellow', 'yellowLight', 1),
       ];
     }),
-  ),
+    launcher: ({ a, b, z, size }: DetailContext): Vec => [a, b, z + 14 * size],
+  },
 };

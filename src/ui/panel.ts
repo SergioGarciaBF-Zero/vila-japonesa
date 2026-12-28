@@ -2,6 +2,7 @@ import type { IconName } from '../art/icons';
 import type { Editor, Mode, Tool } from '../core/editor';
 import type { Game } from '../core/game';
 import { ROTATE_KEY } from '../core/shortcuts';
+import { surfaceLabel } from '../game/terrains';
 import { canUpgrade, speedUpCost } from '../game/actions';
 import {
   areaDistance,
@@ -44,6 +45,7 @@ const PLACEMENT_TEXT: Readonly<Record<PlacementCheck, string>> = {
   ok: 'lugar livre',
   outside: 'fora do mapa',
   occupied: 'espaço ocupado',
+  biome: 'bioma errado',
 };
 
 /** Barra de ferramentas e o painel que muda conforme o que o jogador está fazendo. */
@@ -53,7 +55,11 @@ export function createToolbar(
   editor: Editor,
   isPad: () => boolean,
   extraTools: readonly Action[],
-): { update(): void } {
+): {
+  update(): void;
+  /** Onde o painel está na página, ou `null` quando está fechado. */
+  panelBox(): DOMRect | null;
+} {
   const title = el('strong', 'panel-title');
   const message = el('p', 'panel-text');
   message.setAttribute('role', 'status');
@@ -78,7 +84,7 @@ export function createToolbar(
   const barButtons = [...toolButtons, ...extraButtons].map(({ element }) => element);
   tools.append(padKey('LB'), ...barButtons, padKey('RB'));
   const roadView = button({
-    label: 'Ver ruas',
+    label: 'Ver caminhos',
     icon: 'roads',
     shortcut: 'roads',
     run: () => {
@@ -167,7 +173,7 @@ export function createToolbar(
     const remaining = formatDuration(cycleMs(def) - cycleProgressMs(building, def, now));
     const text = {
       building: `Em obra: faltam ${formatDuration((building.buildEndsAt ?? now) - now)}`,
-      'no-road': 'Parada: precisa de uma rua ao lado',
+      'no-road': 'Parada: precisa de um caminho ao lado',
       'no-people': `Parada: faltam habitantes (exige ${def.populationRequired})`,
       running: `Rende ${income}. Próxima coleta em ${remaining}`,
       ready: `${value} de dinheiro para coletar`,
@@ -248,7 +254,9 @@ export function createToolbar(
           title: def.name,
           text: preview.problem
             ? problemText(preview.problem)
-            : PLACEMENT_TEXT[preview.check] + (preview.check === 'ok' ? reachText(def) : ''),
+            : preview.check === 'biome' && def.onlyOn
+              ? `só pode em ${surfaceLabel(game.data.terrains, def.onlyOn)}`
+              : PLACEMENT_TEXT[preview.check] + (preview.check === 'ok' ? reachText(def) : ''),
           actions: [
             // Decorações continuam em prévia depois de colocadas.
             cancel(def.type === 'decoration' && mode.kind === 'placing' ? 'Concluir' : 'Cancelar'),
@@ -284,9 +292,11 @@ export function createToolbar(
               ? 'Dinheiro insuficiente.'
               : ground
                 ? `Só sobre ${ground}, e só para pessoas. ${isPad() ? 'Segure A para traçar.' : 'Arraste para traçar.'}`
-                : isPad()
-                  ? 'Segure A e mova o analógico direito para traçar. B conclui.'
-                  : 'Arraste para traçar. Dois dedos ou o botão direito movem o mapa.',
+                : type.isWalkOnly
+                  ? `Só em terra firme, e só para pessoas. ${isPad() ? 'Segure A para traçar.' : 'Arraste para traçar.'}`
+                  : isPad()
+                    ? 'Segure A e mova o analógico direito para traçar. B conclui.'
+                    : 'Arraste para traçar. Para trocar o piso, venda o caminho antes.',
           actions: [cancel('Concluir')],
         };
       }
@@ -324,7 +334,7 @@ export function createToolbar(
       case 'sell': {
         const building = mode.pendingId === null ? null : findBuilding(game.city, mode.pendingId);
         if (!building) {
-          const target = editor.isRoadView ? 'rua' : 'construção ou rua';
+          const target = editor.isRoadView ? 'caminho' : 'construção ou caminho';
           return {
             text: isPad()
               ? `Leve o cursor até a ${target} que quer vender e aperte A.`
@@ -382,5 +392,5 @@ export function createToolbar(
     actions.replaceChildren(...(next?.actions ?? []).map(button));
   };
   update();
-  return { update };
+  return { update, panelBox: () => (panel.hidden ? null : panel.getBoundingClientRect()) };
 }
