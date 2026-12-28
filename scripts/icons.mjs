@@ -1,12 +1,10 @@
-// Desenha os ícones do aplicativo com os sprites do jogo: npm run icons
+// Desenha os ícones do aplicativo: npm run icons. A cena fica em icon-art.mjs.
 import console from 'node:console';
 import { Buffer } from 'node:buffer';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { createServer } from 'vite';
-
-/** Construção que aparece no ícone. */
-const SUBJECT = 'cherry_shrine';
+import { iconColor } from './icon-art.mjs';
 
 function chunk(type, data) {
   const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
@@ -44,41 +42,19 @@ const server = await createServer({
   logLevel: 'error',
 });
 try {
-  const { loadGameData } = await server.ssrLoadModule('/src/core/data.ts');
-  const { generateBuilding } = await server.ssrLoadModule('/src/art/generator.ts');
   const { PALETTE } = await server.ssrLoadModule('/src/art/palette.ts');
-  const { colorHex } = await server.ssrLoadModule('/src/art/raster.ts');
-  const def = loadGameData().catalog.byId.get(SUBJECT);
-  const sprite = generateBuilding(def.art, def.footprint);
-
   mkdirSync('public/icons', { recursive: true });
-  // Área lógica e ampliação: sobra margem para os recortes redondos dos celulares.
-  for (const [logical, scale] of [
-    [96, 2],
-    [128, 4],
+  // Cada arquivo: nome, lado em pontos da cena e ampliação. A do Android tem margem em volta,
+  // para o ícone adaptável; não vai no jogo, quem a usa é o projeto do aplicativo.
+  for (const [file, logical, scale] of [
+    ['public/icons/icon-192.png', 64, 3],
+    ['public/icons/icon-512.png', 64, 8],
+    ['docs/icone-android.png', 96, 6],
   ]) {
-    const left = Math.floor((logical - sprite.width) / 2);
-    const top = Math.floor((logical - sprite.height) / 2) - 2;
-    const colorAt = (x, y) => {
-      const sx = x - left;
-      const sy = y - top;
-      if (sx >= 0 && sy >= 0 && sx < sprite.width && sy < sprite.height) {
-        const hex = colorHex(sprite.data[sy * sprite.width + sx]);
-        if (hex) return hex;
-      }
-      // Ilha em volta da casa, mar em volta da ilha.
-      const reach = Math.abs(x - logical / 2 + 0.5) / 2 + Math.abs(y - logical / 2 - 8);
-      if (reach < 22) return PALETTE.greenLight;
-      if (reach < 25) return PALETTE.creamLight;
-      if (reach < 26) return PALETTE.white;
-      return (x * 7 + y * 13) % 97 < 3 ? PALETTE.tealLight : PALETTE.teal;
-    };
-    const size = logical * scale;
-    const file = `public/icons/icon-${size}.png`;
-    writeFileSync(
-      file,
-      encodePng(size, (x, y) => colorAt(Math.floor(x / scale), Math.floor(y / scale))),
-    );
+    const margin = (logical - 64) / 2;
+    const colorAt = (x, y) =>
+      PALETTE[iconColor(Math.floor(x / scale) - margin, Math.floor(y / scale) - margin)];
+    writeFileSync(file, encodePng(logical * scale, colorAt));
     console.log(file);
   }
 } finally {

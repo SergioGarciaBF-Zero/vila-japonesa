@@ -53,7 +53,7 @@ Passos feitos uma única vez, por uma pessoa. O Claude só deve ajudar neles se 
 - Salvamento em localStorage; sem servidor
 - Zero dependências de runtime
 
-Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run check` (tipos + lint + testes), `npm run simulate` (balanceamento), `npm run icons` (refaz os ícones do aplicativo a partir dos sprites), `npm run font` (refaz a fonte da interface).
+Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run check` (tipos + lint + testes), `npm run simulate` (balanceamento), `npm run icons` (refaz os ícones do aplicativo; a cena está em `scripts/icon-art.mjs`), `npm run font` (refaz a fonte da interface).
 
 O servidor de desenvolvimento usa a porta 5174 e a prévia, a 4174, para rodar ao lado do Vila Pixel. O save tem chave própria.
 
